@@ -14,6 +14,7 @@ Local-first, single player vs 3 bots (hot-seat as a bonus), polished visuals wit
 ```bash
 cd src
 bash compile.sh order.txt constructor   # module build order is in order.txt
+                                        # honours CXX=... ; falls back to g++ on PATH (works with MSYS2 g++ 15)
 ./constructor -seed 42                  # also: -random-board, -board file, -load file
 ```
 `order.txt` lists modules in dependency order; add new modules there.
