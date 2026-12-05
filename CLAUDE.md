@@ -19,11 +19,24 @@ bash compile.sh order.txt constructor   # module build order is in order.txt
 ```
 `order.txt` lists modules in dependency order; add new modules there.
 
-## Planned architecture
-1. Decouple the engine from `cin`/`cout` (commands in, state out), add JSON serialization. Keep the CLI working as a thin wrapper.
-2. `Player` interface: `HumanPlayer`, `BotPlayer` (Strategy). Bots start simple, get heuristics later.
-3. Server layer exposing roll / build-road / build-res / improve / trade / next / state.
-4. SVG hex-board frontend with click-to-build, dice and piece animations, hand panel, log, trade dialog.
+## Tests
+```bash
+bash tests/run.sh           # engine unit tests (152 checks) + validates emitted JSON parses
+bash tests/golden/run.sh    # CLI golden transcript; run after building src/constructor
+bash tests/golden/run.sh --update   # only when CLI output is changed on purpose
+```
+Windows (MSYS2 g++ 15) has no ASan; run `EXTRA_CXXFLAGS="-fsanitize=address,undefined" bash tests/run.sh` on Linux/WSL/Docker.
+Source files must stay LF (see .gitattributes); CRLF breaks `compile.sh`.
+
+## Architecture (status)
+- `Board`: geometry + build rules, no I/O (returns `BuildResult`/`Payout`). `print()` is the ASCII renderer for the CLI only.
+- `GameEngine` (done): I/O-free state machine. Phases SETUP, ROLL, MOVE_GEESE, STEAL, ACTION, TRADE_RESPONSE, GAME_OVER. Commands return `Outcome` (error or `Event`s). Has `toJson()`, `saveString()`, `fromSave()`.
+- `Game` (done): thin terminal driver over `GameEngine`; output unchanged from the course version (golden test).
+
+## Planned architecture (remaining)
+1. `Player` interface: `HumanPlayer`, `BotPlayer` (Strategy). Bots start simple, get heuristics later.
+2. Server layer exposing roll / build-road / build-res / improve / trade / next / state.
+3. SVG hex-board frontend with click-to-build, dice and piece animations, hand panel, log, trade dialog.
 
 ## Conventions
 - Follow the `cpp-fullstack` skill for all backend and frontend work, including the **API/frontend sync rule**.
