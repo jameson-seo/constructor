@@ -7,6 +7,7 @@ export module Player;
 
 import GameEngine;
 import ResourceType;
+import <optional>;
 import <string>;
 import <vector>;
 
@@ -32,6 +33,9 @@ export struct Command {
     ResourceType take = ResourceType::BRICK;
     bool accept = false;
 };
+
+// "BUILD_ROAD" -> CommandType::BUILD_ROAD; nothing for an unknown name
+export std::optional<CommandType> commandTypeFromString(const std::string &name);
 
 export class Player {
   public:

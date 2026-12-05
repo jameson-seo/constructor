@@ -70,7 +70,10 @@ export struct Outcome {
 
 export std::string toString(Phase p);
 export std::string toString(EventKind k);
-export std::string message(Error e); // player-facing text, e.g. "You cannot build here."
+export std::string toString(Error e); // stable API code, e.g. "INVALID_LOCATION"
+export std::string message(Error e);
+// JSON array of events (resource names are UPPERCASE: "BRICK", "ENERGY", ...)
+export std::string eventsToJson(const std::vector<Event> &events); // player-facing text, e.g. "You cannot build here."
 
 // an outstanding trade offer: the active builder gives `give`, builder `to` gives `take`
 export struct TradeOffer { int to; ResourceType give; ResourceType take; };
@@ -90,6 +93,7 @@ export class GameEngine {
     void freshBuilders();
     Builder *byColour(const std::string &colour);
     Outcome checkWin(Outcome o);
+    std::string legalJson() const; // what the deciding builder may do right now
 
   public:
     explicit GameEngine(Board board);
