@@ -16,7 +16,13 @@ import <utility>;
 import <map>;
 
 
-const int NUM_TILES = 19, NUM_VERTICES = 54, NUM_EDGES = 72;
+export const int NUM_TILES = 19, NUM_VERTICES = 54, NUM_EDGES = 72;
+
+// why a build action was refused; the caller decides how to report it
+export enum class BuildResult { OK, CANNOT_BUILD_HERE, NOT_ENOUGH_RESOURCES };
+
+// resources gained per builder colour from one roll
+export using Payout = std::map<std::string, std::map<ResourceType, int>>;
 
 // 6 vertices per tile: {topL, topR, midL, midR, botL, botR}
 const int TILE_VERTICES[NUM_TILES][6] = {
@@ -110,9 +116,6 @@ const std::map<ResourceType, int> TOWER_COST = {
     {ResourceType::BRICK, 3}, {ResourceType::ENERGY, 2},
     {ResourceType::GLASS, 2}, {ResourceType::WIFI, 1}, {ResourceType::HEAT, 2}};
 
-// output involving multiple builders is always in builder-number order
-const std::string COLOUR_ORDER[] = {"Blue", "Red", "Orange", "Yellow"};
-
 export class Board { 
     std::vector<std::unique_ptr<Tile>> tiles; // 19 tiles
     std::vector<std::unique_ptr<Vertex>> vertices; // 54 vertices
@@ -141,9 +144,9 @@ export class Board {
 
         }
 
-        bool buildRoad(int edgeNum, Builder &b);
-        bool buildResidence(int vertexNum, Builder &b, bool initial = false);
-        bool improveResidence(int vertexNum, Builder &b);
+        BuildResult buildRoad(int edgeNum, Builder &b);
+        BuildResult buildResidence(int vertexNum, Builder &b, bool initial = false);
+        BuildResult improveResidence(int vertexNum, Builder &b);
         void grantInitialResources(int vertexNum, Builder &b);
         void loadRoad(int edgeNum, Builder &b);
         void loadResidence(int vertexNum, Builder &b, char type);
@@ -157,9 +160,9 @@ export class Board {
         }
         std::string layoutString() const;
 
-        void distributeResources(int roll) {
-            if (roll == 7) return; // 7 is geese, never a payout (PARK stores 7)
-            std::map<std::string, std::map<ResourceType, int>> gained;
+        Payout distributeResources(int roll) {
+            Payout gained;
+            if (roll == 7) return gained; // 7 is geese, never a payout (PARK stores 7)
             for (int t = 0; t < NUM_TILES; ++t){
                 Tile &tile = *tiles[t];
                 if (tile.getValue() != roll || tile.hasGeese()) continue;
@@ -171,15 +174,7 @@ export class Board {
                     gained[res->getOwner()->getColour()][tile.getResource()] += amount;
                 }
             }
-            for (const auto &colour : COLOUR_ORDER) {
-                auto it = gained.find(colour);
-                if (it == gained.end()) continue;
-                std::cout << "Builder " << colour << " gained:" << std::endl;
-                for (const auto &[type, amount] : it->second)
-                    std::cout << amount << " " << toString(type) << std::endl;
-            }
-            if (gained.empty())
-                std::cout << "No builders gained resources." << std::endl;
+            return gained;
         }
 
         void moveGeese(int tileNum) {
@@ -193,6 +188,9 @@ export class Board {
         Tile &getTile(int t) {return *tiles[t];}
         Vertex &getVertex(int v) {return *vertices[v];}
         Edge &getEdge(int e) {return *edges[e];}
+        const Tile &getTile(int t) const {return *tiles[t];}
+        const Vertex &getVertex(int v) const {return *vertices[v];}
+        const Edge &getEdge(int e) const {return *edges[e];}
 
         void print() const;
 };
@@ -298,20 +296,16 @@ bool Board::roadConnects(int edgeNum, const Builder &b) const {
     return false;
 }
 
-bool Board::buildRoad(int edgeNum, Builder &b) {
+BuildResult Board::buildRoad(int edgeNum, Builder &b) {
     if (edgeNum < 0 || edgeNum >= NUM_EDGES || edges[edgeNum]->getRoad()
         || !roadConnects(edgeNum, b)) {
-        std::cout << "You cannot build here." << std::endl;
-        return false;
+        return BuildResult::CANNOT_BUILD_HERE;
     }
-    if (!b.canAfford(ROAD_COST)) {
-        std::cout << "You do not have enough resources." << std::endl;
-        return false;
-    }
+    if (!b.canAfford(ROAD_COST)) return BuildResult::NOT_ENOUGH_RESOURCES;
     for (const auto &[type, amount] : ROAD_COST) b.loseResource(type, amount);
     edges[edgeNum]->buildRoad(new Road{&b});
     b.addRoad(edgeNum);
-    return true;
+    return BuildResult::OK;
 }
 
 // load-time placement: saved games are assumed valid, so no cost or rules
@@ -328,42 +322,34 @@ void Board::loadResidence(int vertexNum, Builder &b, char type) {
     b.addResidence(vertexNum, res);
 }
 
-bool Board::buildResidence(int vertexNum, Builder &b, bool initial) {
+BuildResult Board::buildResidence(int vertexNum, Builder &b, bool initial) {
     if (vertexNum < 0 || vertexNum >= NUM_VERTICES
         || vertices[vertexNum]->getResidence()
         || hasAdjacentResidence(vertexNum)
         || (!initial && !hasOwnRoadAdjacent(vertexNum, b))) {
-        std::cout << "You cannot build here." << std::endl;
-        return false;
+        return BuildResult::CANNOT_BUILD_HERE;
     }
-    if (!initial && !b.canAfford(BASEMENT_COST)) {
-        std::cout << "You do not have enough resources." << std::endl;
-        return false;
-    }
+    if (!initial && !b.canAfford(BASEMENT_COST)) return BuildResult::NOT_ENOUGH_RESOURCES;
     if (!initial) {
         for (const auto &[type, amount] : BASEMENT_COST) b.loseResource(type, amount);
     }
     Residence *res = new Residence{&b};
     vertices[vertexNum]->buildResidence(res);
     b.addResidence(vertexNum, res);
-    return true;
+    return BuildResult::OK;
 }
 
-bool Board::improveResidence(int vertexNum, Builder &b) {
+BuildResult Board::improveResidence(int vertexNum, Builder &b) {
     Residence *res = vertexNum >= 0 && vertexNum < NUM_VERTICES
                          ? vertices[vertexNum]->getResidence() : nullptr;
     if (!res || res->getOwner() != &b || res->getType() == 'T') {
-        std::cout << "You cannot build here." << std::endl;
-        return false;
+        return BuildResult::CANNOT_BUILD_HERE;
     }
     const auto &cost = res->getType() == 'B' ? HOUSE_COST : TOWER_COST;
-    if (!b.canAfford(cost)) {
-        std::cout << "You do not have enough resources." << std::endl;
-        return false;
-    }
+    if (!b.canAfford(cost)) return BuildResult::NOT_ENOUGH_RESOURCES;
     for (const auto &[type, amount] : cost) b.loseResource(type, amount);
     res->improve();
-    return true;
+    return BuildResult::OK;
 }
 
 std::string Board::layoutString() const {

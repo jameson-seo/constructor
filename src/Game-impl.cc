@@ -30,6 +30,13 @@ namespace {
         std::cout << "help" << std::endl;
     }
 
+    // Board reports why a build failed; the CLI turns that into a message
+    bool report(BuildResult r) {
+        if (r == BuildResult::CANNOT_BUILD_HERE) std::cout << "You cannot build here." << std::endl;
+        if (r == BuildResult::NOT_ENOUGH_RESOURCES) std::cout << "You do not have enough resources." << std::endl;
+        return r == BuildResult::OK;
+    }
+
     void discardLine() {
         std::string rest;
         std::getline(std::cin, rest);
@@ -127,7 +134,7 @@ bool Game::placeInitialBasements() {
                 std::cout << "You cannot build here." << std::endl;
                 continue;
             }
-            if (!board.buildResidence(v, b, true)) continue; // Board prints why
+            if (!report(board.buildResidence(v, b, true))) continue;
             if (i >= 4) board.grantInitialResources(v, b); // second basement pays
             break;
         }
@@ -191,9 +198,9 @@ bool Game::playOne() {
                 int n;
                 if (std::cin >> n) {
                     bool built = false;
-                    if (cmd == "build-road") board.buildRoad(n, b);
-                    else if (cmd == "build-res") built = board.buildResidence(n, b);
-                    else built = board.improveResidence(n, b);
+                    if (cmd == "build-road") report(board.buildRoad(n, b));
+                    else if (cmd == "build-res") built = report(board.buildResidence(n, b));
+                    else built = report(board.improveResidence(n, b));
                     if (built && b.getPoints() >= 10) return playAgainAnswer() == 'y';
                 } else if (std::cin.eof()) {
                     save("backup.sv");
@@ -294,7 +301,16 @@ void Game::handleRoll(int roll) {
     if (roll == 7) {
         moveGeese();
     } else {
-        board.distributeResources(roll);
+        const Payout gained = board.distributeResources(roll);
+        const std::string order[] = {"Blue", "Red", "Orange", "Yellow"};
+        for (const auto &colour : order) {
+            auto it = gained.find(colour);
+            if (it == gained.end()) continue;
+            std::cout << "Builder " << colour << " gained:" << std::endl;
+            for (const auto &[type, amount] : it->second)
+                std::cout << amount << " " << toString(type) << std::endl;
+        }
+        if (gained.empty()) std::cout << "No builders gained resources." << std::endl;
     }
 }
 
