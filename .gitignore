@@ -1,0 +1,14 @@
+# build output
+src/constructor
+*.o
+*.exe
+gcm.cache/
+build/
+backup.sv
+# editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+# third-party Claude skills (local only); project skill + CLAUDE.md are tracked
+.claude/skills/*
+!.claude/skills/cpp-fullstack/
