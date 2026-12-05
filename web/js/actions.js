@@ -1,0 +1,103 @@
+// The action bar under the board: shows only what the current phase allows.
+// Which buttons are enabled comes from the server's `legal` object; nothing is
+// decided here.
+
+import { COLOUR_VAR } from "./board.js";
+
+function button(label, { cls = "btn", onClick, disabled = false, title = "", sub = "" } = {}) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = cls;
+  b.textContent = label;
+  if (sub) {
+    const s = document.createElement("small");
+    s.textContent = sub;
+    b.append(s);
+  }
+  b.disabled = disabled;
+  if (title) b.title = title;
+  if (onClick) b.addEventListener("click", onClick);
+  return b;
+}
+
+function hint(text) {
+  const p = document.createElement("span");
+  p.className = "hint";
+  p.textContent = text;
+  return p;
+}
+
+/**
+ * ctx: { game, canAct, busy, mode, setMode(m), command(c), openTrade(), openBank(), newGame() }
+ */
+export function renderActionBar(bar, ctx) {
+  bar.replaceChildren();
+  const { game, canAct, busy, mode } = ctx;
+  const { state, humans } = game;
+
+  if (state.phase === "GAME_OVER") {
+    bar.append(hint(`${state.winner} won the game.`), button("Play again", { cls: "btn btn-primary", onClick: ctx.newGame }));
+    return;
+  }
+  if (!canAct) {
+    const bot = !humans.includes(state.awaiting);
+    bar.append(hint(humans.length === 0 ? "Watching the bots play…" : bot ? `${state.awaiting} (bot) is thinking…` : "Working…"));
+    return;
+  }
+
+  const legal = state.legal;
+  switch (state.phase) {
+    case "SETUP":
+      bar.append(hint("Click a glowing spot to place a basement. Your second one earns you starting cards."));
+      break;
+    case "ROLL":
+      bar.append(hint("Roll to see what the campus produces."), button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
+      break;
+    case "MOVE_GEESE":
+      bar.append(hint("A 7! Click a tile to move the geese onto it and block it."));
+      break;
+    case "STEAL":
+      bar.append(hint("Steal a random card from:"));
+      for (const colour of legal.victims) {
+        const b = button(colour, { onClick: () => ctx.command({ type: "STEAL", colour }) });
+        const swatch = document.createElement("span");
+        swatch.className = "swatch";
+        swatch.style.background = COLOUR_VAR[colour];
+        b.prepend(swatch);
+        bar.append(b);
+      }
+      break;
+    case "TRADE_RESPONSE":
+      bar.append(hint("Answer the trade offer."));
+      break;
+    case "ACTION": {
+      const c = state.costs;
+      const modeBtn = (key, label, spots, cost) =>
+        button(label, {
+          cls: `btn${mode === key ? " btn-active" : ""}`,
+          disabled: busy || spots.length === 0,
+          title: spots.length === 0 ? `Not enough resources or no valid spot (${cost})` : cost,
+          sub: cost,
+          onClick: () => ctx.setMode(mode === key ? null : key),
+        });
+      const costText = (m) => Object.entries(m).map(([r, n]) => `${n} ${r.toLowerCase()}`).join(" + ");
+      bar.append(
+        modeBtn("road", "Road", legal.roads, costText(c.road)),
+        modeBtn("basement", "Basement", legal.residences, costText(c.basement)),
+        modeBtn("upgrade", "Upgrade", legal.improve, `house: ${costText(c.house)}`),
+        button("Trade", { disabled: busy || legal.tradePartners.length === 0, onClick: ctx.openTrade, title: "Trade one card with another builder" }),
+        button("Bank", { disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: `${c.bankRate} of one kind for 1 of another` }),
+      );
+      if (mode) bar.append(hint("Click a glowing spot on the board (Esc to cancel)."));
+      else {
+        const spacer = document.createElement("span");
+        spacer.className = "spacer";
+        bar.append(spacer);
+      }
+      bar.append(button("End turn", { cls: "btn btn-primary", disabled: busy, onClick: () => ctx.command({ type: "END_TURN" }) }));
+      break;
+    }
+    default:
+      break;
+  }
+}
