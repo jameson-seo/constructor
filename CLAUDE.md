@@ -41,8 +41,11 @@ Source files must stay LF (see .gitattributes); CRLF breaks `compile.sh`.
   Build/run: `bash server/build.sh` then `build/server/uw-constructor-server --open`. Test: `node tests/api_test.mjs`.
 - The game is played ONLY through the web UI (no typing commands). The CLI is a legacy dev tool and may be deleted.
 
-## Planned architecture (remaining)
-1. SVG hex-board frontend in `web/` with click-to-build, dice and piece animations, hand panel, log, trade dialog.
+## Frontend (done)
+`web/`: SVG board, panels, dialogs, bot pacing via `/api/bot-step`. Launch with `play.bat` / `play.sh` (builds on first run). Verified by hand in the browser; no automated browser tests yet.
+
+## Remaining
+README demo GIF, bots proposing trades, save/load UI, Playwright tests, LICENSE (after agreeing with Muaaz).
 
 ## Conventions
 - Follow the `cpp-fullstack` skill for all backend and frontend work, including the **API/frontend sync rule**.
