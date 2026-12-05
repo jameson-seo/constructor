@@ -53,6 +53,30 @@ namespace {
         return out + "\"";
     }
 
+    std::string resourcesJson(const std::map<ResourceType, int> &m) {
+        std::string out = "{";
+        bool first = true;
+        for (const auto &[type, amount] : m) {
+            out += (first ? "" : ",") + quote(toString(type)) + ":" + std::to_string(amount);
+            first = false;
+        }
+        return out + "}";
+    }
+
+    template <typename It> std::string intsJson(It begin, It end) {
+        std::string out = "[";
+        for (It it = begin; it != end; ++it) out += (it == begin ? "" : ",") + std::to_string(*it);
+        return out + "]";
+    }
+
+    std::string intsJson(const std::vector<int> &v) { return intsJson(v.begin(), v.end()); }
+
+    std::string stringsJson(const std::vector<std::string> &v) {
+        std::string out = "[";
+        for (std::size_t i = 0; i < v.size(); ++i) out += (i ? "," : "") + quote(v[i]);
+        return out + "]";
+    }
+
     // parses the 19 "resource value" pairs of a layout / save file
     Board readLayout(std::istream &in) {
         std::vector<ResourceType> resources;
@@ -101,6 +125,17 @@ std::string toString(EventKind k) {
         case EventKind::BANK_TRADED: return "BANK_TRADED";
         case EventKind::TURN_ENDED: return "TURN_ENDED";
         case EventKind::GAME_WON: return "GAME_WON";
+    }
+    return "";
+}
+
+std::string toString(Error e) {
+    switch (e) {
+        case Error::NONE: return "NONE";
+        case Error::WRONG_PHASE: return "WRONG_PHASE";
+        case Error::INVALID_LOCATION: return "INVALID_LOCATION";
+        case Error::INSUFFICIENT_RESOURCES: return "INSUFFICIENT_RESOURCES";
+        case Error::INVALID_ARGUMENT: return "INVALID_ARGUMENT";
     }
     return "";
 }
@@ -375,6 +410,60 @@ void GameEngine::reset() {
 
 // ----------------------------------------------------------- serialization
 
+std::string eventsToJson(const std::vector<Event> &events) {
+    std::string out = "[";
+    for (std::size_t i = 0; i < events.size(); ++i) {
+        const Event &e = events[i];
+        out += (i ? "," : "");
+        out += "{\"kind\":" + quote(toString(e.kind)) + ",\"colour\":" + quote(e.colour) +
+               ",\"other\":" + quote(e.other) + ",\"number\":" + std::to_string(e.number) +
+               ",\"resources\":" + resourcesJson(e.resources) +
+               ",\"requested\":" + resourcesJson(e.requested) +
+               ",\"list\":" + stringsJson(e.list) + "}";
+    }
+    return out + "]";
+}
+
+std::string GameEngine::legalJson() const {
+    const Builder &me = *builders_[deciderIndex()];
+    switch (phase_) {
+        case Phase::SETUP:
+            return "{\"vertices\":" + intsJson(board_.legalResidenceSpots(me, true)) + "}";
+        case Phase::ROLL:
+            return "{\"roll\":true}";
+        case Phase::MOVE_GEESE: {
+            std::vector<int> tiles;
+            for (int t = 0; t < NUM_TILES; ++t) if (t != board_.getGeeseTile()) tiles.push_back(t);
+            return "{\"tiles\":" + intsJson(tiles) + "}";
+        }
+        case Phase::STEAL:
+            return "{\"victims\":" + stringsJson(victims_) + "}";
+        case Phase::TRADE_RESPONSE:
+            return "{\"respond\":true}";
+        case Phase::GAME_OVER:
+            return "{}";
+        case Phase::ACTION: {
+            std::vector<int> residences, roads, improve;
+            if (me.canAfford(BASEMENT_COST)) residences = board_.legalResidenceSpots(me, false);
+            if (me.canAfford(ROAD_COST)) roads = board_.legalRoadEdges(me);
+            for (const auto &[v, type] : board_.residencesOf(me)) {
+                if (type == 'T') continue;
+                if (me.canAfford(type == 'B' ? HOUSE_COST : TOWER_COST)) improve.push_back(v);
+            }
+            std::vector<std::string> bank, partners;
+            for (int r = 0; r < 5; ++r) {
+                ResourceType t = static_cast<ResourceType>(r);
+                if (me.getResource(t) >= BANK_RATE) bank.push_back(toString(t));
+            }
+            for (const auto &b : builders_) if (b.get() != &me) partners.push_back(b->getColour());
+            return "{\"residences\":" + intsJson(residences) + ",\"roads\":" + intsJson(roads) +
+                   ",\"improve\":" + intsJson(improve) + ",\"bank\":" + stringsJson(bank) +
+                   ",\"tradePartners\":" + stringsJson(partners) + ",\"endTurn\":true}";
+        }
+    }
+    return "{}";
+}
+
 std::string GameEngine::saveString() const {
     // the marker names the builder who starts after loading: the next one once
     // the active builder has already rolled this turn
@@ -443,12 +532,16 @@ GameEngine GameEngine::fromSave(const std::string &data) {
 }
 
 std::string GameEngine::toJson() const {
-    static const char *RES_KEYS[] = {"brick", "energy", "glass", "heat", "wifi"};
     std::ostringstream j;
     j << "{\"phase\":" << quote(toString(phase_));
     j << ",\"currentBuilder\":" << quote(active().getColour());
     j << ",\"turn\":" << curTurn;
     j << ",\"awaiting\":" << quote(builders_[deciderIndex()]->getColour());
+    j << ",\"legal\":" << legalJson();
+    j << ",\"costs\":{\"road\":" << resourcesJson(ROAD_COST)
+      << ",\"basement\":" << resourcesJson(BASEMENT_COST)
+      << ",\"house\":" << resourcesJson(HOUSE_COST)
+      << ",\"tower\":" << resourcesJson(TOWER_COST) << ",\"bankRate\":" << BANK_RATE << "}";
     j << ",\"winner\":" << (winner_.empty() ? "null" : quote(winner_));
     j << ",\"geese\":" << board_.getGeeseTile();
 
@@ -505,7 +598,7 @@ std::string GameEngine::toJson() const {
         j << (i ? "," : "") << "{\"colour\":" << quote(b.getColour())
           << ",\"points\":" << b.getPoints() << ",\"resources\":{";
         for (int r = 0; r < 5; ++r) {
-            j << (r ? "," : "") << quote(RES_KEYS[r]) << ":"
+            j << (r ? "," : "") << quote(toString(static_cast<ResourceType>(r))) << ":"
               << b.getResource(static_cast<ResourceType>(r));
         }
         j << "}}";

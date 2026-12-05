@@ -37,9 +37,12 @@ Source files must stay LF (see .gitattributes); CRLF breaks `compile.sh`.
 - `BotPlayer` (done): deterministic heuristic bot (no RNG). 40 seeded bot-only games all finish, avg ~160 builder-turns. Bots use the 4:1 bank trade but do not propose player trades yet.
 - Engine also has `bankTrade` (4 of one for 1 of another).
 
+- Server (done): `server/main.cc` (routes, JSON in/out, bots) + `server/web.cc` (cpp-httplib in its own plain TU: GCC can't mix `#include` of system headers with module header-unit imports). API in `docs/api.md`.
+  Build/run: `bash server/build.sh` then `build/server/uw-constructor-server --open`. Test: `node tests/api_test.mjs`.
+- The game is played ONLY through the web UI (no typing commands). The CLI is a legacy dev tool and may be deleted.
+
 ## Planned architecture (remaining)
-1. Server layer exposing roll / build-road / build-res / improve / trade / next / state.
-2. SVG hex-board frontend with click-to-build, dice and piece animations, hand panel, log, trade dialog.
+1. SVG hex-board frontend in `web/` with click-to-build, dice and piece animations, hand panel, log, trade dialog.
 
 ## Conventions
 - Follow the `cpp-fullstack` skill for all backend and frontend work, including the **API/frontend sync rule**.

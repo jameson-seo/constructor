@@ -4,6 +4,7 @@ import Board;
 import Builder;
 import ResourceType;
 import RNG;
+import Player;
 import <iostream>;
 import <fstream>;
 import <sstream>;
@@ -367,6 +368,46 @@ void testJson() {
     out2 << setup.toJson();
 }
 
+void testLegalAndParsing() {
+    GameEngine setup = makeEngine();
+    CHECK(setup.toJson().find("\"legal\":{\"vertices\":[0,1,2") != std::string::npos); // all 54 open
+    GameEngine e = startedEngine();
+    CHECK(e.toJson().find("\"legal\":{\"roll\":true}") != std::string::npos);
+    CHECK(e.toJson().find("\"awaiting\":\"Blue\"") != std::string::npos);
+    e.roll(12);
+    auto legalPart = [](const std::string &json) {   // just the "legal":{...} section
+        std::size_t from = json.find("\"legal\":");
+        return json.substr(from, json.find(",\"costs\"") - from);
+    };
+    std::string a = e.toJson();
+    CHECK(legalPart(a).find("\"endTurn\":true") != std::string::npos);
+    CHECK(legalPart(a).find("\"roads\":[]") != std::string::npos);   // Blue can't afford a road
+    CHECK(legalPart(a).find("\"bank\":[]") != std::string::npos);
+    giveAll(e, 0, 4);
+    std::string b = e.toJson();
+    CHECK(legalPart(b).find("\"roads\":[]") == std::string::npos);   // now there are road edges
+    CHECK(b.find("\"bank\":[\"BRICK\",\"ENERGY\",\"GLASS\",\"HEAT\",\"WIFI\"]") != std::string::npos);
+    CHECK(b.find("\"BRICK\":5") != std::string::npos);           // uppercase resource keys
+    CHECK(b.find("\"costs\":{\"road\":{\"HEAT\":1,\"WIFI\":1}") != std::string::npos);
+
+    // pending trade: the trade target is who we wait on
+    e.proposeTrade("Red", ResourceType::ENERGY, ResourceType::HEAT);
+    CHECK(e.toJson().find("\"awaiting\":\"Red\"") != std::string::npos);
+    CHECK(e.deciderIndex() == 1 && e.activeIndex() == 0);
+
+    CHECK(resourceFromString("brick").value() == ResourceType::BRICK);
+    CHECK(resourceFromString("WIFI").value() == ResourceType::WIFI);
+    CHECK(!resourceFromString("gold").has_value());
+    CHECK(commandTypeFromString("BUILD_ROAD").value() == CommandType::BUILD_ROAD);
+    CHECK(commandTypeFromString("ROLL").value() == CommandType::ROLL_FAIR);
+    CHECK(!commandTypeFromString("roll_fair").has_value());
+
+    GameEngine f = startedEngine();
+    Outcome o = f.roll(3);
+    std::ofstream out{"events.json"};
+    out << eventsToJson(o.events);
+}
+
 } // namespace
 
 int main() {
@@ -385,6 +426,7 @@ int main() {
     testFairRollDeterministic();
     testSaveLoad();
     testJson();
+    testLegalAndParsing();
     std::cout << checks << " checks, " << failures << " failures" << std::endl;
     return failures == 0 ? 0 : 1;
 }

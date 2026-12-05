@@ -2,6 +2,18 @@ module Player;
 
 import <utility>;
 
+std::optional<CommandType> commandTypeFromString(const std::string &name) {
+    static const std::pair<const char *, CommandType> NAMES[] = {
+        {"PLACE_BASEMENT", CommandType::PLACE_BASEMENT}, {"ROLL", CommandType::ROLL_FAIR},
+        {"MOVE_GEESE", CommandType::MOVE_GEESE},         {"STEAL", CommandType::STEAL},
+        {"BUILD_ROAD", CommandType::BUILD_ROAD},         {"BUILD_RESIDENCE", CommandType::BUILD_RESIDENCE},
+        {"IMPROVE", CommandType::IMPROVE},               {"PROPOSE_TRADE", CommandType::PROPOSE_TRADE},
+        {"RESPOND_TRADE", CommandType::RESPOND_TRADE},   {"BANK_TRADE", CommandType::BANK_TRADE},
+        {"END_TURN", CommandType::END_TURN}};
+    for (const auto &[n, t] : NAMES) if (name == n) return t;
+    return std::nullopt;
+}
+
 Outcome apply(GameEngine &engine, const Command &c) {
     switch (c.type) {
         case CommandType::PLACE_BASEMENT: return engine.placeBasement(c.number);
