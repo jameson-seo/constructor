@@ -1,5 +1,6 @@
 module Game;
 
+import Builder;
 import ResourceType;
 import Dice;
 import LoadedDice;
@@ -14,8 +15,6 @@ import <vector>;
 import <cctype>;
 
 namespace {
-    const std::string COLOURS[] = {"Blue", "Red", "Orange", "Yellow"};
-
     void printHelp() {
         std::cout << "Valid commands:" << std::endl;
         std::cout << "board" << std::endl;
@@ -28,13 +27,6 @@ namespace {
         std::cout << "next" << std::endl;
         std::cout << "save <file>" << std::endl;
         std::cout << "help" << std::endl;
-    }
-
-    // Board reports why a build failed; the CLI turns that into a message
-    bool report(BuildResult r) {
-        if (r == BuildResult::CANNOT_BUILD_HERE) std::cout << "You cannot build here." << std::endl;
-        if (r == BuildResult::NOT_ENOUGH_RESOURCES) std::cout << "You do not have enough resources." << std::endl;
-        return r == BuildResult::OK;
     }
 
     void discardLine() {
@@ -61,83 +53,85 @@ namespace {
             if (ans == "no") return 'n';
         }
     }
-}
 
-Game::Game(Board board) : board{std::move(board)} {
-    for (const auto &colour : COLOURS) {
-        builders.push_back(std::make_unique<Builder>(colour));
+    void printResources(const std::map<ResourceType, int> &resources) {
+        for (const auto &[type, amount] : resources)
+            std::cout << amount << " " << toString(type) << std::endl;
+    }
+
+    // turns the engine's structured events into the CLI's text
+    void printEvents(const Outcome &o) {
+        for (const Event &e : o.events) {
+            switch (e.kind) {
+                case EventKind::GAINED:
+                    std::cout << "Builder " << e.colour << " gained:" << std::endl;
+                    printResources(e.resources);
+                    break;
+                case EventKind::NO_GAIN:
+                    std::cout << "No builders gained resources." << std::endl;
+                    break;
+                case EventKind::LOST_TO_GEESE:
+                    std::cout << "Builder " << e.colour << " loses " << e.number
+                              << " resources to the geese. They lose:" << std::endl;
+                    printResources(e.resources);
+                    break;
+                case EventKind::NO_VICTIM:
+                    std::cout << "Builder " << e.colour
+                              << " has no builders to steal from." << std::endl;
+                    break;
+                case EventKind::VICTIMS:
+                    std::cout << "Builder " << e.colour << " can choose to steal from ";
+                    for (std::size_t i = 0; i < e.list.size(); ++i) {
+                        if (i > 0) std::cout << ", ";
+                        std::cout << e.list[i];
+                    }
+                    std::cout << "." << std::endl;
+                    break;
+                case EventKind::STOLE:
+                    std::cout << "Builder " << e.colour << " steals "
+                              << toString(e.resources.begin()->first) << " from builder "
+                              << e.other << "." << std::endl;
+                    break;
+                case EventKind::TRADE_OFFERED:
+                    std::cout << e.colour << " offers " << e.other << " one "
+                              << toString(e.resources.begin()->first) << " for one "
+                              << toString(e.requested.begin()->first) << "." << std::endl;
+                    break;
+                default:
+                    break; // the UI shows these; the terminal does not
+            }
+        }
     }
 }
 
-// reads only the board line so the Board member can be built first
-Board Game::boardFromSave(const std::string &loadFile) {
+GameEngine Game::loadEngine(const std::string &loadFile) {
     std::ifstream in{loadFile};
     if (!in) throw std::runtime_error{"cannot open saved game: " + loadFile};
-    std::string line;
-    for (int i = 0; i < 5; ++i) std::getline(in, line); // curTurn + 4 builders
-    std::vector<ResourceType> resources;
-    std::vector<int> values;
-    for (int t = 0; t < 19; ++t) {
-        int r, v;
-        if (!(in >> r >> v)) {
-            throw std::runtime_error{"saved game " + loadFile + " has a malformed board"};
-        }
-        resources.push_back(static_cast<ResourceType>(r));
-        values.push_back(v);
-    }
-    return Board{resources, values};
+    std::ostringstream data;
+    data << in.rdbuf();
+    return GameEngine::fromSave(data.str());
 }
 
-Game::Game(const std::string &loadFile)
-    : board{boardFromSave(loadFile)}, loaded{true} {
-    for (const auto &colour : COLOURS) {
-        builders.push_back(std::make_unique<Builder>(colour));
-    }
-    std::ifstream in{loadFile};
-    std::string line;
-    in >> curTurn;
-    std::getline(in, line);
-    for (int i = 0; i < 4; ++i) {
-        std::getline(in, line);
-        std::istringstream ss{line};
-        Builder &b = *builders[i];
-        for (int r = 0; r < 5; ++r) {
-            int amount;
-            ss >> amount;
-            b.gainResource(static_cast<ResourceType>(r), amount);
-        }
-        std::string tok;
-        ss >> tok; // "r"
-        while (ss >> tok && tok != "h") board.loadRoad(std::stoi(tok), b);
-        int v;
-        char type;
-        while (ss >> v >> type) board.loadResidence(v, b, type);
-    }
-    std::getline(in, line); // board line, consumed by boardFromSave
-    int geese;
-    if (in >> geese) board.moveGeese(geese);
-}
+Game::Game(Board board) : engine{std::move(board)} {}
+
+Game::Game(const std::string &loadFile) : engine{loadEngine(loadFile)}, loaded{true} {}
 
 bool Game::placeInitialBasements() {
-    const int order[] = {0, 1, 2, 3, 3, 2, 1, 0}; // B-R-O-Y-Y-O-R-B
-    for (int i = 0; i < 8; ++i) {
-        Builder &b = *builders[order[i]];
-        while (true) {
-            std::cout << "Builder " << b.getColour()
-                      << ", where do you want to build a basement?" << std::endl;
-            std::cout << "> ";
-            int v;
-            if (!(std::cin >> v)) {
-                if (std::cin.eof()) return false;
-                std::cin.clear();
-                std::cin.ignore(10000, '\n');
-                std::cout << "You cannot build here." << std::endl;
-                continue;
-            }
-            if (!report(board.buildResidence(v, b, true))) continue;
-            if (i >= 4) board.grantInitialResources(v, b); // second basement pays
-            break;
+    while (engine.phase() == Phase::SETUP) {
+        Builder &b = engine.active();
+        std::cout << "Builder " << b.getColour()
+                  << ", where do you want to build a basement?" << std::endl;
+        std::cout << "> ";
+        int v;
+        if (!(std::cin >> v)) {
+            if (std::cin.eof()) return false;
+            std::cin.clear();
+            std::cin.ignore(10000, '\n');
+            std::cout << "You cannot build here." << std::endl;
+            continue;
         }
+        Outcome o = engine.placeBasement(v);
+        if (!o.ok()) std::cout << message(o.error) << std::endl;
     }
     return true;
 }
@@ -154,8 +148,8 @@ bool Game::playOne() {
         }
     }
     while (true) {
-        Builder &b = *builders[curTurn];
-        board.print();
+        Builder &b = engine.active();
+        engine.board().print();
         std::cout << "Builder " << b.getColour() << "'s turn." << std::endl;
         b.printStatus();
 
@@ -182,12 +176,12 @@ bool Game::playOne() {
             std::string cmd;
             if (!(std::cin >> cmd)) { save("backup.sv"); return false; }
             if (cmd == "next") {
-                nextTurn();
+                engine.endTurn();
                 turnDone = true;
             } else if (cmd == "board") {
-                board.print();
+                engine.board().print();
             } else if (cmd == "status") {
-                for (const auto &p : builders) p->printStatus();
+                for (int i = 0; i < engine.builderCount(); ++i) engine.builder(i).printStatus();
             } else if (cmd == "residences") {
                 b.printResidences();
             } else if (cmd == "save") {
@@ -197,11 +191,11 @@ bool Game::playOne() {
             } else if (cmd == "build-road" || cmd == "build-res" || cmd == "improve") {
                 int n;
                 if (std::cin >> n) {
-                    bool built = false;
-                    if (cmd == "build-road") report(board.buildRoad(n, b));
-                    else if (cmd == "build-res") built = report(board.buildResidence(n, b));
-                    else built = report(board.improveResidence(n, b));
-                    if (built && b.getPoints() >= 10) return playAgainAnswer() == 'y';
+                    Outcome o = cmd == "build-road" ? engine.buildRoad(n)
+                              : cmd == "build-res" ? engine.buildResidence(n)
+                                                   : engine.improveResidence(n);
+                    if (!o.ok()) std::cout << message(o.error) << std::endl;
+                    else if (engine.phase() == Phase::GAME_OVER) return playAgainAnswer() == 'y';
                 } else if (std::cin.eof()) {
                     save("backup.sv");
                     return false;
@@ -211,7 +205,7 @@ bool Game::playOne() {
                     std::cout << "Invalid command." << std::endl;
                 }
             } else if (cmd == "trade") {
-                if (!trade(b)) { save("backup.sv"); return false; }
+                if (!trade()) { save("backup.sv"); return false; }
             } else if (cmd == "help") {
                 printHelp();
             } else {
@@ -221,7 +215,7 @@ bool Game::playOne() {
     }
 }
 
-bool Game::trade(Builder &active) {
+bool Game::trade() {
     std::string colour, give, take;
     if (!(std::cin >> colour >> give >> take)) {
         if (std::cin.eof()) return false;
@@ -230,149 +224,71 @@ bool Game::trade(Builder &active) {
         std::cout << "Invalid command." << std::endl;
         return true;
     }
-    Builder *other = nullptr;
-    for (const auto &p : builders) {
-        if (p->getColour() == colour && p.get() != &active) other = p.get();
-    }
     int giveIdx = resourceIndex(give), takeIdx = resourceIndex(take);
-    if (!other || giveIdx < 0 || takeIdx < 0) {
+    if (giveIdx < 0 || takeIdx < 0) {
         std::cout << "Invalid command." << std::endl;
         return true;
     }
-    ResourceType giveType = static_cast<ResourceType>(giveIdx);
-    ResourceType takeType = static_cast<ResourceType>(takeIdx);
-    if (!active.canAfford({{giveType, 1}}) || !other->canAfford({{takeType, 1}})) {
-        std::cout << "You do not have enough resources." << std::endl;
+    Outcome offer = engine.proposeTrade(colour, static_cast<ResourceType>(giveIdx),
+                                        static_cast<ResourceType>(takeIdx));
+    if (!offer.ok()) {
+        std::cout << message(offer.error) << std::endl;
         return true;
     }
-    std::cout << active.getColour() << " offers " << other->getColour() << " one "
-              << toString(giveType) << " for one " << toString(takeType) << "."
-              << std::endl;
-    std::cout << "Does " << other->getColour() << " accept this offer?" << std::endl;
+    printEvents(offer);
+    std::cout << "Does " << colour << " accept this offer?" << std::endl;
     while (true) {
         std::cout << "> ";
         std::string ans;
         if (!(std::cin >> ans)) return false;
-        if (ans == "yes") {
-            active.loseResource(giveType, 1);
-            active.gainResource(takeType, 1);
-            other->gainResource(giveType, 1);
-            other->loseResource(takeType, 1);
-            return true;
-        }
-        if (ans == "no") return true;
+        if (ans == "yes") { engine.respondTrade(true); return true; }
+        if (ans == "no") { engine.respondTrade(false); return true; }
     }
 }
 
-// rebuild the same tile layout with fresh builders for a new game
 void Game::reset() {
-    std::istringstream ss{board.layoutString()};
-    std::vector<ResourceType> resources;
-    std::vector<int> values;
-    for (int t = 0; t < 19; ++t) {
-        int r, v;
-        ss >> r >> v;
-        resources.push_back(static_cast<ResourceType>(r));
-        values.push_back(v);
-    }
-    board = Board{resources, values};
-    builders.clear();
-    for (const auto &colour : COLOURS) {
-        builders.push_back(std::make_unique<Builder>(colour));
-    }
-    curTurn = 0;
+    engine.reset();
     loaded = false;
 }
 
 void Game::save(const std::string &filename) {
     std::ofstream out{filename};
-    // the save marks the next builder as the one whose turn starts on load
-    out << (curTurn + 1) % 4 << std::endl;
-    for (const auto &b : builders) out << b->dataString() << std::endl;
-    out << board.layoutString() << std::endl;
-    out << board.getGeeseTile() << std::endl;
-}
-
-void Game::nextTurn() {
-    curTurn = (curTurn + 1) % 4;
+    out << engine.saveString();
 }
 
 void Game::handleRoll(int roll) {
-    if (roll == 7) {
-        moveGeese();
-    } else {
-        const Payout gained = board.distributeResources(roll);
-        const std::string order[] = {"Blue", "Red", "Orange", "Yellow"};
-        for (const auto &colour : order) {
-            auto it = gained.find(colour);
-            if (it == gained.end()) continue;
-            std::cout << "Builder " << colour << " gained:" << std::endl;
-            for (const auto &[type, amount] : it->second)
-                std::cout << amount << " " << toString(type) << std::endl;
-        }
-        if (gained.empty()) std::cout << "No builders gained resources." << std::endl;
-    }
+    Outcome o = engine.roll(roll);
+    printEvents(o);
+    if (engine.phase() == Phase::MOVE_GEESE) moveGeese();
 }
 
+// after a 7: the active builder chooses a tile, then (maybe) someone to steal from
 void Game::moveGeese() {
-    // builders holding 10+ resources lose half, drawn at random
-    for (const auto &p : builders) {
-        int total = p->totalResources();
-        if (total < 10) continue;
-        int lost = total / 2;
-        std::map<ResourceType, int> lostCounts;
-        for (int i = 0; i < lost; ++i) lostCounts[p->stealRandomResource()] += 1;
-        std::cout << "Builder " << p->getColour() << " loses " << lost
-                  << " resources to the geese. They lose:" << std::endl;
-        for (const auto &[type, amount] : lostCounts)
-            std::cout << amount << " " << toString(type) << std::endl;
-    }
-
     std::cout << "Choose where to place the GEESE." << std::endl;
-    int t;
     while (true) {
         std::cout << "> ";
+        int t;
         if (!(std::cin >> t)) {
             if (std::cin.eof()) return;
             std::cin.clear();
             std::cin.ignore(10000, '\n');
             continue;
         }
-        if (t >= 0 && t < 19 && t != board.getGeeseTile()) break;
+        Outcome o = engine.moveGeese(t);
+        if (!o.ok()) continue; // out of range or same tile: ask again
+        printEvents(o);
+        break;
     }
-    board.moveGeese(t);
+    if (engine.phase() != Phase::STEAL) return;
 
-    // steal from one builder with a residence on the tile and resources in hand
-    Builder &active = *builders[curTurn];
-    std::vector<Builder *> victims;
-    for (const auto &p : builders) {
-        if (p.get() == &active) continue;
-        if (p->totalResources() > 0 && board.hasResidenceOnTile(t, *p))
-            victims.push_back(p.get());
-    }
-    if (victims.empty()) {
-        std::cout << "Builder " << active.getColour()
-                  << " has no builders to steal from." << std::endl;
-        return;
-    }
-    std::cout << "Builder " << active.getColour() << " can choose to steal from ";
-    for (std::size_t i = 0; i < victims.size(); ++i) {
-        if (i > 0) std::cout << ", ";
-        std::cout << victims[i]->getColour();
-    }
-    std::cout << "." << std::endl;
     std::cout << "Choose a builder to steal from." << std::endl;
     while (true) {
         std::cout << "> ";
         std::string colour;
         if (!(std::cin >> colour)) return;
-        for (Builder *v : victims) {
-            if (v->getColour() != colour) continue;
-            ResourceType stolen = v->stealRandomResource();
-            active.gainResource(stolen, 1);
-            std::cout << "Builder " << active.getColour() << " steals "
-                      << toString(stolen) << " from builder " << v->getColour()
-                      << "." << std::endl;
+        Outcome o = engine.steal(colour);
+        if (o.ok()) {
+            printEvents(o);
             return;
         }
     }
