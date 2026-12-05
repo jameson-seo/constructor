@@ -22,6 +22,8 @@ FileSetup.cc
 FileSetup-impl.cc
 RandomSetup.cc
 RandomSetup-impl.cc
+GameEngine.cc
+GameEngine-impl.cc
 Game.cc
 Game-impl.cc
 main.cc

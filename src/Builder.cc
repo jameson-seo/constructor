@@ -42,6 +42,7 @@ export class Builder {
     void addRoad(int edge);
     void addResidence(int vertex, Residence* residence);
     std::string dataString() const; // save-file line, without the colour
+    int getResource(ResourceType type) const;
     void gainResource(ResourceType type, int amount);
     void loseResource(ResourceType type, int amount);
     bool canAfford(const std::map<ResourceType, int>& cost) const;
