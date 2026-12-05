@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build the engine (everything in src/order.txt except main.cc) plus
-# tests/engine_tests.cc in build/tests, run the unit tests, validate JSON output.
+# Build the engine (everything in src/order.txt except main.cc) plus each
+# tests/*_tests.cc in build/tests, run them, validate the JSON the engine emits.
 # usage: bash tests/run.sh
 # Uses CXX if set, else g++ on PATH. (ASan/UBSan: pass EXTRA_CXXFLAGS="-fsanitize=address,undefined"
 # on Linux/WSL/Docker; MinGW on Windows does not ship ASan.)
@@ -19,11 +19,16 @@ for f in $(tr -d '\r' < "$root/src/order.txt"); do
   [ "$f" = "main.cc" ] && continue
   $cxx $flags -c "$root/src/$f" || exit 1
 done
-$cxx $flags -c "$root/tests/engine_tests.cc" || exit 1
-$cxx *.o -o engine_tests $EXTRA_LDFLAGS || exit 1
-
-bin=./engine_tests; [ -x "$bin" ] || bin=./engine_tests.exe
-$bin
+# library objects are shared; each tests/*_tests.cc becomes its own executable
+mkdir -p lib && mv *.o lib/
+for t in "$root"/tests/*_tests.cc; do
+  name="$(basename "$t" .cc)"
+  $cxx $flags -c "$t" -o "$name.o" || exit 1
+  $cxx "$name.o" lib/*.o -o "$name" $EXTRA_LDFLAGS || exit 1
+  bin="./$name"; [ -x "$bin" ] || bin="./$name.exe"
+  echo "== $name"
+  $bin || exit 1
+done
 
 # the JSON the engine emits must parse
 if command -v node >/dev/null; then

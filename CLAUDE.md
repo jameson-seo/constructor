@@ -21,7 +21,7 @@ bash compile.sh order.txt constructor   # module build order is in order.txt
 
 ## Tests
 ```bash
-bash tests/run.sh           # engine unit tests (152 checks) + validates emitted JSON parses
+bash tests/run.sh           # engine unit tests (engine + bot suites) + validates emitted JSON parses
 bash tests/golden/run.sh    # CLI golden transcript; run after building src/constructor
 bash tests/golden/run.sh --update   # only when CLI output is changed on purpose
 ```
@@ -33,10 +33,13 @@ Source files must stay LF (see .gitattributes); CRLF breaks `compile.sh`.
 - `GameEngine` (done): I/O-free state machine. Phases SETUP, ROLL, MOVE_GEESE, STEAL, ACTION, TRADE_RESPONSE, GAME_OVER. Commands return `Outcome` (error or `Event`s). Has `toJson()`, `saveString()`, `fromSave()`.
 - `Game` (done): thin terminal driver over `GameEngine`; output unchanged from the course version (golden test).
 
+- `Player` / `Command` / `playBots` (done): commands are plain values applied with `apply(engine, cmd)`; `playBots` lets bots act until a human must decide. A human is just a `nullptr` player.
+- `BotPlayer` (done): deterministic heuristic bot (no RNG). 40 seeded bot-only games all finish, avg ~160 builder-turns. Bots use the 4:1 bank trade but do not propose player trades yet.
+- Engine also has `bankTrade` (4 of one for 1 of another).
+
 ## Planned architecture (remaining)
-1. `Player` interface: `HumanPlayer`, `BotPlayer` (Strategy). Bots start simple, get heuristics later.
-2. Server layer exposing roll / build-road / build-res / improve / trade / next / state.
-3. SVG hex-board frontend with click-to-build, dice and piece animations, hand panel, log, trade dialog.
+1. Server layer exposing roll / build-road / build-res / improve / trade / next / state.
+2. SVG hex-board frontend with click-to-build, dice and piece animations, hand panel, log, trade dialog.
 
 ## Conventions
 - Follow the `cpp-fullstack` skill for all backend and frontend work, including the **API/frontend sync rule**.

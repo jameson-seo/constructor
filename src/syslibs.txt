@@ -11,3 +11,4 @@ random
 utility
 cctype
 optional
+algorithm

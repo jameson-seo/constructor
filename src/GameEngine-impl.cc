@@ -15,6 +15,7 @@ namespace {
     const int SETUP_ORDER[] = {0, 1, 2, 3, 3, 2, 1, 0}; // B-R-O-Y-Y-O-R-B
     const int WIN_POINTS = 10;
     const int DISCARD_LIMIT = 10; // holding this many on a 7 loses half
+    const int BANK_RATE = 4;      // cards of one kind the bank takes for one of any other
 
     Event makeEvent(EventKind kind, std::string colour = "", int number = -1) {
         Event e;
@@ -97,6 +98,7 @@ std::string toString(EventKind k) {
         case EventKind::TRADE_OFFERED: return "TRADE_OFFERED";
         case EventKind::TRADE_ACCEPTED: return "TRADE_ACCEPTED";
         case EventKind::TRADE_DECLINED: return "TRADE_DECLINED";
+        case EventKind::BANK_TRADED: return "BANK_TRADED";
         case EventKind::TURN_ENDED: return "TURN_ENDED";
         case EventKind::GAME_WON: return "GAME_WON";
     }
@@ -128,13 +130,17 @@ Builder *GameEngine::byColour(const std::string &colour) {
     return nullptr;
 }
 
-Builder &GameEngine::active() {
-    return phase_ == Phase::SETUP ? *builders_[SETUP_ORDER[setupStep]] : *builders_[curTurn];
+int GameEngine::activeIndex() const {
+    return phase_ == Phase::SETUP ? SETUP_ORDER[setupStep] : curTurn;
 }
 
-const Builder &GameEngine::active() const {
-    return phase_ == Phase::SETUP ? *builders_[SETUP_ORDER[setupStep]] : *builders_[curTurn];
+int GameEngine::deciderIndex() const {
+    return (phase_ == Phase::TRADE_RESPONSE && pending) ? pending->to : activeIndex();
 }
+
+Builder &GameEngine::active() { return *builders_[activeIndex()]; }
+
+const Builder &GameEngine::active() const { return *builders_[activeIndex()]; }
 
 // ---------------------------------------------------------------- commands
 
@@ -326,6 +332,23 @@ Outcome GameEngine::respondTrade(bool accept) {
     return o;
 }
 
+Outcome GameEngine::bankTrade(ResourceType give, ResourceType take) {
+    if (phase_ != Phase::ACTION) return fail(Error::WRONG_PHASE);
+    if (!isPlayable(give) || !isPlayable(take) || give == take) {
+        return fail(Error::INVALID_ARGUMENT);
+    }
+    Builder &me = active();
+    if (!me.canAfford({{give, BANK_RATE}})) return fail(Error::INSUFFICIENT_RESOURCES);
+    me.loseResource(give, BANK_RATE);
+    me.gainResource(take, 1);
+    Event e = makeEvent(EventKind::BANK_TRADED, me.getColour());
+    e.resources[give] = BANK_RATE;
+    e.requested[take] = 1;
+    Outcome o;
+    o.events.push_back(std::move(e));
+    return o;
+}
+
 Outcome GameEngine::endTurn() {
     if (phase_ != Phase::ACTION) return fail(Error::WRONG_PHASE);
     Event e = makeEvent(EventKind::TURN_ENDED, active().getColour());
@@ -425,6 +448,7 @@ std::string GameEngine::toJson() const {
     j << "{\"phase\":" << quote(toString(phase_));
     j << ",\"currentBuilder\":" << quote(active().getColour());
     j << ",\"turn\":" << curTurn;
+    j << ",\"awaiting\":" << quote(builders_[deciderIndex()]->getColour());
     j << ",\"winner\":" << (winner_.empty() ? "null" : quote(winner_));
     j << ",\"geese\":" << board_.getGeeseTile();
 
