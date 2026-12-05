@@ -60,6 +60,10 @@ std::string Builder::dataString() const {
     return out.str();
 }
 
+int Builder::getResource(ResourceType type) const {
+    return resources.at(type);
+}
+
 void Builder::gainResource(ResourceType type, int amount) {
     resources[type] += amount;
 }
