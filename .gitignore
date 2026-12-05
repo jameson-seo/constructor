@@ -12,3 +12,4 @@ Thumbs.db
 # third-party Claude skills (local only); project skill + CLAUDE.md are tracked
 .claude/skills/*
 !.claude/skills/cpp-fullstack/
+.hallmark/
