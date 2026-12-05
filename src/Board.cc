@@ -194,6 +194,12 @@ export class Board {
 
         void print() const;
 
+        // ---- static topology (the UI computes screen positions from these) ----
+        // vertex ids of a tile's corners: {topL, topR, midL, midR, botL, botR}
+        static const int *tileVertices(int tile) { return TILE_VERTICES[tile]; }
+        // the two vertex ids at the ends of an edge
+        static const int *edgeVertices(int edge) { return EDGE_VERTICES[edge]; }
+
         // ---- read-only queries (used by bots and the UI) ----
         // dice probability in 36ths: 2/12 -> 1 ... 6/8 -> 5; 0 for anything else
         static int pips(int value) {

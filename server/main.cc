@@ -345,6 +345,8 @@ WebResponse route(const WebRequest &req) {
         if (!session.engine) return reply(404, error("NO_GAME", "start a game first"));
         return reply(200, "{\"ok\":true," + stateJson() + "}");
     }
+    if (req.method == "GET" && req.path == "/api/topology")
+        return reply(200, "{\"ok\":true,\"topology\":" + GameEngine::topologyJson() + "}");
     if (req.method == "POST" && req.path == "/api/new-game") return handleNewGame(req.body);
     if (req.method == "POST" && req.path == "/api/command") return handleCommand(req.body);
     if (req.method == "POST" && req.path == "/api/bot-step") return handleBotStep();

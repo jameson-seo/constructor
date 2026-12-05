@@ -101,6 +101,10 @@ export class GameEngine {
     // Restore from the text produced by saveString(); throws std::runtime_error if malformed.
     static GameEngine fromSave(const std::string &data);
 
+    // The fixed board shape as JSON: {"tiles":[[6 vertex ids] x19],"edges":[[2 vertex ids] x72]}.
+    // Tile corner order: topL, topR, midL, midR, botL, botR (see docs/api.md).
+    static std::string topologyJson();
+
     // --- commands (each returns WRONG_PHASE if not allowed in the current phase) ---
     Outcome placeBasement(int vertex);
     Outcome roll(int value);   // 2..12; the caller supplies the dice

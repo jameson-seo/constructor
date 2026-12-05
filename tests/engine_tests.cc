@@ -366,6 +366,8 @@ void testJson() {
     GameEngine setup = makeEngine();
     std::ofstream out2{"state_setup.json"};
     out2 << setup.toJson();
+    std::ofstream out3{"topology.json"};
+    out3 << GameEngine::topologyJson();
 }
 
 void testLegalAndParsing() {

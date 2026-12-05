@@ -29,6 +29,13 @@ Body (all optional): `{"humans":["Blue"], "board":"random"|"classic", "seed":123
 Response: `{"ok":true,"events":[],"state":{...},"humans":[...],"seed":N,"board":"..."}`.
 Errors: `400 BAD_REQUEST`.
 
+### `GET /api/topology`
+The fixed board shape, the same for every game (fetch once):
+`{"ok":true,"topology":{"tiles":[[6 vertex ids]...x19],"edges":[[2 vertex ids]...x72]}}`.
+Tile corners are listed `topL, topR, midL, midR, botL, botR`: the tile is a flat-topped hexagon whose
+top/bottom edges are horizontal and whose left/right corners (`midL`, `midR`) are the points.
+The UI derives screen positions from this (see `web/js/geometry.js`).
+
 ### `GET /api/state`
 `{"ok":true,"state":{...},"humans":[...],"seed":N,"board":"..."}`. `404 NO_GAME` before a game exists.
 

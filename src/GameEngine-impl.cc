@@ -531,6 +531,20 @@ GameEngine GameEngine::fromSave(const std::string &data) {
     return e;
 }
 
+std::string GameEngine::topologyJson() {
+    std::string out = "{\"tiles\":[";
+    for (int t = 0; t < NUM_TILES; ++t) {
+        std::vector<int> v(Board::tileVertices(t), Board::tileVertices(t) + 6);
+        out += (t ? "," : "") + intsJson(v);
+    }
+    out += "],\"edges\":[";
+    for (int e = 0; e < NUM_EDGES; ++e) {
+        std::vector<int> v(Board::edgeVertices(e), Board::edgeVertices(e) + 2);
+        out += (e ? "," : "") + intsJson(v);
+    }
+    return out + "]}";
+}
+
 std::string GameEngine::toJson() const {
     std::ostringstream j;
     j << "{\"phase\":" << quote(toString(phase_));

@@ -32,7 +32,7 @@ done
 
 # the JSON the engine emits must parse
 if command -v node >/dev/null; then
-  for j in state.json state_setup.json events.json; do
+  for j in state.json state_setup.json events.json topology.json; do
     node -e "JSON.parse(require('fs').readFileSync('$j','utf8')); console.log('$j: valid JSON')"
   done
 else

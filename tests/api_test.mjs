@@ -119,6 +119,12 @@ async function main() {
     r = await get("/api/nope");
     check(r.status === 404 && r.json.error.code === "NOT_FOUND", "unknown endpoint is NOT_FOUND");
 
+    // ---- topology (available before any game) ----
+    r = await get("/api/topology");
+    check(r.status === 200 && r.json.topology.tiles.length === 19 && r.json.topology.edges.length === 72, "topology has 19 tiles and 72 edges");
+    check(r.json.topology.tiles.every((t) => t.length === 6) && r.json.topology.edges.every((e) => e.length === 2), "tile/edge shapes");
+    check(r.json.topology.tiles[0].join() === "0,1,3,4,8,9", "tile 0 corners");
+
     // ---- new-game validation ----
     r = await post("/api/new-game", { humans: ["Purple"] });
     check(r.status === 400 && r.json.error.code === "BAD_REQUEST", "unknown colour rejected");
