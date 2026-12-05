@@ -105,14 +105,14 @@ const RowSpec ROWS[] = {
 
 std::string pad2(int n) { std::ostringstream o; o << std::setw(2) << n; return o.str(); }
 
-const std::map<ResourceType, int> ROAD_COST = {
+export const std::map<ResourceType, int> ROAD_COST = {
     {ResourceType::HEAT, 1}, {ResourceType::WIFI, 1}};
-const std::map<ResourceType, int> BASEMENT_COST = {
+export const std::map<ResourceType, int> BASEMENT_COST = {
     {ResourceType::BRICK, 1}, {ResourceType::ENERGY, 1},
     {ResourceType::GLASS, 1}, {ResourceType::WIFI, 1}};
-const std::map<ResourceType, int> HOUSE_COST = {
+export const std::map<ResourceType, int> HOUSE_COST = {
     {ResourceType::GLASS, 2}, {ResourceType::HEAT, 3}};
-const std::map<ResourceType, int> TOWER_COST = {
+export const std::map<ResourceType, int> TOWER_COST = {
     {ResourceType::BRICK, 3}, {ResourceType::ENERGY, 2},
     {ResourceType::GLASS, 2}, {ResourceType::WIFI, 1}, {ResourceType::HEAT, 2}};
 
@@ -193,6 +193,85 @@ export class Board {
         const Edge &getEdge(int e) const {return *edges[e];}
 
         void print() const;
+
+        // ---- read-only queries (used by bots and the UI) ----
+        // dice probability in 36ths: 2/12 -> 1 ... 6/8 -> 5; 0 for anything else
+        static int pips(int value) {
+            if (value < 2 || value > 12 || value == 7) return 0;
+            return 6 - (value > 7 ? value - 7 : 7 - value);
+        }
+        int tilePips(int tile) const {
+            return tiles[tile]->getResource() == ResourceType::PARK ? 0
+                                                                    : pips(tiles[tile]->getValue());
+        }
+        int vertexPips(int vertex) const {
+            int sum = 0;
+            for (int t = 0; t < NUM_TILES; ++t)
+                for (int i = 0; i < 6; ++i)
+                    if (TILE_VERTICES[t][i] == vertex) sum += tilePips(t);
+            return sum;
+        }
+        // distinct resource types produced next to a vertex (PARK excluded)
+        std::vector<ResourceType> vertexResources(int vertex) const {
+            std::vector<ResourceType> out;
+            for (int t = 0; t < NUM_TILES; ++t)
+                for (int i = 0; i < 6; ++i) {
+                    if (TILE_VERTICES[t][i] != vertex) continue;
+                    ResourceType r = tiles[t]->getResource();
+                    if (r == ResourceType::PARK) continue;
+                    bool seen = false;
+                    for (ResourceType x : out) seen = seen || x == r;
+                    if (!seen) out.push_back(r);
+                }
+            return out;
+        }
+        // empty and not next to any residence (the distance rule)
+        bool vertexFree(int vertex) const {
+            return !vertices[vertex]->getResidence() && !hasAdjacentResidence(vertex);
+        }
+        // vertices where `b` could place a residence (cost not considered)
+        std::vector<int> legalResidenceSpots(const Builder &b, bool initial) const {
+            std::vector<int> out;
+            for (int v = 0; v < NUM_VERTICES; ++v)
+                if (vertexFree(v) && (initial || hasOwnRoadAdjacent(v, b))) out.push_back(v);
+            return out;
+        }
+        // edges where `b` could place a road (cost not considered)
+        std::vector<int> legalRoadEdges(const Builder &b) const {
+            std::vector<int> out;
+            for (int e = 0; e < NUM_EDGES; ++e)
+                if (!edges[e]->getRoad() && roadConnects(e, b)) out.push_back(e);
+            return out;
+        }
+        std::pair<int, int> edgeEnds(int edge) const {
+            return {EDGE_VERTICES[edge][0], EDGE_VERTICES[edge][1]};
+        }
+        int roadCount(const Builder &b) const {
+            int n = 0;
+            for (int e = 0; e < NUM_EDGES; ++e) {
+                Road *road = edges[e]->getRoad();
+                if (road && road->getOwner() == &b) ++n;
+            }
+            return n;
+        }
+        // (vertex, 'B'/'H'/'T') for each of b's residences
+        std::vector<std::pair<int, char>> residencesOf(const Builder &b) const {
+            std::vector<std::pair<int, char>> out;
+            for (int v = 0; v < NUM_VERTICES; ++v) {
+                Residence *res = vertices[v]->getResidence();
+                if (res && res->getOwner() == &b) out.push_back({v, res->getType()});
+            }
+            return out;
+        }
+        // sum of resource multipliers of b's residences on a tile (0 = not on it)
+        int tileWeight(int tile, const Builder &b) const {
+            int w = 0;
+            for (int i = 0; i < 6; ++i) {
+                Residence *res = vertices[TILE_VERTICES[tile][i]]->getResidence();
+                if (res && res->getOwner() == &b) w += res->resourceMultiplier();
+            }
+            return w;
+        }
 };
 
 void Board::print() const {

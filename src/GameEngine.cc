@@ -47,6 +47,7 @@ export enum class EventKind {
     TRADE_OFFERED,     // colour offers `other` `resources` for `requested`
     TRADE_ACCEPTED,
     TRADE_DECLINED,
+    BANK_TRADED,       // colour gave `resources` (4 of one) to the bank for `requested` (1)
     TURN_ENDED,        // colour's turn ended; `other` is next
     GAME_WON           // colour won
 };
@@ -71,8 +72,11 @@ export std::string toString(Phase p);
 export std::string toString(EventKind k);
 export std::string message(Error e); // player-facing text, e.g. "You cannot build here."
 
+// an outstanding trade offer: the active builder gives `give`, builder `to` gives `take`
+export struct TradeOffer { int to; ResourceType give; ResourceType take; };
+
 export class GameEngine {
-    struct PendingTrade { int to; ResourceType give; ResourceType take; };
+    using PendingTrade = TradeOffer;
 
     Board board_;
     std::vector<std::unique_ptr<Builder>> builders_;
@@ -104,6 +108,7 @@ export class GameEngine {
     Outcome improveResidence(int vertex);
     Outcome proposeTrade(const std::string &colour, ResourceType give, ResourceType take);
     Outcome respondTrade(bool accept);
+    Outcome bankTrade(ResourceType give, ResourceType take); // 4:1 with the bank
     Outcome endTurn();
     void reset();              // new game on the same tile layout
 
@@ -115,6 +120,11 @@ export class GameEngine {
     int builderCount() const { return static_cast<int>(builders_.size()); }
     Builder &builder(int i) { return *builders_[i]; }
     const Builder &builder(int i) const { return *builders_[i]; }
+    int activeIndex() const;   // index of active()
+    // index of the builder who must act next: the trade target while an offer is
+    // pending, otherwise the active builder
+    int deciderIndex() const;
+    std::optional<TradeOffer> pendingTrade() const { return pending; }
     Builder &active();         // placing builder in SETUP, otherwise the builder whose turn it is
     const Builder &active() const;
     Board &board() { return board_; }

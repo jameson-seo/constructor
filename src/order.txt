@@ -24,6 +24,10 @@ RandomSetup.cc
 RandomSetup-impl.cc
 GameEngine.cc
 GameEngine-impl.cc
+Player.cc
+Player-impl.cc
+BotPlayer.cc
+BotPlayer-impl.cc
 Game.cc
 Game-impl.cc
 main.cc

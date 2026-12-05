@@ -282,6 +282,22 @@ void testTrade() {
     CHECK(e.phase() == Phase::ACTION);
 }
 
+void testBankTrade() {
+    GameEngine e = startedEngine();
+    CHECK(e.bankTrade(ResourceType::BRICK, ResourceType::HEAT).error == Error::WRONG_PHASE); // must roll first
+    e.roll(12);
+    CHECK(e.bankTrade(ResourceType::BRICK, ResourceType::BRICK).error == Error::INVALID_ARGUMENT);
+    CHECK(e.bankTrade(ResourceType::PARK, ResourceType::BRICK).error == Error::INVALID_ARGUMENT);
+    CHECK(e.bankTrade(ResourceType::BRICK, ResourceType::HEAT).error == Error::INSUFFICIENT_RESOURCES); // only 1
+    e.builder(0).gainResource(ResourceType::BRICK, 3); // now 4
+    Outcome o = e.bankTrade(ResourceType::BRICK, ResourceType::HEAT);
+    CHECK(o.ok());
+    CHECK(has(o, EventKind::BANK_TRADED));
+    CHECK(res(e, 0, ResourceType::BRICK) == 0);
+    CHECK(res(e, 0, ResourceType::HEAT) == 1);
+    CHECK(e.phase() == Phase::ACTION);
+}
+
 void testTurns() {
     GameEngine e = startedEngine();
     CHECK(e.endTurn().error == Error::WRONG_PHASE); // must roll first
@@ -364,6 +380,7 @@ int main() {
     testBuilding();
     testWinning();
     testTrade();
+    testBankTrade();
     testTurns();
     testFairRollDeterministic();
     testSaveLoad();
