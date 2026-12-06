@@ -38,13 +38,14 @@ function drawTile(tile, info, size, selectable, onTile) {
     g.append(icon(info.resource, tile.cx, tile.cy - size * 0.38, size * 0.44, "tile-icon"));
     const hot = info.value === 6 || info.value === 8;
     const ty = tile.cy + size * 0.22;
-    g.append(el("circle", { class: "token-bg", cx: tile.cx, cy: ty, r: size * 0.27 }));
+    const half = size * 0.25;
+    g.append(el("rect", { class: "token-bg", x: tile.cx - half * 1.1, y: ty - half * 1.15, width: half * 2.2, height: half * 2.3 }));
     const num = el("text", { class: `token-num${hot ? " hot" : ""}`, x: tile.cx, y: ty - 3 });
     num.textContent = String(info.value);
     g.append(num);
     const n = pipsFor(info.value);
     for (let i = 0; i < n; i++) {
-      g.append(el("circle", { class: `pip${hot ? " hot" : ""}`, cx: tile.cx + (i - (n - 1) / 2) * 5, cy: ty + 11, r: 1.6 }));
+      g.append(el("rect", { class: `pip${hot ? " hot" : ""}`, x: tile.cx + (i - (n - 1) / 2) * 5 - 1.4, y: ty + 9.6, width: 2.8, height: 2.8 }));
     }
   }
 
@@ -60,7 +61,7 @@ function drawTile(tile, info, size, selectable, onTile) {
 // residence icons: basement (small house), house (big house), tower (tall, with a gold roof)
 function drawPiece(type, colour, x, y, fresh) {
   const fill = COLOUR_VAR[colour];
-  const g = el("g", { transform: `translate(${x} ${y})` });
+  const g = el("g", { transform: `translate(${x} ${y}) scale(1.3)` });
   const body = el("g", { class: fresh ? "pop" : "" });
   if (type === "B") {
     body.append(el("polygon", { class: "piece", fill, points: "-9,7 -9,-1 0,-9 9,-1 9,7" }));
@@ -95,7 +96,7 @@ function ensureLayers(svg) {
   const geese = el("g", { id: "layer-geese", "pointer-events": "none" });
   const hot = el("g", { id: "layer-hot" });
   const gooseEl = el("g", { class: "geese" }, [
-    el("circle", { class: "geese-bg", r: 17 }),
+    el("rect", { class: "geese-bg", x: -16, y: -16, width: 32, height: 32 }),
     icon("GEESE", 0, 0, 26, "geese-icon"),
   ]);
   geese.append(gooseEl);
@@ -156,11 +157,12 @@ export function renderBoard(svg, layout, state, ui) {
   hot.replaceChildren();
   for (const id of ui.hotspots.vertices) {
     const p = vById.get(id);
-    const c = el("circle", {
+    const c = el("rect", {
       class: "hotspot-v",
-      cx: p.x,
-      cy: p.y,
-      r: 12,
+      x: p.x - 9,
+      y: p.y - 9,
+      width: 18,
+      height: 18,
       role: "button",
       tabindex: 0,
       "aria-label": `Place here (spot ${id})`,

@@ -38,4 +38,4 @@ Not yet chosen (pending agreement with the original co-author).
 
 ## Credits
 
-UI font: Chillax by Indian Type Foundry, via Fontshare (free for commercial use). Visual direction from the Hallmark design skill ("Hum" theme).
+UI font: Switzer (Indian Type Foundry, via Fontshare) and Geist Mono (SIL OFL). Visual direction from the Hallmark design skill ("Rim" theme).
