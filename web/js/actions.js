@@ -3,6 +3,7 @@
 // decided here.
 
 import { COLOUR_VAR } from "./board.js";
+import { fac, RESOURCE_NAMES } from "./store.js";
 
 function button(label, { cls = "btn", onClick, disabled = false, title = "", sub = "" } = {}) {
   const b = document.createElement("button");
@@ -36,22 +37,22 @@ export function renderActionBar(bar, ctx) {
   const { state, humans } = game;
 
   if (state.phase === "GAME_OVER") {
-    bar.append(hint(`${state.winner} won the game.`), button("Play again", { cls: "btn btn-primary", onClick: ctx.newGame }));
+    bar.append(hint(`${fac(state.winner)} graduated first.`), button("Play again", { cls: "btn btn-primary", onClick: ctx.newGame }));
     return;
   }
   if (!canAct) {
     const bot = !humans.includes(state.awaiting);
-    bar.append(hint(humans.length === 0 ? "Watching the bots play…" : bot ? `${state.awaiting} (bot) is thinking…` : "Working…"));
+    bar.append(hint(humans.length === 0 ? "Watching the bots play…" : bot ? `${fac(state.awaiting)} is thinking…` : "Working…"));
     return;
   }
 
   const legal = state.legal;
   switch (state.phase) {
     case "SETUP":
-      bar.append(hint("Click a glowing spot to place a basement. Your second one earns you starting cards."));
+      bar.append(hint("Pick a spot for your dorm. Your second one earns starting cards."));
       break;
     case "ROLL":
-      bar.append(hint("Roll to see what the campus produces."), button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
+      bar.append(hint("Roll to see what campus hands out."), button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
       break;
     case "MOVE_GEESE":
       bar.append(hint("A 7! Click a tile to move the geese onto it and block it."));
@@ -59,7 +60,7 @@ export function renderActionBar(bar, ctx) {
     case "STEAL":
       bar.append(hint("Steal a random card from:"));
       for (const colour of legal.victims) {
-        const b = button(colour, { onClick: () => ctx.command({ type: "STEAL", colour }) });
+        const b = button(fac(colour), { onClick: () => ctx.command({ type: "STEAL", colour }) });
         const swatch = document.createElement("span");
         swatch.className = "swatch";
         swatch.style.background = COLOUR_VAR[colour];
@@ -80,15 +81,15 @@ export function renderActionBar(bar, ctx) {
           sub: cost,
           onClick: () => ctx.setMode(mode === key ? null : key),
         });
-      const costText = (m) => Object.entries(m).map(([r, n]) => `${n} ${r.toLowerCase()}`).join(" + ");
+      const costText = (m) => Object.entries(m).map(([r, n]) => `${n} ${RESOURCE_NAMES[r].toLowerCase()}`).join(" + ");
       bar.append(
         modeBtn("road", "Road", legal.roads, costText(c.road)),
-        modeBtn("basement", "Basement", legal.residences, costText(c.basement)),
-        modeBtn("upgrade", "Upgrade", legal.improve, `house: ${costText(c.house)}`),
+        modeBtn("basement", "Dorm", legal.residences, costText(c.basement)),
+        modeBtn("upgrade", "Upgrade", legal.improve, `suite: ${costText(c.house)}`),
         button("Trade", { disabled: busy || legal.tradePartners.length === 0, onClick: ctx.openTrade, title: "Trade one card with another builder" }),
         button("Bank", { disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: `${c.bankRate} of one kind for 1 of another` }),
       );
-      if (mode) bar.append(hint("Click a glowing spot on the board (Esc to cancel)."));
+      if (mode) bar.append(hint("Click a dot on the board (Esc to cancel)."));
       else {
         const spacer = document.createElement("span");
         spacer.className = "spacer";

@@ -58,3 +58,6 @@ README demo GIF, bots proposing trades, Playwright tests, LICENSE (after agreein
 
 ## Skills installed (`.claude/skills/`)
 Project: `cpp-fullstack`. Design/testing: `frontend-design`, `frontend-ui-engineering`, `accessibility-engineering`, `webapp-testing`, `browser-testing-with-devtools`. Process: `brainstorming`, `writing-plans`, `executing-plans`, `incremental-implementation`, `test-driven-development`, `systematic-debugging`, `debugging-and-error-recovery`, `verification-before-completion`, `code-review-and-quality`, `api-and-interface-design`.
+
+## Waterloo theme (display layer only)
+The engine keeps its ids (BRICK, ENERGY, GLASS, HEAT, WIFI; Blue/Red/Orange/Yellow; basement/house/tower). `web/js/store.js` maps them for display: Textbooks, Coffee, Co-op $, Pizza, Wifi; faculties Math/Science/Engineering/Arts; Dorm/Suite/Tower; tile landmarks (Davis Centre, Tim's, Tatham...). No logos or crest. The game screen has no header: a Menu chip + turn pill, floating Faculties/Hand panels left, Costs/Log right, action bar at the bottom (`web/css/game.css`).

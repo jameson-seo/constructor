@@ -1,7 +1,7 @@
 // The modal dialogs: new game, trade, bank, answering an offer, and game over.
 // They only collect choices; main.js sends the resulting commands.
 
-import { RESOURCES, RESOURCE_NAMES, COLOURS } from "./store.js";
+import { RESOURCES, RESOURCE_NAMES, COLOURS, fac } from "./store.js";
 import { listSaves, deleteSave, downloadSave, parseSaveFile, formatSavedAt } from "./saves.js";
 
 const $ = (id) => document.getElementById(id);
@@ -166,7 +166,7 @@ export function openHelp() {
 
 export function openTrade(state, me) {
   const hand = state.builders.find((b) => b.colour === me).resources;
-  fillSelect($("trade-partner"), state.legal.tradePartners.map((c) => [c, c]));
+  fillSelect($("trade-partner"), state.legal.tradePartners.map((c) => [c, fac(c)]));
   const give = RESOURCES.find((r) => hand[r] > 0);
   fillSelect($("trade-give"), resourceOptions(hand, 1), give);
   fillSelect($("trade-take"), resourceOptions(null, 0), RESOURCES.find((r) => r !== give));
@@ -185,21 +185,21 @@ export function openBank(state, me) {
 
 export function showRespond(state) {
   const t = state.pendingTrade;
-  $("respond-text").textContent = `${t.from} offers you 1 ${RESOURCE_NAMES[t.give]} for your 1 ${RESOURCE_NAMES[t.take]}.`;
+  $("respond-text").textContent = `${fac(t.from)} offers you 1 ${RESOURCE_NAMES[t.give]} for your 1 ${RESOURCE_NAMES[t.take]}.`;
   const d = $("respond-dialog");
   if (!d.open) d.showModal();
 }
 
 export function showWin(game) {
   const { state } = game;
-  $("win-title").textContent = `${state.winner} wins!`;
+  $("win-title").textContent = `${fac(state.winner)} graduates first!`;
   const box = $("win-scores");
   box.replaceChildren();
   for (const b of [...state.builders].sort((a, c) => c.points - a.points)) {
     const row = document.createElement("div");
     row.className = `win-row${b.colour === state.winner ? " winner" : ""}`;
     const name = document.createElement("span");
-    name.textContent = b.colour + (game.humans.includes(b.colour) ? "" : " (bot)");
+    name.textContent = fac(b.colour) + (game.humans.includes(b.colour) ? "" : " (bot)");
     const pts = document.createElement("span");
     pts.textContent = `${b.points} points`;
     row.append(name, pts);
