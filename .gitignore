@@ -14,3 +14,5 @@ Thumbs.db
 !.claude/skills/cpp-fullstack/
 .hallmark/
 .claude/vendor/
+web/_candidates/
+tmp_cand/

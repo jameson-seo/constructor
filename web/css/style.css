@@ -304,13 +304,16 @@ button, select, input { color: inherit; }
 
 /* ---------- views: the menu first, then the game ---------- */
 body[data-view="home"] .topbar, body[data-view="home"] .layout { display: none; }
+/* the menu is one fixed screen: nothing scrolls, the buttons are the only way on */
+html:has(body[data-view="home"]), body[data-view="home"] { height: 100dvh; min-height: 0; overflow: hidden; overscroll-behavior: none; }
 body[data-view="game"] .home { display: none; }
 
 /* ---------- home / main menu ---------- */
 .home {
   position: relative;
   flex: 1;
-  min-height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(340px, 460px) 1fr;
   overflow: hidden;
@@ -401,12 +404,28 @@ body[data-view="game"] .home { display: none; }
 .help-list { margin: var(--space-md) 0 0; padding-left: var(--space-lg); display: grid; gap: var(--space-sm); color: var(--color-ink-2); }
 .help-list li::marker { font-family: var(--mono); color: var(--color-muted); }
 
+/* short windows: tighten the menu so all six buttons always fit without scrolling */
+@media (max-height: 760px) {
+  .home-panel { padding-block: var(--space-lg); }
+  .home-mark { margin-bottom: var(--space-md); }
+  .home-title { font-size: var(--text-3xl); }
+  .home-tag { margin-bottom: var(--space-md); }
+  .menu-item { padding-block: var(--space-sm); font-size: var(--text-md); }
+}
+@media (max-height: 640px) {
+  .menu-item small { display: none; }
+  .menu-item { padding-block: var(--space-sm); }
+}
 @media (max-width: 960px) {
-  .home { grid-template-columns: 1fr; grid-template-rows: 34vh auto; min-height: 100vh; }
+  .home { grid-template-columns: 1fr; grid-template-rows: 26dvh minmax(0, 1fr); height: 100dvh; min-height: 0; }
   .home-bg { grid-column: 1; grid-row: 1; }
   .home-title { font-size: var(--text-3xl); }
   .home-panel { grid-row: 2; padding: var(--space-lg) var(--space-md); justify-content: flex-start; box-shadow: 0 -1px 0 var(--color-rule); }
-  .home-credit { bottom: auto; top: calc(34vh - 2rem); }
+  .home-credit { bottom: auto; top: calc(26dvh - 2.2rem); }
+  .home-panel { overflow: hidden; }
+  .home-tag { margin-bottom: var(--space-md); }
+  .menu-item { padding-block: var(--space-sm); font-size: var(--text-md); }
+  .menu-item:not(.menu-primary) small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-photo { animation: none; transform: scale(1.04); }
