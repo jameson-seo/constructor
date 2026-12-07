@@ -3,7 +3,7 @@
 
 import { api } from "./api.js";
 import { computeLayout } from "./geometry.js";
-import { store, RESOURCES } from "./store.js";
+import { store, RESOURCES, fac } from "./store.js";
 import { renderBoard } from "./board.js";
 import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
@@ -139,7 +139,7 @@ async function apply(data) {
   }
   if (events.some((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED")) {
     const t = events.find((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED");
-    toast(`${t.other} ${t.kind === "TRADE_ACCEPTED" ? "accepted" : "declined"} the trade.`, "info");
+    toast(`${fac(t.other)} ${t.kind === "TRADE_ACCEPTED" ? "accepted" : "declined"} the trade.`, "info");
   }
 }
 
@@ -238,13 +238,18 @@ async function saveGame() {
   const leader = [...g.state.builders].sort((a, b) => b.points - a.points)[0];
   const entry = addSave({
     ...r.data,
-    summary: `${leader.colour} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}`,
+    summary: `${fac(leader.colour)} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}`,
   });
   if (entry) toast("Game saved. Find it under Load game.", "info");
   else toast("Your browser would not store the save. Allow site storage and try again.");
 }
 
 // ---------------------------------------------------------------------- init
+
+function closeHudMenu() {
+  $("hud-menu").hidden = true;
+  $("hud-menu-btn").setAttribute("aria-expanded", "false");
+}
 
 async function init() {
   setView("home");
@@ -276,7 +281,19 @@ async function init() {
   });
   $("new-game-btn").addEventListener("click", () => openStart("solo", true));
   $("menu-btn").addEventListener("click", () => setView("home"));
-  $("save-btn").addEventListener("click", saveGame);
+  $("save-btn").addEventListener("click", () => { closeHudMenu(); saveGame(); });
+  $("help-btn").addEventListener("click", () => { closeHudMenu(); openHelp(); });
+  $("new-game-btn").addEventListener("click", closeHudMenu);
+  $("menu-btn").addEventListener("click", closeHudMenu);
+  const menuBtn = $("hud-menu-btn");
+  menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = $("hud-menu").hidden;
+    $("hud-menu").hidden = !open;
+    menuBtn.setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".hud-top")) closeHudMenu(); });
+  $("hud-menu").addEventListener("keydown", (e) => { if (e.key === "Escape") { closeHudMenu(); menuBtn.focus(); } });
   $("speed-select").addEventListener("change", (e) => store.set({ speed: e.target.value }));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && store.get().mode) store.set({ mode: null });

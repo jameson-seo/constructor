@@ -1,7 +1,7 @@
 // Sidebar: builders, your hand, costs and the game log. Plain DOM building with
 // textContent only (nothing from the server is ever inserted as HTML).
 
-import { RESOURCES, RESOURCE_NAMES } from "./store.js";
+import { RESOURCES, RESOURCE_NAMES, fac, RESIDENCE } from "./store.js";
 import { COLOUR_VAR } from "./board.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -40,21 +40,21 @@ export function renderBanner(container, game, me) {
   if (!game) return;
   const { state, humans } = game;
   if (state.phase === "GAME_OVER") {
-    container.append(`${state.winner} wins!`);
+    container.append(`${fac(state.winner)} graduates first!`);
     return;
   }
   const who = state.awaiting;
   const dot = h("span", { class: "dot", style: `background:${COLOUR_VAR[who]}` });
   const mine = humans.includes(who);
   const action = {
-    SETUP: "place a basement",
-    ROLL: "roll the dice",
+    SETUP: "place a dorm",
+    ROLL: "roll for the term",
     MOVE_GEESE: "move the geese",
     STEAL: "choose who to steal from",
     ACTION: "build, trade or end the turn",
     TRADE_RESPONSE: "answer the trade offer",
   }[state.phase];
-  const label = mine ? (humans.length > 1 ? `${who}: ${action}` : `Your turn: ${action}`) : `${who} (bot) is playing…`;
+  const label = mine ? (humans.length > 1 ? `${fac(who)}: ${action}` : `Your turn: ${action}`) : `${fac(who)} is playing…`;
   container.append(dot, label);
   if (!me && humans.length === 0) container.append(" (spectating)");
 }
@@ -68,10 +68,10 @@ export function renderPlayers(container, game, me) {
     const row = h("div", { class: `player${isTurn ? " turn" : ""}`, "data-colour": b.colour }, [
       h("span", { class: "swatch", style: `background:${COLOUR_VAR[b.colour]}` }),
       h("span", { class: "name" }, [
-        b.colour,
+        fac(b.colour),
         h("span", { class: "tag", text: humans.includes(b.colour) ? (b.colour === me ? "you" : "human") : "bot" }),
       ]),
-      h("span", { class: "cards", title: "Cards in hand" }, [resIcon("BRICK"), String(showCards)]),
+      h("span", { class: "hand-count", title: "Cards in hand" }, [resIcon("BRICK"), String(showCards)]),
       h("span", { class: "pts", title: "Building points", text: `${b.points} pt${b.points === 1 ? "" : "s"}` }),
     ]);
     container.append(row);
@@ -81,7 +81,7 @@ export function renderPlayers(container, game, me) {
 export function renderHand(container, titleEl, game, me) {
   container.replaceChildren();
   const builder = me && game.state.builders.find((b) => b.colour === me);
-  titleEl.textContent = builder ? (game.humans.length > 1 ? `${me}'s hand` : "Your hand") : "Hands";
+  titleEl.textContent = builder ? (game.humans.length > 1 ? `${fac(me)}'s hand` : "Your hand") : "Hands";
   if (!builder) {
     container.append(h("p", { class: "muted", text: "Hands are hidden while spectating." }));
     return;
@@ -102,8 +102,8 @@ export function renderCosts(container, costs) {
   container.replaceChildren();
   const rows = [
     ["Road", costs.road],
-    ["Basement", costs.basement],
-    ["House", costs.house],
+    ["Dorm", costs.basement],
+    ["Suite", costs.house],
     ["Tower", costs.tower],
   ];
   for (const [label, cost] of rows) {
@@ -135,44 +135,44 @@ export function renderLog(list, log) {
 export function describeEvent(ev, state, me) {
   const tileName = (id) => {
     const t = state.tiles[id];
-    return t.resource === "PARK" ? "the park" : `the ${t.value} ${RESOURCE_NAMES[t.resource]} tile`;
+    return t.resource === "PARK" ? "Laurel Creek" : `the ${t.value} ${RESOURCE_NAMES[t.resource]} tile`;
   };
   const vertexType = (id) => state.vertices.find((v) => v.id === id)?.type;
   switch (ev.kind) {
     case "ROLLED":
-      return `${ev.colour} rolled ${ev.number}.`;
+      return `${fac(ev.colour)} rolled ${ev.number}.`;
     case "GAINED":
-      return `${ev.colour} received ${formatResources(ev.resources)}.`;
+      return `${fac(ev.colour)} received ${formatResources(ev.resources)}.`;
     case "NO_GAIN":
       return "Nobody received anything.";
     case "LOST_TO_GEESE":
-      return `${ev.colour} lost ${ev.number} cards to the geese.`;
+      return `${fac(ev.colour)} lost ${ev.number} cards to the geese.`;
     case "GEESE_MOVED":
-      return `${ev.colour} moved the geese to ${tileName(ev.number)}.`;
+      return `${fac(ev.colour)} moved the geese to ${tileName(ev.number)}.`;
     case "NO_VICTIM":
       return "There was nobody to steal from.";
     case "STOLE": {
       const what = ev.colour === me || ev.other === me ? ` (${formatResources(ev.resources)})` : "";
-      return `${ev.colour} stole a card from ${ev.other}${what}.`;
+      return `${fac(ev.colour)} stole a card from ${fac(ev.other)}${what}.`;
     }
     case "BUILT_ROAD":
-      return `${ev.colour} built a road.`;
+      return `${fac(ev.colour)} built a road.`;
     case "BUILT_RESIDENCE":
-      return `${ev.colour} built a basement.`;
+      return `${fac(ev.colour)} moved into a dorm.`;
     case "IMPROVED":
-      return `${ev.colour} upgraded a residence to a ${vertexType(ev.number) === "T" ? "tower" : "house"}.`;
+      return `${fac(ev.colour)} upgraded to a ${vertexType(ev.number) === "T" ? "tower" : "suite"}.`;
     case "TRADE_OFFERED":
-      return `${ev.colour} offered ${ev.other} ${formatResources(ev.resources)} for ${formatResources(ev.requested)}.`;
+      return `${fac(ev.colour)} offered ${fac(ev.other)} ${formatResources(ev.resources)} for ${formatResources(ev.requested)}.`;
     case "TRADE_ACCEPTED":
-      return `${ev.other} accepted the trade.`;
+      return `${fac(ev.other)} accepted the trade.`;
     case "TRADE_DECLINED":
-      return `${ev.other} declined the trade.`;
+      return `${fac(ev.other)} declined the trade.`;
     case "BANK_TRADED":
-      return `${ev.colour} traded ${formatResources(ev.resources)} to the bank for ${formatResources(ev.requested)}.`;
+      return `${fac(ev.colour)} traded ${formatResources(ev.resources)} to the bank for ${formatResources(ev.requested)}.`;
     case "TURN_ENDED":
       return null; // the banner already shows whose turn it is
     case "GAME_WON":
-      return `${ev.colour} wins the game!`;
+      return `${fac(ev.colour)} graduates first!`;
     default:
       return null;
   }

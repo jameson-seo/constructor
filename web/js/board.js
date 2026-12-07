@@ -1,9 +1,12 @@
 // Draws the board as SVG from the server state + the computed layout.
 // The engine decides everything (what is legal, who owns what); this file only
-// renders it and reports clicks. Layers: base (tiles, roads, residences, rebuilt
-// on every render), geese (persistent, so it can slide between tiles), hotspots.
+// renders it and reports clicks. The flat hex layout is squashed a little in y and each
+// tile gets a visible thickness so the board reads like a chunky tabletop slab.
+// Layers: slab + base (tiles, roads, residences, rebuilt on every render), geese
+// (persistent, so it can slide between tiles), hotspots.
 
-import { hexPoints } from "./geometry.js";
+import { CORNERS } from "./geometry.js";
+import { landmark } from "./store.js";
 
 const NS = "http://www.w3.org/2000/svg";
 export const COLOUR_VAR = {
@@ -12,6 +15,10 @@ export const COLOUR_VAR = {
   Orange: "var(--p-orange)",
   Yellow: "var(--p-yellow)",
 };
+
+const K = 0.8; // vertical squash
+const DEPTH = 9; // tile thickness
+const INKC = "#17120b";
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElementNS(NS, tag);
@@ -27,42 +34,69 @@ function icon(name, x, y, size, cls) {
   return el("use", { href: `#icon-${name}`, x: x - size / 2, y: y - size / 2, width: size, height: size, class: cls });
 }
 
-function drawTile(tile, info, size, selectable, onTile) {
-  const g = el("g", { class: `tile ${info.resource}${selectable ? " selectable" : ""}`, "data-tile": tile.id });
-  g.append(el("polygon", { class: "tile-hex", points: hexPoints(tile.cx, tile.cy, size, 0.96) }));
-  g.append(el("polygon", { class: "tile-inner", points: hexPoints(tile.cx, tile.cy, size, 0.78) }));
+const ORDER = [0, 1, 3, 5, 4, 2];
+function hex(cx, cy, size, scale = 1, dy = 0) {
+  return ORDER.map((ci) => `${(cx + CORNERS[ci][0] * size * scale).toFixed(1)},${(cy + CORNERS[ci][1] * size * scale * K + dy).toFixed(1)}`).join(" ");
+}
 
+function patterns() {
+  const defs = el("defs");
+  const pat = (id, w, h, kids, rot = 0) =>
+    defs.append(el("pattern", { id, width: w, height: h, patternUnits: "userSpaceOnUse", patternTransform: `rotate(${rot})` }, kids));
+  const ln = (x1, y1, x2, y2) => el("path", { d: `M${x1} ${y1}L${x2} ${y2}`, stroke: INKC, "stroke-opacity": 0.22, "stroke-width": 2 });
+  pat("gp-BRICK", 20, 12, [ln(0, 0, 20, 0), ln(10, 0, 10, 6), ln(0, 6, 20, 6), ln(0, 6, 0, 12), ln(20, 6, 20, 12)]);
+  pat("gp-ENERGY", 12, 12, [ln(0, 0, 0, 12)], 35);
+  pat("gp-GLASS", 14, 14, [el("circle", { cx: 7, cy: 7, r: 2.2, fill: INKC, "fill-opacity": 0.22 })]);
+  pat("gp-HEAT", 24, 10, [el("path", { d: "M0 5 q6 -6 12 0 t12 0", fill: "none", stroke: INKC, "stroke-opacity": 0.22, "stroke-width": 2 })]);
+  pat("gp-WIFI", 16, 16, [el("path", { d: "M0 8 h16 M8 0 v16", stroke: INKC, "stroke-opacity": 0.2, "stroke-width": 1.6 })], 45);
+  pat("gp-PARK", 13, 13, [el("circle", { cx: 3, cy: 3, r: 1.6, fill: "#fff", "fill-opacity": 0.45 }), el("circle", { cx: 9.5, cy: 9.5, r: 1.6, fill: "#fff", "fill-opacity": 0.45 })]);
+  return defs;
+}
+
+function drawTile(tile, info, size, selectable, onTile, idx) {
+  const g = el("g", { class: `tile ${info.resource}${selectable ? " selectable" : ""}`, "data-tile": tile.id });
+  g.append(el("polygon", { class: "tile-side", points: hex(tile.cx, tile.cy, size, 0.98, DEPTH) }));
+  g.append(el("polygon", { class: "tile-hex", points: hex(tile.cx, tile.cy, size, 0.98) }));
+  g.append(el("polygon", { class: "tile-tex", points: hex(tile.cx, tile.cy, size, 0.98), fill: `url(#gp-${info.resource})` }));
+  g.append(el("polygon", { class: "tile-inner", points: hex(tile.cx, tile.cy, size, 0.8) }));
+
+  const name = landmark(info.resource, idx);
   if (info.resource === "PARK") {
-    g.append(icon("PARK", tile.cx, tile.cy, size * 0.62, "tile-icon"));
+    g.append(icon("PARK", tile.cx, tile.cy - size * 0.22, size * 0.5, "tile-icon"));
   } else {
-    g.append(icon(info.resource, tile.cx, tile.cy - size * 0.38, size * 0.44, "tile-icon"));
+    g.append(icon(info.resource, tile.cx, tile.cy - size * 0.42, size * 0.4, "tile-icon"));
+  }
+  const label = el("text", { class: "tile-name", x: tile.cx, y: tile.cy - size * (info.resource === "PARK" ? -0.12 : 0.04) });
+  label.textContent = name;
+  g.append(label);
+
+  if (info.resource !== "PARK") {
     const hot = info.value === 6 || info.value === 8;
-    const ty = tile.cy + size * 0.22;
-    const half = size * 0.25;
-    g.append(el("rect", { class: "token-bg", x: tile.cx - half * 1.1, y: ty - half * 1.15, width: half * 2.2, height: half * 2.3 }));
-    const num = el("text", { class: `token-num${hot ? " hot" : ""}`, x: tile.cx, y: ty - 3 });
+    const ty = tile.cy + size * 0.34;
+    g.append(el("circle", { class: "token-bg", cx: tile.cx, cy: ty, r: size * 0.25 }));
+    const num = el("text", { class: `token-num${hot ? " hot" : ""}`, x: tile.cx, y: ty - 1.5 });
     num.textContent = String(info.value);
     g.append(num);
     const n = pipsFor(info.value);
     for (let i = 0; i < n; i++) {
-      g.append(el("rect", { class: `pip${hot ? " hot" : ""}`, x: tile.cx + (i - (n - 1) / 2) * 5 - 1.4, y: ty + 9.6, width: 2.8, height: 2.8 }));
+      g.append(el("circle", { class: `pip${hot ? " hot" : ""}`, cx: tile.cx + (i - (n - 1) / 2) * 4.2, cy: ty + 8.2, r: 1.25 }));
     }
   }
 
   if (selectable) {
     g.setAttribute("role", "button");
     g.setAttribute("tabindex", "0");
-    g.setAttribute("aria-label", `Move the geese to ${info.resource.toLowerCase()} tile ${info.value ?? ""}`.trim());
+    g.setAttribute("aria-label", `Move the geese to ${name}`);
     activate(g, () => onTile(tile.id));
   }
   return g;
 }
 
-// residence icons: basement (small house), house (big house), tower (tall, with a gold roof)
+// residences: dorm (small house), suite (big house), tower (tall, with a gold roof)
 function drawPiece(type, colour, x, y, fresh) {
   const fill = COLOUR_VAR[colour];
-  const g = el("g", { transform: `translate(${x} ${y}) scale(1.3)` });
-  const body = el("g", { class: fresh ? "pop" : "" });
+  const g = el("g", { transform: `translate(${x} ${y}) scale(1.15)` });
+  const body = el("g", { class: `piece-wrap${fresh ? " pop" : ""}` });
   if (type === "B") {
     body.append(el("polygon", { class: "piece", fill, points: "-9,7 -9,-1 0,-9 9,-1 9,7" }));
   } else if (type === "H") {
@@ -87,21 +121,33 @@ function activate(node, handler) {
   });
 }
 
+// outline of the whole island: convex hull of the corners, pushed outwards
+function hull(points) {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const q of p) { while (lower.length >= 2 && cross(lower.at(-2), lower.at(-1), q) <= 0) lower.pop(); lower.push(q); }
+  const upper = [];
+  for (const q of p.reverse()) { while (upper.length >= 2 && cross(upper.at(-2), upper.at(-1), q) <= 0) upper.pop(); upper.push(q); }
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+
 let layers = null; // { base, geese, hot, gooseEl }
 
 function ensureLayers(svg) {
   if (layers && layers.base.isConnected) return layers;
   svg.replaceChildren();
+  const slab = el("g", { id: "layer-slab" });
   const base = el("g", { id: "layer-base" });
   const geese = el("g", { id: "layer-geese", "pointer-events": "none" });
   const hot = el("g", { id: "layer-hot" });
   const gooseEl = el("g", { class: "geese" }, [
-    el("rect", { class: "geese-bg", x: -16, y: -16, width: 32, height: 32 }),
-    icon("GEESE", 0, 0, 26, "geese-icon"),
+    el("circle", { class: "geese-bg", cx: 0, cy: 0, r: 15 }),
+    icon("GEESE", 0, 0, 22, "geese-icon"),
   ]);
   geese.append(gooseEl);
-  svg.append(base, geese, hot);
-  layers = { base, geese, hot, gooseEl };
+  svg.append(patterns(), slab, base, geese, hot);
+  layers = { slab, base, geese, hot, gooseEl };
   return layers;
 }
 
@@ -113,22 +159,40 @@ function ensureLayers(svg) {
  *                   onVertex(id), onEdge(id), onTile(id) }
  */
 export function renderBoard(svg, layout, state, ui) {
-  const { base, hot, gooseEl } = ensureLayers(svg);
-  const { size, bounds } = layout;
-  const pad = size * 0.75;
-  svg.setAttribute(
-    "viewBox",
-    `${bounds.minX - pad} ${bounds.minY - pad} ${bounds.maxX - bounds.minX + pad * 2} ${bounds.maxY - bounds.minY + pad * 2}`,
-  );
+  const { slab, base, hot, gooseEl } = ensureLayers(svg);
+  const { size } = layout;
+  const tiles = layout.tiles.map((t) => ({ ...t, cy: t.cy * K }));
+  const vertices = layout.vertices.map((v) => ({ ...v, y: v.y * K }));
+  const edges = layout.edges.map((e) => ({ ...e, y1: e.y1 * K, y2: e.y2 * K }));
+  const minX = Math.min(...vertices.map((v) => v.x)), maxX = Math.max(...vertices.map((v) => v.x));
+  const minY = Math.min(...vertices.map((v) => v.y)), maxY = Math.max(...vertices.map((v) => v.y));
+  const pad = size * 0.55;
+  svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2 + 8} ${maxY - minY + pad * 2 + DEPTH + 14}`);
 
-  const vById = new Map(layout.vertices.map((v) => [v.id, v]));
-  const eById = new Map(layout.edges.map((e) => [e.id, e]));
+  const vById = new Map(vertices.map((v) => [v.id, v]));
+  const eById = new Map(edges.map((e) => [e.id, e]));
   const selectableTiles = new Set(ui.hotspots.tiles);
 
+  // the slab the island sits on, with a hard shadow
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const out = hull(vertices.map((v) => [v.x, v.y])).map(([x, y]) => {
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
+    return [x + (dx / d) * size * 0.38, y + (dy / d) * size * 0.38 * K];
+  });
+  const pts = (dy) => out.map(([x, y]) => `${x.toFixed(1)},${(y + dy).toFixed(1)}`).join(" ");
+  slab.replaceChildren(
+    el("polygon", { class: "slab-shadow", points: pts(DEPTH + 16), transform: "translate(10 0)" }),
+    el("polygon", { class: "slab-side", points: pts(DEPTH + 7) }),
+    el("polygon", { class: "slab-top", points: pts(0) }),
+  );
+
   base.replaceChildren();
-  for (const t of layout.tiles) {
-    base.append(drawTile(t, state.tiles[t.id], size, selectableTiles.has(t.id), ui.onTile));
-  }
+  // lower tiles are drawn later so their thickness never gets covered
+  [...tiles].sort((a, b) => a.cy - b.cy).forEach((t) => {
+    const info = state.tiles[t.id];
+    const same = state.tiles.slice(0, t.id).filter((x) => x.resource === info.resource).length;
+    base.append(drawTile(t, info, size, selectableTiles.has(t.id), ui.onTile, same));
+  });
 
   // roads (inset a little so the pieces at the ends stay visible)
   for (const road of state.roads) {
@@ -136,11 +200,11 @@ export function renderBoard(svg, layout, state, ui) {
     const dx = e.x2 - e.x1;
     const dy = e.y2 - e.y1;
     const len = Math.hypot(dx, dy);
-    const k = 11 / len;
+    const k = 10 / len;
     const attrs = { x1: e.x1 + dx * k, y1: e.y1 + dy * k, x2: e.x2 - dx * k, y2: e.y2 - dy * k };
     const g = el("g", { class: ui.fresh.edges.has(road.id) ? "pop" : "" });
-    g.append(el("line", { ...attrs, class: "road-under", "stroke-width": 13 }));
-    g.append(el("line", { ...attrs, class: "road", "stroke-width": 8, stroke: COLOUR_VAR[road.owner] }));
+    g.append(el("line", { ...attrs, class: "road-under", "stroke-width": 12 }));
+    g.append(el("line", { ...attrs, class: "road", "stroke-width": 7, stroke: COLOUR_VAR[road.owner] }));
     base.append(g);
   }
 
@@ -150,32 +214,24 @@ export function renderBoard(svg, layout, state, ui) {
   }
 
   // geese slide to the new tile
-  const tile = layout.tiles[state.geese];
+  const tile = tiles[state.geese];
   if (tile) gooseEl.style.transform = `translate(${tile.cx + size * 0.42}px, ${tile.cy - size * 0.3}px)`;
 
   // hotspots: where the player may click right now
   hot.replaceChildren();
   for (const id of ui.hotspots.vertices) {
     const p = vById.get(id);
-    const c = el("rect", {
-      class: "hotspot-v",
-      x: p.x - 9,
-      y: p.y - 9,
-      width: 18,
-      height: 18,
-      role: "button",
-      tabindex: 0,
-      "aria-label": `Place here (spot ${id})`,
-    });
-    activate(c, () => ui.onVertex(id));
-    hot.append(c);
+    const g = el("g", { class: "hotspot-v", role: "button", tabindex: 0, "aria-label": `Place here (spot ${id})` });
+    g.append(el("circle", { class: "hs-hit", cx: p.x, cy: p.y, r: 11 }), el("circle", { class: "hs-dot", cx: p.x, cy: p.y, r: 4.2 }));
+    activate(g, () => ui.onVertex(id));
+    hot.append(g);
   }
   for (const id of ui.hotspots.edges) {
     const e = eById.get(id);
     const attrs = { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2 };
     const g = el("g", { role: "button", tabindex: 0, "aria-label": `Build a road here (road ${id})` });
-    g.append(el("line", { ...attrs, class: "hotspot-e-hit", "stroke-width": 24 }));
-    g.append(el("line", { ...attrs, class: "hotspot-e-show", "stroke-width": 9, "stroke-dasharray": "2 12" }));
+    g.append(el("line", { ...attrs, class: "hotspot-e-hit", "stroke-width": 22 }));
+    g.append(el("line", { ...attrs, class: "hotspot-e-show", "stroke-width": 4, "stroke-dasharray": "1 9" }));
     activate(g, () => ui.onEdge(id));
     hot.append(g);
   }

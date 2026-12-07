@@ -1,7 +1,7 @@
 // The main menu shown before a game. It only reports which button was pressed;
 // main.js decides what happens (start, load, continue).
 
-import { store } from "./store.js";
+import { store, fac } from "./store.js";
 import { buildBoard, buildBackdrop } from "./home-art.js";
 import { initPlay } from "./home-play.js";
 import { initFun } from "./home-fun.js";
@@ -111,8 +111,8 @@ function updateContinue(s) {
     const leader = [...g.state.builders].sort((a, b) => b.points - a.points)[0];
     $("menu-continue-hint").textContent =
       g.state.phase === "GAME_OVER"
-        ? `${g.state.winner} won this game`
-        : `${leader.colour} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}`;
+        ? `${fac(g.state.winner)} graduated first`
+        : `${fac(leader.colour)} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}`;
   }
   if (was !== button.hidden) {
     index = g ? 0 : Math.max(0, index - 1); // Continue becomes the first option when it appears
