@@ -492,3 +492,15 @@ body[data-view="game"] .home { display: none; }
   .board, .pieces, .geese, .art-shadow, .t, .piece, .callout, .card, .px, .twinkle, .starburst, .starburst span, .hdice, .chip, .chip-top span, .in-fade, .in-down { animation: none; }
   .menu-track, .menu-item, .menu-arrow, .card, .t-in { transition: none; }
 }
+
+/* ---------- home: ambient play ---------- */
+.bob { animation: bob 7s ease-in-out calc(var(--i, 0) * -1.3s) infinite; }
+@keyframes bob { 50% { translate: 0 -10px; } }
+.fun-layer { position: absolute !important; inset: 0; z-index: 6 !important; pointer-events: none; overflow: hidden; }
+.bit { position: absolute; width: 11px; height: 11px; background: var(--c); border: 2px solid #17120b; transform: translate(-50%, -50%); }
+.bit-dot { border-radius: 50%; }
+.bit-tri { background: none; border: 0; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid var(--c); filter: drop-shadow(0 0 0 #17120b); }
+.bit-star { width: 14px; height: 14px; border: 0; background: var(--c); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.plane { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: auto; background: none; border: 0; padding: 4px; cursor: pointer; }
+@media (max-width: 899px) { .plane { display: none; } }
+@media (prefers-reduced-motion: reduce) { .bob { animation: none; } .fun-layer { display: none; } }
