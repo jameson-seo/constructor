@@ -42,30 +42,28 @@
 
   <!-- main menu: shown first; the game itself lives in the topbar + layout below -->
   <section id="home-view" class="home" aria-label="Main menu">
-    <div class="home-grid" aria-hidden="true"></div>
-        <header class="home-head">
-      <p class="home-brand in-down"><span class="home-mark" aria-hidden="true"></span>UW Constructor</p>
-      <p class="home-meta in-down" style="--d:120ms" data-scramble="Est. 1957 · 43.4723° N, 80.5449° W">Est. 1957 · 43.4723° N, 80.5449° W</p>
-    </header>
-    <div class="home-stage">
-      <div class="home-disc" aria-hidden="true"></div>
-      <div class="home-ghost" aria-hidden="true"><span>WATERLOO</span></div>
-      <canvas id="goose" class="home-goose" role="img" aria-label="A goose drawn as a slowly turning cloud of gold dots"></canvas>
-    </div>
-    <div class="home-copy">
-      <h1 class="home-title"><span class="in-blur" style="--d:250ms">Build the campus.</span> <span class="in-blur home-title-2" style="--d:420ms">Beat the bots.</span></h1>
-      <p class="home-tag in-fade" style="--d:700ms">First to 10 points wins. Watch out for the geese.</p>
-      <p id="home-status" class="home-status" role="alert" hidden></p>
-    </div>
-    <nav class="menu" aria-label="Main menu">
-      <button type="button" class="menu-item menu-primary in-fade magnet-btn" style="--d:850ms" id="menu-continue" hidden><span>Continue</span><small id="menu-continue-hint"></small></button>
-      <button type="button" class="menu-item in-fade magnet-btn" style="--d:900ms" id="menu-solo"><span>New game</span><small>You against three bots</small></button>
-      <button type="button" class="menu-item in-fade" style="--d:960ms" id="menu-hotseat"><span>Hot-seat</span><small>Two people, one screen</small></button>
-      <button type="button" class="menu-item in-fade" style="--d:1020ms" id="menu-watch"><span>Watch the bots</span><small>Four bots, a full game</small></button>
-      <button type="button" class="menu-item in-fade" style="--d:1080ms" id="menu-load"><span>Load game</span><small>Pick up a saved game</small></button>
-      <button type="button" class="menu-item in-fade" style="--d:1140ms" id="menu-help"><span>How to play</span><small>The rules in a minute</small></button>
+    <h2 class="visually-hidden">UW Constructor</h2>
+    <div class="home-disc" aria-hidden="true"></div>
+    <canvas id="goose" class="home-goose" role="img" aria-label="A goose standing and watching"></canvas>
+    <p id="home-status" class="home-status" role="alert" hidden></p>
+    <nav class="menu in-fade" style="--d:700ms" aria-label="Main menu">
+      <div class="menu-bar">
+        <button type="button" class="menu-arrow" id="menu-prev" aria-label="Previous option"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg></button>
+        <div class="menu-window" id="menu-window">
+          <div class="menu-track" id="menu-track">
+            <button type="button" class="menu-item" id="menu-continue" hidden><span>Continue</span><small id="menu-continue-hint"></small></button>
+            <button type="button" class="menu-item" id="menu-solo"><span>New game</span><small>You against three bots</small></button>
+            <button type="button" class="menu-item" id="menu-hotseat"><span>Hot-seat</span><small>Two people, one screen</small></button>
+            <button type="button" class="menu-item" id="menu-watch"><span>Watch the bots</span><small>Four bots play a full game</small></button>
+            <button type="button" class="menu-item" id="menu-load"><span>Load game</span><small>Pick up a saved game</small></button>
+            <button type="button" class="menu-item" id="menu-help"><span>How to play</span><small>The rules in a minute</small></button>
+          </div>
+        </div>
+        <button type="button" class="menu-arrow" id="menu-next" aria-label="Next option"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg></button>
+      </div>
+      <p class="menu-hint" aria-hidden="true"><span id="menu-count">01 / 06</span> Scroll, swipe or use the arrow keys</p>
     </nav>
-    <p class="home-credit">3D goose by the project; dot-cloud fallback uses <a href="https://skills.klvn.dev/cool-particles" target="_blank" rel="noopener">cool-particles</a> (Kelvin Adithya, MIT)</p>
+    <p class="home-credit">Dot-cloud fallback by <a href="https://skills.klvn.dev/cool-particles" target="_blank" rel="noopener">cool-particles</a>, MIT</p>
   </section>
 
   <header class="topbar">

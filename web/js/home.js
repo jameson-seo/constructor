@@ -8,31 +8,106 @@ import { startGoose3d } from "./goose3d.js";
 
 const $ = (id) => document.getElementById(id);
 
+let index = 0;
+let stopGoose = null;
+
 export function setView(view) {
   document.body.dataset.view = view; // "home" or "game"; CSS shows one of them
-  if (view === "home") $("menu-continue").hidden ? $("menu-solo").focus() : $("menu-continue").focus();
+  if (view === "home") {
+    index = Math.min(index, items().length - 1);
+    layout();
+    items()[index]?.focus({ preventScroll: true });
+  }
 }
 
 export const currentView = () => document.body.dataset.view;
 
+// ---- the one-at-a-time menu ----
+
+const items = () => [...document.querySelectorAll("#menu-track .menu-item")].filter((b) => !b.hidden);
+
+function layout() {
+  const list = items();
+  if (!list.length) return;
+  index = (index + list.length) % list.length;
+  $("menu-track").style.transform = `translateY(${-index * 3}rem)`;
+  document.querySelectorAll("#menu-track .menu-item").forEach((b) => {
+    const on = b === list[index];
+    b.classList.toggle("is-current", on);
+    b.inert = !on; // only the visible option can be tabbed to or clicked
+  });
+  $("menu-count").textContent = `${String(index + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}`;
+}
+
+function step(delta) {
+  index += delta;
+  layout();
+}
+
+function initMenu() {
+  $("menu-prev").addEventListener("click", () => step(-1));
+  $("menu-next").addEventListener("click", () => step(1));
+
+  const homeActive = () =>
+    document.body.dataset.view === "home" && !document.querySelector("dialog[open]");
+
+  // mouse wheel: one step per gesture, so a trackpad flick doesn't spin through the list
+  let locked = false;
+  addEventListener(
+    "wheel",
+    (e) => {
+      if (!homeActive()) return;
+      const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (Math.abs(d) < 8 || locked) return;
+      locked = true;
+      setTimeout(() => (locked = false), 380);
+      step(d > 0 ? 1 : -1);
+    },
+    { passive: true },
+  );
+
+  addEventListener("keydown", (e) => {
+    if (!homeActive()) return;
+    const k = e.key;
+    if (k === "ArrowRight" || k === "ArrowDown") (e.preventDefault(), step(1));
+    else if (k === "ArrowLeft" || k === "ArrowUp") (e.preventDefault(), step(-1));
+  });
+
+  // swipe on touch screens
+  let y0 = null, x0 = null;
+  addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener("touchend", (e) => {
+    if (y0 === null || !homeActive()) return;
+    const dy = e.changedTouches[0].clientY - y0, dx = e.changedTouches[0].clientX - x0;
+    y0 = x0 = null;
+    const d = Math.abs(dy) > Math.abs(dx) ? dy : dx;
+    if (Math.abs(d) > 36) step(d < 0 ? 1 : -1);
+  }, { passive: true });
+}
+
 function updateContinue(s) {
   const g = s.game;
   const button = $("menu-continue");
+  const was = button.hidden;
   button.hidden = !g;
-  if (!g) return;
-  const leader = [...g.state.builders].sort((a, b) => b.points - a.points)[0];
-  const hint = $("menu-continue-hint");
-  hint.textContent =
-    g.state.phase === "GAME_OVER"
-      ? `${g.state.winner} won this game`
-      : `${leader.colour} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}`;
+  if (g) {
+    const leader = [...g.state.builders].sort((a, b) => b.points - a.points)[0];
+    $("menu-continue-hint").textContent =
+      g.state.phase === "GAME_OVER"
+        ? `${g.state.winner} won this game`
+        : `${leader.colour} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}`;
+  }
+  if (was !== button.hidden) {
+    index = g ? 0 : Math.max(0, index - 1); // Continue becomes the first option when it appears
+    layout();
+  }
 }
 
-let stopGoose = null;
+// ---- background ----
 
 const fine = () => matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches;
 
-// pointer parallax: the grid and ghost word drift on --mx/--my, eased so they never snap
+// pointer parallax: the pale disc drifts on --mx/--my, eased so it never snaps
 function parallax(root) {
   if (!fine()) return;
   let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
@@ -48,39 +123,7 @@ function parallax(root) {
   }, { passive: true });
 }
 
-// magnetic buttons: drift a third of the way toward the cursor when it is close
-function magnetic(button, padding = 60, strength = 4) {
-  if (!fine()) return;
-  let active = false;
-  addEventListener("pointermove", (e) => {
-    if (button.hidden || document.body.dataset.view !== "home") return;
-    const r = button.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    const inside = Math.abs(dx) < r.width / 2 + padding && Math.abs(dy) < r.height / 2 + padding;
-    if (inside) {
-      if (!active) { active = true; button.style.transition = "transform .3s ease-out"; }
-      button.style.transform = `translate3d(${dx / strength / 2}px, ${dy / strength}px, 0)`;
-    } else if (active) {
-      active = false; button.style.transition = "transform .6s ease-in-out"; button.style.transform = "";
-    }
-  }, { passive: true });
-}
-
-// decode the coordinates line on load
-function scramble(el) {
-  const final = el.dataset.scramble;
-  if (!final || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const glyphs = "0123456789NW.°";
-  const start = performance.now() + 900, dur = 1100;
-  const tick = (now) => {
-    const k = Math.min(1, Math.max(0, (now - start) / dur));
-    el.textContent = [...final].map((c, i) => (i / final.length < k || c === " " ? c : glyphs[(Math.random() * glyphs.length) | 0])).join("");
-    if (k < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-
-// The goose is decoration: if WebGL2 is missing the canvas stays dark and the menu still works.
+// The goose is decoration: if WebGL2 is missing the dot version plays, and failing that the menu still works.
 function startGoose() {
   const canvas = $("goose");
   try {
@@ -90,7 +133,7 @@ function startGoose() {
     console.warn("3D goose unavailable, using dots", err);
   }
   try {
-    stopGoose = play(canvas, goose, { ground: "dark", motion: "repel", fit: 0.92 });
+    stopGoose = play(canvas, goose, { ground: "light", fill: false, motion: "repel", fit: 0.8 });
   } catch (err) {
     console.warn("goose unavailable", err);
   }
@@ -99,9 +142,7 @@ function startGoose() {
 export function initHome(h) {
   startGoose();
   parallax($("home-view"));
-  magnetic($("menu-solo"));
-  magnetic($("menu-continue"));
-  document.querySelectorAll("[data-scramble]").forEach(scramble);
+  initMenu();
   $("menu-continue").addEventListener("click", h.onContinue);
   $("menu-solo").addEventListener("click", () => h.onNew("solo"));
   $("menu-hotseat").addEventListener("click", () => h.onNew("hotseat2"));
@@ -110,6 +151,7 @@ export function initHome(h) {
   $("menu-help").addEventListener("click", h.onHelp);
   store.subscribe(updateContinue);
   updateContinue(store.get());
+  layout();
 }
 
 export function showHomeStatus(message, retry) {
