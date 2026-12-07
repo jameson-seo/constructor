@@ -40,6 +40,29 @@
     </defs>
   </svg>
 
+  <!-- main menu: shown first; the game itself lives in the topbar + layout below -->
+  <section id="home-view" class="home" aria-label="Main menu">
+    <div class="home-bg" aria-hidden="true">
+      <img class="home-photo" src="img/campus.jpg" alt="" width="1920" height="1146" decoding="async">
+      <span class="gust g1"></span><span class="gust g2"></span><span class="gust g3"></span><span class="gust g4"></span><span class="gust g5"></span><span class="gust g6"></span>
+    </div>
+    <div class="home-panel">
+      <div class="home-mark" aria-hidden="true"></div>
+      <h1 class="home-title">UW Constructor</h1>
+      <p class="home-tag">Build the campus. Reach 10 points before the bots do.</p>
+      <p id="home-status" class="home-status" role="alert" hidden></p>
+      <nav class="menu" aria-label="Main menu">
+        <button type="button" class="menu-item menu-primary" id="menu-continue" hidden>Continue<small id="menu-continue-hint"></small></button>
+        <button type="button" class="menu-item" id="menu-solo">New game<small>You against three bots</small></button>
+        <button type="button" class="menu-item" id="menu-hotseat">Hot-seat<small>Two people on one screen, plus two bots</small></button>
+        <button type="button" class="menu-item" id="menu-watch">Watch the bots<small>Four bots play a full game</small></button>
+        <button type="button" class="menu-item" id="menu-load">Load game<small>Pick up a saved game</small></button>
+        <button type="button" class="menu-item" id="menu-help">How to play<small>The rules in one minute</small></button>
+      </nav>
+    </div>
+    <p class="home-credit">Photo by Victor Vucicevich, <a href="https://creativecommons.org/licenses/by-sa/3.0" target="_blank" rel="noopener">CC BY-SA 3.0</a>, via Wikimedia Commons</p>
+  </section>
+
   <header class="topbar">
     <h1 class="brand">UW Constructor</h1>
     <div id="turn-banner" class="turn-banner" aria-live="polite"></div>
@@ -50,7 +73,9 @@
           <option value="fast">Fast</option>
         </select>
       </label>
+      <button id="save-btn" class="btn btn-ghost" type="button">Save</button>
       <button id="new-game-btn" class="btn btn-ghost" type="button">New game</button>
+      <button id="menu-btn" class="btn btn-ghost" type="button">Main menu</button>
     </div>
   </header>
 
@@ -77,6 +102,7 @@
     <form method="dialog" id="start-form">
       <h2>New game</h2>
       <p class="muted">Build residences and roads on the Waterloo campus. First to 10 points wins.</p>
+      <p id="start-warning" class="muted" hidden>Starting a new game replaces the one in progress. Save it first to keep it.</p>
       <fieldset>
         <legend>Who plays?</legend>
         <label><input type="radio" name="mode" value="solo" checked> You vs 3 bots</label>
@@ -103,6 +129,31 @@
         <button type="submit" class="btn btn-primary" id="start-submit">Start game</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- load a saved game -->
+  <dialog id="load-dialog" class="dialog dialog-wide">
+    <h2>Load game</h2>
+    <p class="muted">Saves are kept in this browser. Download one to keep a copy or move it to another computer.</p>
+    <ul id="load-list" class="save-list"></ul>
+    <p id="load-empty" class="muted" hidden>No saved games yet. Press Save during a game.</p>
+    <label class="btn btn-ghost file-btn">Open a save file<input id="load-file" type="file" accept=".json,application/json" hidden></label>
+    <p id="load-error" class="error-text" role="alert" hidden></p>
+    <div class="dialog-actions"><button type="button" class="btn btn-ghost" data-close>Close</button></div>
+  </dialog>
+
+  <!-- how to play -->
+  <dialog id="help-dialog" class="dialog dialog-wide">
+    <h2>How to play</h2>
+    <ol class="help-list">
+      <li>Each builder places two starting basements. Your second one earns you its neighbouring tiles' cards.</li>
+      <li>On your turn, roll. Every tile showing that number pays its neighbouring residences: 1 card for a basement, 2 for a house, 3 for a tower.</li>
+      <li>Spend cards to build roads and basements, or to upgrade a basement to a house and a house to a tower. Basements are worth 1 point, houses 2 and towers 3.</li>
+      <li>On a 7, anyone holding 10 or more cards loses half of them. The roller moves the geese to a tile, which stops paying, and steals a card.</li>
+      <li>Trade 1 for 1 with another builder if they agree, or give the bank 4 of one card for 1 of another.</li>
+      <li>The first builder to reach 10 points wins.</li>
+    </ol>
+    <div class="dialog-actions"><button type="button" class="btn btn-primary" data-close>Got it</button></div>
   </dialog>
 
   <!-- trade with another builder -->

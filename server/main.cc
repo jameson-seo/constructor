@@ -11,6 +11,7 @@ import <iostream>;
 import <map>;
 import <memory>;
 import <mutex>;
+import <optional>;
 import <random>;
 import <string>;
 import <vector>;
@@ -147,6 +148,9 @@ std::string quote(const std::string &s) {
     std::string out = "\"";
     for (char c : s) {
         if (c == '"' || c == '\\') { out += '\\'; out += c; }
+        else if (c == '\n') out += "\\n";
+        else if (c == '\t') out += "\\t";
+        else if (c == '\r') out += "\\r";
         else if (static_cast<unsigned char>(c) < 0x20) out += ' ';
         else out += c;
     }
@@ -178,12 +182,15 @@ std::string error(const std::string &code, const std::string &message) {
     return "{\"ok\":false,\"error\":{\"code\":" + quote(code) + ",\"message\":" + quote(message) + "}}";
 }
 
-std::string stateJson() {
+std::string humansJson() {
     std::string humans = "[";
     for (std::size_t i = 0; i < session.humans.size(); ++i)
         humans += (i ? "," : "") + quote(session.humans[i]);
-    humans += "]";
-    return "\"state\":" + session.engine->toJson() + ",\"humans\":" + humans +
+    return humans + "]";
+}
+
+std::string stateJson() {
+    return "\"state\":" + session.engine->toJson() + ",\"humans\":" + humansJson() +
            ",\"seed\":" + std::to_string(session.seed) + ",\"board\":" + quote(session.boardKind);
 }
 
@@ -206,29 +213,83 @@ bool isHumanTurn() {
     return !session.players[who];
 }
 
+// replace the running game: bots for every colour that is not human
+void installSession(std::unique_ptr<GameEngine> engine, const std::vector<bool> &isHuman, unsigned seed,
+                    const std::string &boardKind) {
+    session = Session{};
+    session.engine = std::move(engine);
+    session.seed = seed;
+    session.boardKind = boardKind;
+    for (int i = 0; i < 4; ++i) {
+        session.bots.push_back(std::make_unique<BotPlayer>(i));
+        session.players.push_back(isHuman[i] ? nullptr : session.bots.back().get());
+        if (isHuman[i]) session.humans.push_back(COLOURS[i]);
+    }
+}
+
+// reads "humans" (default just Blue) and "board" (default random) from a request body
+std::optional<WebResponse> readRoster(const JObject &body, std::vector<bool> &isHuman, std::string &boardKind) {
+    std::vector<std::string> humans = {"Blue"};
+    if (const JValue *h = find(body, "humans")) {
+        if (h->kind != JValue::Kind::ARR) return reply(400, error("BAD_REQUEST", "humans must be an array of colours"));
+        humans = h->arr;
+    }
+    isHuman.assign(4, false);
+    for (const std::string &name : humans) {
+        bool known = false;
+        for (int i = 0; i < 4; ++i) if (name == COLOURS[i]) { known = true; isHuman[i] = true; }
+        if (!known) return reply(400, error("BAD_REQUEST", "unknown colour: " + name));
+    }
+    boardKind = "random";
+    getString(body, "board", boardKind);
+    if (boardKind != "random" && boardKind != "classic") {
+        return reply(400, error("BAD_REQUEST", "board must be \"random\" or \"classic\""));
+    }
+    return std::nullopt;
+}
+
+// the game as a downloadable save: the engine's text plus who was human
+WebResponse handleSave() {
+    if (!session.engine) return reply(404, error("NO_GAME", "start a game first"));
+    if (session.engine->phase() == Phase::SETUP) {
+        return reply(409, error("SETUP_NOT_FINISHED", "Finish placing your starting basements before saving."));
+    }
+    return reply(200, "{\"ok\":true,\"save\":" + quote(session.engine->saveString()) + ",\"humans\":" + humansJson() +
+                          ",\"seed\":" + std::to_string(session.seed) + ",\"board\":" + quote(session.boardKind) + "}");
+}
+
+WebResponse handleLoad(const std::string &text) {
+    JObject body;
+    if (!JsonReader{text}.parse(body)) return reply(400, error("BAD_REQUEST", "body must be a flat JSON object"));
+    std::string save;
+    if (!getString(body, "save", save)) return reply(400, error("BAD_REQUEST", "missing \"save\""));
+
+    std::vector<bool> isHuman;
+    std::string boardKind;
+    if (auto bad = readRoster(body, isHuman, boardKind)) return *bad;
+    unsigned seed = 0;
+    int seedIn;
+    if (getInt(body, "seed", seedIn) && seedIn >= 0) seed = static_cast<unsigned>(seedIn);
+
+    std::unique_ptr<GameEngine> engine;
+    try {
+        engine = std::make_unique<GameEngine>(GameEngine::fromSave(save));
+    } catch (const std::exception &e) {
+        return reply(400, error("BAD_SAVE", std::string{"that save could not be read: "} + e.what()));
+    }
+    installSession(std::move(engine), isHuman, seed, boardKind);
+    return reply(200, "{\"ok\":true,\"events\":[]," + stateJson() + "}");
+}
+
 WebResponse handleNewGame(const std::string &text) {
     JObject body;
     if (!text.empty() && !JsonReader{text}.parse(body)) {
         return reply(400, error("BAD_REQUEST", "body must be a flat JSON object"));
     }
 
-    std::vector<std::string> humans = {"Blue"};
-    if (const JValue *h = find(body, "humans")) {
-        if (h->kind != JValue::Kind::ARR) return reply(400, error("BAD_REQUEST", "humans must be an array of colours"));
-        humans = h->arr;
-    }
-    std::vector<bool> isHuman(4, false);
-    for (const std::string &name : humans) {
-        bool known = false;
-        for (int i = 0; i < 4; ++i) if (name == COLOURS[i]) { known = true; isHuman[i] = true; }
-        if (!known) return reply(400, error("BAD_REQUEST", "unknown colour: " + name));
-    }
-
-    std::string boardKind = "random";
-    getString(body, "board", boardKind);
-    if (boardKind != "random" && boardKind != "classic") {
-        return reply(400, error("BAD_REQUEST", "board must be \"random\" or \"classic\""));
-    }
+    std::vector<bool> isHuman;
+    std::string boardKind;
+    if (auto bad = readRoster(body, isHuman, boardKind)) return *bad;
 
     unsigned seed = std::random_device{}();
     int seedIn;
@@ -252,15 +313,7 @@ WebResponse handleNewGame(const std::string &text) {
         engine = std::make_unique<GameEngine>(Board{resources, values});
     }
 
-    session = Session{};
-    session.engine = std::move(engine);
-    session.seed = seed;
-    session.boardKind = boardKind;
-    for (int i = 0; i < 4; ++i) {
-        session.bots.push_back(std::make_unique<BotPlayer>(i));
-        session.players.push_back(isHuman[i] ? nullptr : session.bots.back().get());
-        if (isHuman[i]) session.humans.push_back(COLOURS[i]);
-    }
+    installSession(std::move(engine), isHuman, seed, boardKind);
     return reply(200, "{\"ok\":true,\"events\":[]," + stateJson() + "}");
 }
 
@@ -347,6 +400,8 @@ WebResponse route(const WebRequest &req) {
     }
     if (req.method == "GET" && req.path == "/api/topology")
         return reply(200, "{\"ok\":true,\"topology\":" + GameEngine::topologyJson() + "}");
+    if (req.method == "GET" && req.path == "/api/save") return handleSave();
+    if (req.method == "POST" && req.path == "/api/load") return handleLoad(req.body);
     if (req.method == "POST" && req.path == "/api/new-game") return handleNewGame(req.body);
     if (req.method == "POST" && req.path == "/api/command") return handleCommand(req.body);
     if (req.method == "POST" && req.path == "/api/bot-step") return handleBotStep();

@@ -39,6 +39,17 @@ The UI derives screen positions from this (see `web/js/geometry.js`).
 ### `GET /api/state`
 `{"ok":true,"state":{...},"humans":[...],"seed":N,"board":"..."}`. `404 NO_GAME` before a game exists.
 
+### `GET /api/save`
+The running game as a save: `{"ok":true,"save":"<engine text>","humans":[...],"seed":N,"board":"..."}`.
+The save holds resources, roads, residences, the board and the geese; it resumes at the start of a turn
+(an unfinished turn goes to the next builder). `404 NO_GAME`, `409 SETUP_NOT_FINISHED` (not saveable while
+starting basements are still being placed).
+
+### `POST /api/load`
+Body: `{"save":"<engine text>","humans":["Blue"],"seed":N,"board":"random"|"classic"}` (`humans`, `seed`, `board`
+optional, as in `/api/new-game`; pass back what `/api/save` returned). Replaces the running game.
+Response: same as `/api/new-game`. Errors: `400 BAD_REQUEST`, `400 BAD_SAVE` (unreadable or invalid save).
+
 ### `POST /api/command`
 Applies one command for the builder the game is **awaiting** (must be a human).
 Body: `{"type":"...", ...fields}`

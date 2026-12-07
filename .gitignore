@@ -13,3 +13,4 @@ Thumbs.db
 .claude/skills/*
 !.claude/skills/cpp-fullstack/
 .hallmark/
+.claude/vendor/

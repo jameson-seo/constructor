@@ -43,6 +43,8 @@ export const api = {
   topology: () => request("GET", "/api/topology"),
   state: () => request("GET", "/api/state"),
   newGame: (options) => request("POST", "/api/new-game", options),
+  save: () => request("GET", "/api/save"),
+  load: (save) => request("POST", "/api/load", save),
   command: (command) => request("POST", "/api/command", command),
   botStep: () => request("POST", "/api/bot-step"),
 };

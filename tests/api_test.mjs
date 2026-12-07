@@ -195,6 +195,37 @@ async function main() {
     // ---- hot-seat: two humans ----
     const h = await playToEnd(["Blue", "Orange"], 21);
     check(h && h.state.phase === "GAME_OVER", "two-human game finishes");
+
+    // ---- save and load ----
+    r = await post("/api/new-game", { humans: ["Blue"], board: "classic", seed: 5 });
+    r = await get("/api/save");
+    check(r.status === 409 && r.json.error.code === "SETUP_NOT_FINISHED", "cannot save during setup");
+
+    await post("/api/new-game", { humans: [], board: "classic", seed: 9 });
+    for (let i = 0; i < 150; i++) {
+      r = await post("/api/bot-step");
+      if (r.status !== 200) break;
+    }
+    const before = (await get("/api/state")).json;
+    r = await get("/api/save");
+    check(r.status === 200 && typeof r.json.save === "string" && r.json.save.includes("\n"), "save returns multi-line text");
+    check(r.json.seed === 9 && r.json.board === "classic" && JSON.stringify(r.json.humans) === "[]", "save echoes seed, board, humans");
+    const saved = r.json;
+    await post("/api/new-game", { humans: ["Blue"], seed: 1 });
+    r = await post("/api/load", { save: saved.save, humans: saved.humans, seed: saved.seed, board: saved.board });
+    check(r.status === 200 && r.json.ok === true, "load accepts a save");
+    const pts = (st) => st.builders.map((b) => `${b.colour}:${b.points}:${JSON.stringify(b.resources)}`).join("|");
+    const roads = (st) => st.roads.map((x) => `${x.id}${x.owner}`).sort().join();
+    check(roads(r.json.state) === roads(before.state), "loaded game has the same roads");
+    check(JSON.stringify(r.json.state.vertices) === JSON.stringify(before.state.vertices), "loaded game has the same residences");
+    check(r.json.state.geese === before.state.geese, "loaded game has the same geese tile");
+    check(r.json.state.builders.map((b) => b.points).join() === before.state.builders.map((b) => b.points).join(), "loaded game has the same points");
+    r = await get("/api/state");
+    check(r.json.seed === 9 && r.json.humans.length === 0, "load replaced the running game");
+    r = await post("/api/load", { save: "garbage" });
+    check(r.status === 400 && r.json.error.code === "BAD_SAVE", "garbage save is BAD_SAVE");
+    r = await post("/api/load", {});
+    check(r.status === 400 && r.json.error.code === "BAD_REQUEST", "load without a save is BAD_REQUEST");
   } finally {
     server.kill();
   }
