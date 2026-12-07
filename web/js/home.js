@@ -4,6 +4,7 @@
 import { store } from "./store.js";
 import { play } from "./dots/dots.js";
 import { goose } from "./dots/goose.js";
+import { startGoose3d } from "./goose3d.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -82,6 +83,12 @@ function scramble(el) {
 // The goose is decoration: if WebGL2 is missing the canvas stays dark and the menu still works.
 function startGoose() {
   const canvas = $("goose");
+  try {
+    stopGoose = startGoose3d(canvas);
+    if (stopGoose) return;
+  } catch (err) {
+    console.warn("3D goose unavailable, using dots", err);
+  }
   try {
     stopGoose = play(canvas, goose, { ground: "dark", motion: "repel", fit: 0.92 });
   } catch (err) {
