@@ -43,16 +43,16 @@
   <!-- main menu: shown first; the game itself lives in the topbar + layout below -->
   <section id="home-view" class="home" aria-label="Main menu">
     <h2 class="visually-hidden">UW Constructor</h2>
-    <span class="bg-shape bg-gold" aria-hidden="true"></span><span class="bg-shape bg-blue" aria-hidden="true"></span><span class="bg-shape bg-violet" aria-hidden="true"></span><span class="bg-shape bg-brick" aria-hidden="true"></span>
-    <span class="bg-ring" aria-hidden="true"></span><span class="bg-ring" aria-hidden="true"></span><span class="bg-ring" aria-hidden="true"></span>
+    <div class="home-backdrop" id="home-backdrop" aria-hidden="true"></div>
+    <div class="starburst" aria-hidden="true"><span>First<br>to 10</span></div>
     <header class="home-nav in-down">
       <p class="home-brand"><i aria-hidden="true"><svg><use href="#icon-GEESE"/></svg></i>UW Constructor</p>
-      <button type="button" class="nav-btn" id="menu-load">Load game</button>
-      <button type="button" class="nav-btn" id="menu-help">How to play</button>
+      <button type="button" class="nav-btn" style="--c:#ffd23f" id="menu-load">Load game</button>
+      <button type="button" class="nav-btn" style="--c:#18c9a8" id="menu-help">How to play</button>
     </header>
     <div class="home-facts in-down" style="--d:200ms" aria-hidden="true">
       <span class="avatars"><i style="background:#3f78e0"></i><i style="background:#e0463a"></i><i style="background:#f19a2a"></i><i style="background:#f4efe4"></i></span>
-      <span class="fact">19 tiles</span><span class="fact">First to 10</span>
+      <span class="fact" style="--c:#bfe0ff">19 tiles</span><span class="fact" style="--c:#ff9d4d">4 builders</span>
     </div>
     <div class="home-stage">
       <div class="home-board" id="home-board"></div>

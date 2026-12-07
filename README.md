@@ -40,6 +40,6 @@ Not yet chosen (pending agreement with the original co-author).
 
 ## Credits
 
-Home screen: textured poster scene (floating isometric campus board, resource cards, callouts, marquee, rolling menu) drawn in SVG/CSS; motion ideas from the MotionSites web-builder skill.
+Home screen: a Memphis-style poster scene (isometric campus board on a slab, hard-shadow cards and buttons, scattered geometric shapes, marquee) drawn in SVG/CSS; style ideas from the claude-design-styles (memphis, neobrutalist) and MotionSites web-builder skills.
 
 UI font: Switzer (Indian Type Foundry, via Fontshare) and Geist Mono (SIL OFL). Visual direction from the Hallmark design skill ("Rim" theme).

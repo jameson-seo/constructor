@@ -42,7 +42,7 @@ Source files must stay LF (see .gitattributes); CRLF breaks `compile.sh`.
 - The game is played ONLY through the web UI (no typing commands). The CLI is a legacy dev tool and may be deleted.
 
 ## Frontend (done)
-`web/`: main menu (light textured poster scene built by `web/js/home-art.js`: floating isometric campus board, resource cards, callouts, marquee band, pill nav, and a one-option-at-a-time menu rolled by arrows/wheel/keys/swipe), then the game: SVG board, panels, dialogs, bot pacing via `/api/bot-step`, save/load (`/api/save`, `/api/load`; saves live in localStorage and can be downloaded). Theme: Hallmark "Rim" for the game screen (dark, hairlines, square, gold accent). Animation skills are installed (gsap, motion); GSAP is not used and would need a vendored local file. Launch with `play.bat` / `play.sh` (builds on first run). Verified by hand in the browser; no automated browser tests yet.
+`web/`: main menu (light Memphis/neobrutalist poster scene built by `web/js/home-art.js`: isometric campus board on a slab, scattered geometric shapes, hard-shadow cards and nav chips, callouts, marquee band, and a one-option-at-a-time menu rolled by arrows/wheel/keys/swipe), then the game: SVG board, panels, dialogs, bot pacing via `/api/bot-step`, save/load (`/api/save`, `/api/load`; saves live in localStorage and can be downloaded). Theme: Hallmark "Rim" for the game screen (dark, hairlines, square, gold accent). Animation skills are installed (gsap, motion); GSAP is not used and would need a vendored local file. Launch with `play.bat` / `play.sh` (builds on first run). Verified by hand in the browser; no automated browser tests yet.
 
 ## Remaining
 README demo GIF, bots proposing trades, Playwright tests, LICENSE (after agreeing with Muaaz).
