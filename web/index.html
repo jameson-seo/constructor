@@ -42,23 +42,28 @@
 
   <!-- main menu: shown first; the game itself lives in the topbar + layout below -->
   <section id="home-view" class="home" aria-label="Main menu">
-    <div class="home-bg" aria-hidden="true">
+    <div class="home-grid" aria-hidden="true"></div>
+    <div class="home-ghost" aria-hidden="true"><span>WATERLOO</span></div>
+    <header class="home-head">
+      <p class="home-brand in-down"><span class="home-mark" aria-hidden="true"></span>UW Constructor</p>
+      <p class="home-meta in-down" style="--d:120ms" data-scramble="Est. 1957 · 43.4723° N, 80.5449° W">Est. 1957 · 43.4723° N, 80.5449° W</p>
+    </header>
+    <div class="home-stage">
       <canvas id="goose" class="home-goose" role="img" aria-label="A goose drawn as a slowly turning cloud of gold dots"></canvas>
     </div>
-    <div class="home-panel">
-      <div class="home-mark" aria-hidden="true"></div>
-      <h1 class="home-title">UW Constructor</h1>
-      <p class="home-tag">Build the campus. Reach 10 points before the bots do.</p>
+    <div class="home-copy">
+      <h1 class="home-title"><span class="in-blur" style="--d:250ms">Build the campus.</span> <span class="in-blur home-title-2" style="--d:420ms">Beat the bots.</span></h1>
+      <p class="home-tag in-fade" style="--d:700ms">First to 10 points wins. Watch out for the geese.</p>
       <p id="home-status" class="home-status" role="alert" hidden></p>
-      <nav class="menu" aria-label="Main menu">
-        <button type="button" class="menu-item menu-primary" id="menu-continue" hidden>Continue<small id="menu-continue-hint"></small></button>
-        <button type="button" class="menu-item" id="menu-solo">New game<small>You against three bots</small></button>
-        <button type="button" class="menu-item" id="menu-hotseat">Hot-seat<small>Two people on one screen, plus two bots</small></button>
-        <button type="button" class="menu-item" id="menu-watch">Watch the bots<small>Four bots play a full game</small></button>
-        <button type="button" class="menu-item" id="menu-load">Load game<small>Pick up a saved game</small></button>
-        <button type="button" class="menu-item" id="menu-help">How to play<small>The rules in one minute</small></button>
-      </nav>
     </div>
+    <nav class="menu" aria-label="Main menu">
+      <button type="button" class="menu-item menu-primary in-fade magnet-btn" style="--d:850ms" id="menu-continue" hidden><span>Continue</span><small id="menu-continue-hint"></small></button>
+      <button type="button" class="menu-item in-fade magnet-btn" style="--d:900ms" id="menu-solo"><span>New game</span><small>You against three bots</small></button>
+      <button type="button" class="menu-item in-fade" style="--d:960ms" id="menu-hotseat"><span>Hot-seat</span><small>Two people, one screen</small></button>
+      <button type="button" class="menu-item in-fade" style="--d:1020ms" id="menu-watch"><span>Watch the bots</span><small>Four bots, a full game</small></button>
+      <button type="button" class="menu-item in-fade" style="--d:1080ms" id="menu-load"><span>Load game</span><small>Pick up a saved game</small></button>
+      <button type="button" class="menu-item in-fade" style="--d:1140ms" id="menu-help"><span>How to play</span><small>The rules in a minute</small></button>
+    </nav>
     <p class="home-credit">Goose rendered with <a href="https://skills.klvn.dev/cool-particles" target="_blank" rel="noopener">cool-particles</a> by Kelvin Adithya, MIT</p>
   </section>
 

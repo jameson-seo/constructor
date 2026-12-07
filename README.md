@@ -40,6 +40,6 @@ Not yet chosen (pending agreement with the original co-author).
 
 ## Credits
 
-Home screen goose: original model drawn with [cool-particles](https://skills.klvn.dev/cool-particles) by Kelvin Adithya (MIT, vendored in `web/js/dots/`).
+Home screen layout draws on techniques from the MotionSites web-builder skill (blur-rise entrances, ghost display type, pointer parallax, magnetic buttons). Home screen goose: original model drawn with [cool-particles](https://skills.klvn.dev/cool-particles) by Kelvin Adithya (MIT, vendored in `web/js/dots/`).
 
 UI font: Switzer (Indian Type Foundry, via Fontshare) and Geist Mono (SIL OFL). Visual direction from the Hallmark design skill ("Rim" theme).
