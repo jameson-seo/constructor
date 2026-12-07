@@ -8,7 +8,9 @@ import { renderBoard } from "./board.js";
 import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
 import { showDice, floatText, sleep } from "./animate.js";
-import { initDialogs, openStart, openTrade, openBank, showRespond, showWin, isOpen } from "./dialogs.js";
+import { initDialogs, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
+import { initHome, setView, currentView, showHomeStatus } from "./home.js";
+import { addSave } from "./saves.js";
 
 const $ = (id) => document.getElementById(id);
 const BOT_DELAY = { normal: 900, fast: 220 };
@@ -81,7 +83,7 @@ function render(s) {
     command: send,
     openTrade: () => openTrade(game.state, me),
     openBank: () => openBank(game.state, me),
-    newGame: openStart,
+    newGame: () => openStart("solo", true),
   });
 
   // a hot-seat trade offer waiting for a human answer
@@ -172,6 +174,7 @@ async function runBots() {
     for (;;) {
       const s = store.get();
       const g = s.game;
+      if (currentView() !== "game") break; // paused: the menu is open
       if (!g || g.state.phase === "GAME_OVER" || g.humans.includes(g.state.awaiting)) break;
       store.set({ busy: true });
       await sleep(BOT_DELAY[s.speed]);
@@ -203,26 +206,51 @@ async function startGame(options) {
     mode: null,
   });
   $("dice").hidden = true;
+  setView("game");
   runBots();
   return null;
+}
+
+/** adopt a save (from this browser or a file); returns an error message or null */
+async function loadGame(entry) {
+  store.set({ busy: true });
+  const r = await api.load({ save: entry.save, humans: entry.humans, seed: entry.seed, board: entry.board });
+  store.set({ busy: false });
+  if (!r.ok) return r.error.message;
+  shownWinFor = null;
+  const d = r.data;
+  store.set({
+    game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
+    log: [{ text: `Loaded a saved game (seed ${d.seed}).`, colour: null }],
+    fresh: { vertices: new Set(), edges: new Set() },
+    mode: null,
+  });
+  $("dice").hidden = true;
+  setView("game");
+  runBots();
+  return null;
+}
+
+async function saveGame() {
+  const r = await api.save();
+  if (!r.ok) return toast(r.error.message);
+  const g = store.get().game;
+  const leader = [...g.state.builders].sort((a, b) => b.points - a.points)[0];
+  const entry = addSave({
+    ...r.data,
+    summary: `${leader.colour} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}`,
+  });
+  if (entry) toast("Game saved. Find it under Load game.", "info");
+  else toast("Your browser would not store the save. Allow site storage and try again.");
 }
 
 // ---------------------------------------------------------------------- init
 
 async function init() {
-  const msg = $("board-message");
-  msg.hidden = false;
-  msg.textContent = "Loading the board…";
-
+  setView("home");
   const t = await api.topology();
   if (!t.ok) {
-    msg.textContent = t.error.message;
-    const retry = document.createElement("button");
-    retry.className = "btn btn-primary";
-    retry.textContent = "Try again";
-    retry.style.pointerEvents = "auto";
-    retry.addEventListener("click", () => location.reload());
-    msg.append(" ", retry);
+    showHomeStatus(t.error.message, () => location.reload());
     return;
   }
   const layout = computeLayout(t.data.topology, 60);
@@ -231,33 +259,40 @@ async function init() {
   initDialogs({
     hasGame: () => Boolean(store.get().game),
     onStart: startGame,
-    onNewGame: openStart,
+    onLoad: loadGame,
+    onNewGame: () => openStart("solo", true),
     onTrade: ({ colour, give, take }) => send({ type: "PROPOSE_TRADE", colour, give, take }),
     onBank: ({ give, take }) => send({ type: "BANK_TRADE", give, take }),
     onRespond: (accept) => send({ type: "RESPOND_TRADE", accept }),
   });
-  $("new-game-btn").addEventListener("click", openStart);
+  initHome({
+    onContinue: () => {
+      setView("game");
+      runBots();
+    },
+    onNew: (mode) => openStart(mode, Boolean(store.get().game)),
+    onLoad: openLoad,
+    onHelp: openHelp,
+  });
+  $("new-game-btn").addEventListener("click", () => openStart("solo", true));
+  $("menu-btn").addEventListener("click", () => setView("home"));
+  $("save-btn").addEventListener("click", saveGame);
   $("speed-select").addEventListener("change", (e) => store.set({ speed: e.target.value }));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && store.get().mode) store.set({ mode: null });
   });
   store.subscribe(render);
 
-  // resume a game that is already running on the server
+  // a game may already be running on the server (page reload): offer to continue it
   const s = await api.state();
-  msg.hidden = true;
   if (s.ok) {
     const d = s.data;
     store.set({
       game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
       log: [{ text: `Resumed game (seed ${d.seed}).`, colour: null }],
     });
-    runBots();
-  } else if (s.error.code === "NO_GAME") {
-    openStart(); // nothing to show yet: the empty state is the start screen
-  } else {
+  } else if (s.error.code !== "NO_GAME") {
     toast(s.error.message);
-    openStart();
   }
 }
 

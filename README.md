@@ -14,6 +14,8 @@ Windows: double-click `play.bat`. macOS/Linux: run `./play.sh`.
 The first run builds the server (needs g++ 14+ with C++20 modules), then opens the game in your browser.
 Everything runs locally; no internet needed.
 
+The main menu lets you continue, start a new game, load a saved game, or read the rules. Save from inside a game.
+
 Modes: you vs 3 bots, two or four humans on one screen (hot-seat), or watch 4 bots. Pick a random or campus board,
 and optionally a seed to replay the same game.
 
@@ -37,5 +39,7 @@ node tests/geometry_test.mjs
 Not yet chosen (pending agreement with the original co-author).
 
 ## Credits
+
+Home screen photo: Victor Vucicevich, CC BY-SA 3.0, via Wikimedia Commons.
 
 UI font: Switzer (Indian Type Foundry, via Fontshare) and Geist Mono (SIL OFL). Visual direction from the Hallmark design skill ("Rim" theme).

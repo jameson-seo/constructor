@@ -2,6 +2,7 @@
 // They only collect choices; main.js sends the resulting commands.
 
 import { RESOURCES, RESOURCE_NAMES, COLOURS } from "./store.js";
+import { listSaves, deleteSave, downloadSave, parseSaveFile, formatSavedAt } from "./saves.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,9 +53,39 @@ export function initDialogs(h) {
       $("start-dialog").close();
     }
   });
-  $("start-dialog").addEventListener("cancel", (e) => {
-    if (!h.hasGame()) e.preventDefault(); // can't dismiss the start screen without a game
+
+  // ----- load a saved game -----
+  const loadError = (message) => {
+    $("load-error").textContent = message ?? "";
+    $("load-error").hidden = !message;
+  };
+  const chooseSave = async (entry) => {
+    loadError(null);
+    const message = await h.onLoad(entry);
+    if (message) loadError(message);
+    else $("load-dialog").close();
+  };
+  $("load-list").addEventListener("click", (e) => {
+    const button = e.target.closest("button[data-action]");
+    if (!button) return;
+    const entry = listSaves().find((s) => s.id === button.dataset.id);
+    if (!entry) return;
+    if (button.dataset.action === "load") chooseSave(entry);
+    if (button.dataset.action === "download") downloadSave(entry);
+    if (button.dataset.action === "delete") {
+      deleteSave(entry.id);
+      renderSaves();
+    }
   });
+  $("load-file").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const entry = parseSaveFile(await file.text());
+    if (entry) chooseSave(entry);
+    else loadError("That file is not a UW Constructor save.");
+  });
+  $("load-dialog").addEventListener("close", () => loadError(null));
 
   // ----- trade with a builder -----
   $("trade-form").addEventListener("submit", (e) => {
@@ -79,9 +110,57 @@ export function initDialogs(h) {
   $("win-again").addEventListener("click", () => { $("win-dialog").close(); h.onNewGame(); });
 }
 
-export function openStart() {
+/** @param mode "solo" | "hotseat2" | "hotseat4" | "watch" (preselects who plays) */
+export function openStart(mode, replacesGame = false) {
   const d = $("start-dialog");
+  const form = $("start-form");
+  if (typeof mode === "string") form.elements.mode.value = mode;
+  form.dispatchEvent(new Event("change")); // refresh the colour picker for this mode
   $("start-error").hidden = true;
+  $("start-warning").hidden = !replacesGame;
+  if (!d.open) d.showModal();
+}
+
+function renderSaves() {
+  const saves = listSaves();
+  const list = $("load-list");
+  list.replaceChildren();
+  $("load-empty").hidden = saves.length > 0;
+  for (const s of saves) {
+    const li = document.createElement("li");
+    li.className = "save-row";
+    const text = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = s.summary || `Game ${s.seed}`;
+    const meta = document.createElement("span");
+    meta.className = "muted";
+    meta.textContent = `${formatSavedAt(s)}, ${s.board === "classic" ? "campus" : "random"} board, seed ${s.seed}`;
+    text.append(title, meta);
+    const actions = document.createElement("div");
+    actions.className = "save-actions";
+    for (const [action, label] of [["load", "Load"], ["download", "Download"], ["delete", "Delete"]]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `btn ${action === "load" ? "btn-primary" : "btn-ghost"}`;
+      b.dataset.action = action;
+      b.dataset.id = s.id;
+      b.textContent = label;
+      actions.append(b);
+    }
+    li.append(text, actions);
+    list.append(li);
+  }
+}
+
+export function openLoad() {
+  renderSaves();
+  $("load-error").hidden = true;
+  const d = $("load-dialog");
+  if (!d.open) d.showModal();
+}
+
+export function openHelp() {
+  const d = $("help-dialog");
   if (!d.open) d.showModal();
 }
 
