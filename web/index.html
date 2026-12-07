@@ -43,12 +43,13 @@
   <!-- main menu: shown first; the game itself lives in the topbar + layout below -->
   <section id="home-view" class="home" aria-label="Main menu">
     <div class="home-grid" aria-hidden="true"></div>
-    <div class="home-ghost" aria-hidden="true"><span>WATERLOO</span></div>
-    <header class="home-head">
+        <header class="home-head">
       <p class="home-brand in-down"><span class="home-mark" aria-hidden="true"></span>UW Constructor</p>
       <p class="home-meta in-down" style="--d:120ms" data-scramble="Est. 1957 · 43.4723° N, 80.5449° W">Est. 1957 · 43.4723° N, 80.5449° W</p>
     </header>
     <div class="home-stage">
+      <div class="home-disc" aria-hidden="true"></div>
+      <div class="home-ghost" aria-hidden="true"><span>WATERLOO</span></div>
       <canvas id="goose" class="home-goose" role="img" aria-label="A goose drawn as a slowly turning cloud of gold dots"></canvas>
     </div>
     <div class="home-copy">
@@ -64,7 +65,7 @@
       <button type="button" class="menu-item in-fade" style="--d:1080ms" id="menu-load"><span>Load game</span><small>Pick up a saved game</small></button>
       <button type="button" class="menu-item in-fade" style="--d:1140ms" id="menu-help"><span>How to play</span><small>The rules in a minute</small></button>
     </nav>
-    <p class="home-credit">Goose rendered with <a href="https://skills.klvn.dev/cool-particles" target="_blank" rel="noopener">cool-particles</a> by Kelvin Adithya, MIT</p>
+    <p class="home-credit">3D goose by the project; dot-cloud fallback uses <a href="https://skills.klvn.dev/cool-particles" target="_blank" rel="noopener">cool-particles</a> (Kelvin Adithya, MIT)</p>
   </section>
 
   <header class="topbar">
