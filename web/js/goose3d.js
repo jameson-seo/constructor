@@ -23,34 +23,39 @@ float cone(vec3 p, vec3 a, vec3 b, float r1, float r2){
 }
 mat3 headFrame(){ vec3 f=normalize(uHeadDir); vec3 s=normalize(cross(vec3(0,1,0),f)); vec3 u=cross(f,s); return mat3(f,u,s); }
 
-// returns distance and material id: 0 breast, 1 back, 2 neck/head, 3 bill/legs
+// returns distance and material id: 0 breast, 1 back and wings, 2 neck/head, 3 bill/legs
+const float FLOOR = -.82;
 vec2 map(vec3 p){
   float br = 1. + .012*uBreath;
-  float body = ell(p-vec3(.0,.0,.0), vec3(.9,.5,.46)*br);
-  body = smin(body, ell(p-vec3(.5,.12,0.), vec3(.5,.46,.4)*br), .3);
-  body = smin(body, ell(p-vec3(-.7,.12,0.), vec3(.55,.3,.3)), .3);
-  float tail = ell((p-vec3(-1.2,.2,0.)) , vec3(.4,.06,.22));
-  float back = ell(p-vec3(-.1,.2,0.), vec3(.95,.3,.5)); // darker saddle on top
+  // streamlined torso: deep chest, long back, tapering rump
+  float body = ell(p-vec3(.05,.0,.0), vec3(1.0,.46,.42)*br);
+  body = smin(body, ell(p-vec3(.68,.1,0.), vec3(.5,.44,.37)*br), .28);
+  body = smin(body, ell(p-vec3(-.88,.14,0.), vec3(.55,.27,.26)), .3);
   vec2 d = vec2(body, 0.);
-  float wingL = ell(p-vec3(-.2,.17,.34), vec3(.78,.27,.12)), wingR = ell(p-vec3(-.2,.17,-.34), vec3(.78,.27,.12));
-  float wings = min(wingL, wingR);
-  if(wings < d.x) d = vec2(smin(d.x, wings, .14), 1.);
+  // tail: a short upturned wedge
+  vec3 tp = p-vec3(-1.5,.24,0.); tp.y -= (p.x+1.3)*.22;
+  float tail = ell(tp, vec3(.42,.055,.17));
+  // folded wings: long leaves lying along the flanks
+  vec3 wl = p-vec3(-.3,.14,.36); wl.y += wl.x*.12;
+  vec3 wr = p-vec3(-.3,.14,-.36); wr.y += wr.x*.12;
+  float wings = min(ell(wl, vec3(.9,.25,.1)), ell(wr, vec3(.9,.25,.1)));
+  if(wings < d.x) d = vec2(smin(d.x, wings, .12), 1.);
   if(tail < d.x) d = vec2(smin(d.x, tail, .1), 1.);
-  // neck
+  // neck: tapered tubes along the S-curve from the shoulders
   float n = 1e5;
-  for(int i=0;i<6;i++){ float t=float(i)/6.; n = min(n, cone(p, uNeck[i], uNeck[i+1], mix(.27,.13,t), mix(.27,.13,t+1./6.))); }
+  for(int i=0;i<6;i++){ float t=float(i)/6.; n = min(n, cone(p, uNeck[i], uNeck[i+1], mix(.2,.085,t), mix(.2,.085,t+1./6.))); }
   vec3 h = uNeck[6];
   vec3 q = (p-h)*headFrame();
-  float head = ell(q-vec3(.07,0.,0.), vec3(.29,.165,.155));
-  float bill = cone(q, vec3(.25,-.02,0.), vec3(.5,-.06,0.), .075, .045);
-  n = smin(n, head, .12);
-  if(n < d.x) d = vec2(smin(d.x, n, .16), 2.); // the neck blends into the chest
+  float head = ell(q-vec3(.06,0.,0.), vec3(.22,.115,.105));
+  float bill = cone(q, vec3(.2,-.015,0.), vec3(.42,-.04,0.), .052, .032);
+  n = smin(n, head, .09);
+  if(n < d.x) d = vec2(smin(d.x, n, .2), 2.);
   if(bill < d.x) d = vec2(bill, 3.);
-  // legs and feet
+  // short legs and webbed feet
   for(int s=-1;s<=1;s+=2){
     float z=float(s)*.2;
-    float leg = cone(p, vec3(.05,-.35,z), vec3(.1,-.95,z*1.05), .08, .055);
-    float foot = min(ell(p-vec3(.34,-.975,z*1.2), vec3(.32,.03,.07)), min(ell(p-vec3(.3,-.975,z*1.2+.14), vec3(.28,.03,.06)), ell(p-vec3(.3,-.975,z*1.2-.14), vec3(.28,.03,.06))));
+    float leg = cone(p, vec3(.1,-.3,z), vec3(.14,FLOOR+.03,z*1.05), .07, .05);
+    float foot = min(ell(p-vec3(.38,FLOOR+.03,z*1.2), vec3(.3,.025,.075)), min(ell(p-vec3(.34,FLOOR+.03,z*1.2+.13), vec3(.26,.025,.06)), ell(p-vec3(.34,FLOOR+.03,z*1.2-.13), vec3(.26,.025,.06))));
     float l = min(leg, foot);
     if(l < d.x) d = vec2(l, 3.);
   }
@@ -64,7 +69,7 @@ float ao(vec3 p, vec3 n){ float occ=0., sca=1.; for(int i=0;i<5;i++){ float h=.0
 void main(){
   vec2 uv = (gl_FragCoord.xy - .5*uRes) / uRes.y;
   float cy=cos(uYaw), sy=sin(uYaw), cp=cos(uPitch), sp=sin(uPitch);
-  vec3 target = vec3(.05,.42,0.);
+  vec3 target = vec3(.0,.5,0.);
   vec3 ro = target + 7.5*vec3(sy*cp, sp, cy*cp);
   vec3 fw = normalize(target-ro), rt = normalize(cross(fw, vec3(0,1,0))), up = cross(rt, fw);
   vec3 rd = normalize(fw*2.6 + (rt*uv.x + up*uv.y)/uScale);
@@ -80,40 +85,43 @@ void main(){
     if(h.x < 1e4){
       vec3 p = ro+rd*h.x, n = normal(p);
       vec3 alb;
-      if(h.y < .5) alb = mix(vec3(.80,.72,.58), vec3(.93,.90,.82), smoothstep(-.3,.5,-p.y+.2*p.x)); // pale breast
-      else if(h.y < 1.5) alb = mix(vec3(.84,.78,.66), vec3(.30,.23,.17), smoothstep(.2,.36,abs(p.z)) * smoothstep(-1.5,-1.0,p.x+.2));                                                 // brown back and wings
+      vec3 cream = vec3(.95,.92,.84);
+      vec3 brown = vec3(.38,.29,.21);
+      float feather = .5+.5*sin(p.x*46.+p.y*9.);
+      if(h.y < .5) alb = mix(cream, mix(brown, brown*1.25, feather*.5), smoothstep(.08,.3,p.y) * smoothstep(.95,.55,p.x));                   // pale breast, shaded to buff underneath
+      else if(h.y < 1.5) alb = mix(brown, brown*1.3, feather*.6) * (p.x < -1.3 ? .55 : 1.); // brown wings, buff on top
       else if(h.y < 2.5){
-        alb = vec3(.045,.045,.05);                                                               // black neck and head
+        alb = vec3(.035,.035,.04);                                                                    // black neck and head
         vec3 q = (p-uNeck[6])*headFrame();
-        float cheek = smoothstep(.02,-.02, abs(q.z)-.17) * smoothstep(.0,.04,.0-q.y+.03) * smoothstep(-.14,-.08,q.x) * smoothstep(.2,.14,q.x);
-        alb = mix(alb, vec3(.95,.93,.88), cheek*step(.03,abs(q.z)));
-      } else alb = vec3(.08,.07,.07);
-      if(h.y < 1.5 && p.x < -.95 && h.y>.5) alb = mix(alb, vec3(.95,.93,.88), .0);
+        float cheek = smoothstep(.0,-.05,q.y+.0) * step(.035,abs(q.z)) * smoothstep(-.12,-.06,q.x) * smoothstep(.2,.12,q.x);
+        alb = mix(alb, vec3(.97,.95,.9), cheek);                                                      // white chinstrap
+        alb = mix(cream, alb, smoothstep(.35,.7,p.y));
+      } else alb = vec3(.07,.065,.06);
+      // brown back fades into the dark neck base with a pale collar below it
       float sh = shadow(p+n*.01, L), occ = ao(p, n);
       float dif = clamp(dot(n,L),0.,1.)*sh;
       float sky = .5+.5*n.y;
-      float fre = pow(1.-clamp(dot(n,-rd),0.,1.), 3.);
-      vec3 rimL = normalize(vec3(.6,.3,-.7));
-      float rim = pow(clamp(dot(n,rimL),0.,1.), 2.) * .55;
-      vec3 lin = vec3(1.0,.95,.88)*dif*1.45 + vec3(.5,.54,.66)*sky*.7*occ + vec3(1.,.78,.35)*rim*occ + vec3(.9,.7,.3)*fre*.12;
+      vec3 lin = vec3(1.0,1.0,.98)*dif*1.5 + vec3(.72,.78,.9)*sky*.62*occ + vec3(.95,.8,.45)*clamp(-n.y,0.,1.)*.2*occ;
+      lin += vec3(1.)*pow(1.-clamp(dot(n,-rd),0.,1.), 3.)*.08*occ;
       vec3 c3 = alb*lin;
-      float spec = pow(clamp(dot(reflect(rd,n),L),0.,1.), 36.) * sh * (h.y>1.5 ? .6 : .08);
-      c3 += spec*vec3(1.,.95,.85);
+      float spec = pow(clamp(dot(reflect(rd,n),L),0.,1.), 40.) * sh * (h.y>1.5 ? .5 : .07);
+      c3 += spec*vec3(1.,.97,.9);
       c3 = pow(c3, vec3(.4545));
       col = vec4(c3, 1.);
     }
   }
   // soft contact shadow on an invisible floor
   if(col.a < .5 && rd.y < 0.){
-    float t = (-.99-ro.y)/rd.y; vec3 p = ro+rd*t;
+    float t = (FLOOR-ro.y)/rd.y; vec3 p = ro+rd*t;
     float s = shadow(p+vec3(0,.02,0), L);
     float r = length(p.xz*vec2(.8,1.));
-    float amb = smoothstep(1.7,.2,r) * .38;
-    float a = (1.-s)*.45*smoothstep(3.,.6,r) + amb*(1.-.4*s);
-    col = vec4(vec3(0.), clamp(a,0.,.7));
+    float amb = smoothstep(1.8,.2,r) * .3;
+    float a = (1.-s)*.5*smoothstep(3.,.6,r) + amb*(1.-.4*s);
+    col = vec4(vec3(.22,.13,.0)*clamp(a,0.,.6), clamp(a,0.,.6));
   }
   o = col;
 }`;
+
 
 function compile(gl, type, src) {
   const s = gl.createShader(type);
@@ -184,21 +192,21 @@ export function startGoose3d(canvas, { onFrame } = {}) {
     const look = reduced.matches ? 0 : 1;
     const sway = Math.sin(time * 0.9) * 0.05 * look;
     const off = ptr.x * 0.34 * look;
-    const head = [0.88 + sway - off * 0.35, 1.55 - ptr.y * 0.1 * look, off * 0.9];
-    const a = [0.55, 0.28, 0], b = [1.15 + sway, 0.5, 0], c = [0.4 + sway * 2, 1.2, off * 0.3];
+    const head = [0.98 + sway - off * 0.35, 1.85 - ptr.y * 0.1 * look, off * 0.9];
+    const a = [0.7, 0.25, 0], b = [1.3 + sway, 0.45, 0], c = [0.35 + sway * 2, 1.3, off * 0.3];
     for (let i = 0; i <= 6; i++) {
       const p = bez(a, b, c, head, i / 6);
       neck.set(p, i * 3);
     }
     // head faces forward and turns with the pointer
     const turn = off * 1.4;
-    const dir = [Math.cos(turn) * 0.97, -0.12 - ptr.y * 0.1 * look, Math.sin(turn) * 0.97];
+    const dir = [Math.cos(turn) * 0.97, -0.2 - ptr.y * 0.1 * look, Math.sin(turn) * 0.97];
 
     gl.uniform2f(u.res, w, h);
     gl.uniform1f(u.time, time);
     gl.uniform1f(u.yaw, yaw);
     gl.uniform1f(u.pitch, pitch);
-    gl.uniform1f(u.scale, Math.min(0.72, 0.56 * (w / h)));
+    gl.uniform1f(u.scale, Math.min(0.66, 0.7 * (w / h)));
     gl.uniform1f(u.breath, Math.sin(time * 1.6));
     gl.uniform3fv(u.neck, neck);
     gl.uniform3f(u.head, dir[0], dir[1], dir[2]);
