@@ -10,7 +10,25 @@ const $ = (id) => document.getElementById(id);
 
 let index = 0;
 
-export function setView(view) {
+let zoomTimer = 0;
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// opts.zoom: when going home -> game, dive into the board first, then show the game
+export function setView(view, opts = {}) {
+  const home = $("home-view");
+  if (view === "game" && opts.zoom && document.body.dataset.view === "home" && !reducedMotion()) {
+    clearTimeout(zoomTimer);
+    home.classList.add("zooming");
+    zoomTimer = setTimeout(() => {
+      document.body.dataset.view = "game";
+      home.classList.remove("zooming");
+      document.body.classList.add("game-enter");
+      setTimeout(() => document.body.classList.remove("game-enter"), 1400);
+    }, 650);
+    return;
+  }
+  clearTimeout(zoomTimer);
+  home.classList.remove("zooming");
   document.body.dataset.view = view; // "home" or "game"; CSS shows one of them
   if (view === "home") {
     index = Math.min(index, items().length - 1);
@@ -19,7 +37,7 @@ export function setView(view) {
   }
 }
 
-export const currentView = () => document.body.dataset.view;
+export const currentView = () => ($("home-view").classList.contains("zooming") ? "game" : document.body.dataset.view);
 
 // ---- the one-at-a-time menu ----
 

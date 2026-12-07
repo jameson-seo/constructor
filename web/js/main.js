@@ -206,7 +206,7 @@ async function startGame(options) {
     mode: null,
   });
   $("dice").hidden = true;
-  setView("game");
+  setView("game", { zoom: true });
   runBots();
   return null;
 }
@@ -226,7 +226,7 @@ async function loadGame(entry) {
     mode: null,
   });
   $("dice").hidden = true;
-  setView("game");
+  setView("game", { zoom: true });
   runBots();
   return null;
 }
@@ -267,7 +267,7 @@ async function init() {
   });
   initHome({
     onContinue: () => {
-      setView("game");
+      setView("game", { zoom: true });
       runBots();
     },
     onNew: (mode) => openStart(mode, Boolean(store.get().game)),
