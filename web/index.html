@@ -44,8 +44,7 @@
   <section id="home-view" class="home" aria-label="Main menu">
     <h2 class="visually-hidden">UW Constructor</h2>
     <div class="home-backdrop" id="home-backdrop" aria-hidden="true"></div>
-    <div class="starburst" aria-hidden="true"><span>First<br>to 10</span></div>
-    <header class="home-nav in-down">
+        <header class="home-nav in-down">
       <p class="home-brand"><i aria-hidden="true"><svg><use href="#icon-GEESE"/></svg></i>UW Constructor</p>
       <button type="button" class="nav-btn" style="--c:#ffd23f" id="menu-load">Load game</button>
       <button type="button" class="nav-btn" style="--c:#18c9a8" id="menu-help">How to play</button>
@@ -56,14 +55,22 @@
     </div>
     <div class="home-stage">
       <div class="home-board" id="home-board"></div>
-      <button type="button" class="dice" id="dice" aria-label="Roll the dice. Tiles with the number you roll pay out."><span class="die"></span><span class="die"></span><b>Roll</b></button>
-      <p class="tip" aria-hidden="true">Click tiles to gather. Roll the dice. Shoo the goose.</p>
+      <div class="starburst" aria-hidden="true"><span>First<br>to 10</span></div>
+      <button type="button" class="hdice" id="home-dice" aria-label="Roll the dice. Tiles with the number you roll pay out."><span class="hdie"></span><span class="hdie"></span><b>= ?</b></button>
+      <div class="chips" id="chips">
+        <svg class="chip-lines" aria-hidden="true"></svg>
+        <p class="chip chip-top" style="--x:50%;--y:2%;--c:#ffd23f">Click the board <span aria-hidden="true">↓</span></p>
+        <p class="chip" data-target=".goose" style="--x:80%;--y:25%;--c:#fff">The geese block a tile</p>
+        <p class="chip" data-target='.t[data-num="6"]' style="--x:80%;--y:39%;--c:#bfe0ff">Roll a 6 or 8, get paid</p>
+        <p class="chip" data-target=".pieces .piece:nth-child(5)" style="--x:3%;--y:50%;--c:#ffb3d1">Residence · 1 point</p>
+        <p class="chip" data-target='.t[data-num="12"]' style="--x:3%;--y:63%;--c:#b9f0e3">Bank trade 4 : 1</p>
+      </div>
       <ul class="cards">
-        <li class="card" data-kind="BRICK" style="--c:#d4552f;--x:8%;--y:24%;--r:-9deg;--k:-26;--d:0.5s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-BRICK"/></svg><b>Brick</b></li>
-        <li class="card" data-kind="GLASS" style="--c:#4a8fc8;--x:12%;--y:60%;--r:7deg;--k:-34;--d:0.7s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-GLASS"/></svg><b>Glass</b></li>
-        <li class="card" data-kind="WIFI" style="--c:#7a58dd;--x:83%;--y:18%;--r:8deg;--k:30;--d:0.6s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-WIFI"/></svg><b>Wifi</b></li>
-        <li class="card" data-kind="HEAT" style="--c:#f06d12;--x:88%;--y:52%;--r:-7deg;--k:38;--d:0.8s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-HEAT"/></svg><b>Heat</b></li>
-        <li class="card" data-kind="ENERGY" style="--c:#6e9f24;--x:27%;--y:74%;--r:-5deg;--k:-18;--d:0.9s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-ENERGY"/></svg><b>Energy</b></li>
+        <li class="card" data-kind="BRICK" style="--c:#d4552f;--x:5%;--y:6%;--r:-9deg;--k:-26;--d:0.5s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-BRICK"/></svg><b>Brick</b></li>
+        <li class="card" data-kind="GLASS" style="--c:#4a8fc8;--x:8%;--y:78%;--r:7deg;--k:-34;--d:0.7s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-GLASS"/></svg><b>Glass</b></li>
+        <li class="card" data-kind="WIFI" style="--c:#7a58dd;--x:88%;--y:5%;--r:8deg;--k:30;--d:0.6s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-WIFI"/></svg><b>Wifi</b></li>
+        <li class="card" data-kind="HEAT" style="--c:#f06d12;--x:90%;--y:56%;--r:-7deg;--k:38;--d:0.8s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-HEAT"/></svg><b>Heat</b></li>
+        <li class="card" data-kind="ENERGY" style="--c:#6e9f24;--x:24%;--y:80%;--r:-5deg;--k:-18;--d:0.9s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-ENERGY"/></svg><b>Energy</b></li>
       </ul>
     </div>
     <p id="home-status" class="home-status" role="alert" hidden></p>

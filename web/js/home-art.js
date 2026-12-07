@@ -148,26 +148,7 @@ export function buildBoard(host) {
     ]),
   ]);
 
-  // callouts: thin leader lines to mono labels outside the board
-  const call = (x1, y1, x2, y2, text, anchor = "start") => {
-    const g = el("g", { class: "callout" });
-    g.append(
-      el("circle", { cx: x1, cy: y1, r: 3, fill: "#17120b" }),
-      el("path", { d: `M${x1} ${y1} L${x2} ${y2} L${x2 + (anchor === "start" ? 26 : -26)} ${y2}`, fill: "none", stroke: "#17120b", "stroke-width": 1 }),
-      el("text", { x: x2 + (anchor === "start" ? 32 : -32), y: y2 + 3.5, "text-anchor": anchor, class: "mono", "font-size": 10.5, fill: "#17120b" }, [text]),
-    );
-    return g;
-  };
-  const rt = tiles.find((q) => q.r === 0 && q.i === 2);
-  const lt = tiles.find((q) => q.r === 3 && q.i === 0);
-  const callouts = el("g", { class: "callouts" }, [
-    call(gt.cx + 24, gt.cy - 14, 505, -12, "THE GEESE BLOCK A TILE"),
-    call(...at(2, 1, 4), 70, 250, "RESIDENCE · 1 POINT", "end"),
-    call(rt.cx + 30, rt.cy - 6, 540, 70, "ROLL A 6 OR 8, GET PAID"),
-    call(lt.cx - 24, lt.cy + 6, 40, 330, "TRADE WITH THE BANK 4:1", "end"),
-  ]);
-
-  svg.append(shadow, board, pieces, geese, callouts);
+  svg.append(shadow, board, pieces, geese);
   host.replaceChildren(svg);
 }
 
@@ -204,10 +185,10 @@ export function buildBackdrop(host) {
 
   // mid: lines and bands
   mid.append(
-    el("path", { d: "M120 560 q30 -50 60 0 t60 0 t60 0 t60 0 t60 0", fill: "none", stroke: INKC, "stroke-width": 16, "stroke-linecap": "round" }),
-    el("path", { d: "M120 560 q30 -50 60 0 t60 0 t60 0 t60 0 t60 0", fill: "none", stroke: "#ff3d8b", "stroke-width": 9, "stroke-linecap": "round" }),
-    el("path", { d: "M1250 400 l32 -40 l32 40 l32 -40 l32 40 l32 -40 l32 40", fill: "none", stroke: INKC, "stroke-width": 16, "stroke-linejoin": "round", "stroke-linecap": "round" }),
-    el("path", { d: "M1250 400 l32 -40 l32 40 l32 -40 l32 40 l32 -40 l32 40", fill: "none", stroke: "#18c9a8", "stroke-width": 9, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+    el("path", { d: "M340 850 q30 -50 60 0 t60 0 t60 0 t60 0 t60 0", fill: "none", stroke: INKC, "stroke-width": 16, "stroke-linecap": "round" }),
+    el("path", { d: "M340 850 q30 -50 60 0 t60 0 t60 0 t60 0 t60 0", fill: "none", stroke: "#ff3d8b", "stroke-width": 9, "stroke-linecap": "round" }),
+    el("path", { d: "M1000 150 l32 -40 l32 40 l32 -40 l32 40 l32 -40 l32 40", fill: "none", stroke: INKC, "stroke-width": 16, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+    el("path", { d: "M1000 150 l32 -40 l32 40 l32 -40 l32 40 l32 -40 l32 40", fill: "none", stroke: "#18c9a8", "stroke-width": 9, "stroke-linejoin": "round", "stroke-linecap": "round" }),
   );
   solid(mid, "polygon", { points: "560,780 640,780 600,712" }, "#ffd23f", 6);
   solid(mid, "polygon", { points: "1030,110 1062,142 1030,174 998,142" }, "#18c9a8", 6);
