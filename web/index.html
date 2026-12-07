@@ -43,8 +43,7 @@
   <!-- main menu: shown first; the game itself lives in the topbar + layout below -->
   <section id="home-view" class="home" aria-label="Main menu">
     <div class="home-bg" aria-hidden="true">
-      <img class="home-photo" src="img/campus.jpg" alt="" width="1920" height="1146" decoding="async">
-      <span class="gust g1"></span><span class="gust g2"></span><span class="gust g3"></span><span class="gust g4"></span><span class="gust g5"></span><span class="gust g6"></span>
+      <canvas id="goose" class="home-goose" role="img" aria-label="A goose drawn as a slowly turning cloud of gold dots"></canvas>
     </div>
     <div class="home-panel">
       <div class="home-mark" aria-hidden="true"></div>
@@ -60,7 +59,7 @@
         <button type="button" class="menu-item" id="menu-help">How to play<small>The rules in one minute</small></button>
       </nav>
     </div>
-    <p class="home-credit">Photo by Victor Vucicevich, <a href="https://creativecommons.org/licenses/by-sa/3.0" target="_blank" rel="noopener">CC BY-SA 3.0</a>, via Wikimedia Commons</p>
+    <p class="home-credit">Goose rendered with <a href="https://skills.klvn.dev/cool-particles" target="_blank" rel="noopener">cool-particles</a> by Kelvin Adithya, MIT</p>
   </section>
 
   <header class="topbar">
