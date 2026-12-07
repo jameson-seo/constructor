@@ -2,7 +2,7 @@
 // main.js decides what happens (start, load, continue).
 
 import { store } from "./store.js";
-import { buildBoard } from "./home-art.js";
+import { buildBoard, buildBackdrop } from "./home-art.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -121,6 +121,7 @@ function parallax(root) {
 }
 
 export function initHome(h) {
+  buildBackdrop($("home-backdrop"));
   buildBoard($("home-board"));
   parallax($("home-view"));
   initMenu();

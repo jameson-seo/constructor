@@ -66,9 +66,9 @@ function tile(cx, cy, kind, num, delay) {
   const g = el("g", { class: "t", style: `--d:${delay}ms; --b:${(delay % 5) * 0.7}s` });
   const inner = el("g", { class: "t-in" });
   inner.append(
-    el("polygon", { points: pts([v150, v90, drop(v90), drop(v150)]), fill: ink.side }),
-    el("polygon", { points: pts([v90, v30, drop(v30), drop(v90)]), fill: ink.dark }),
-    el("polygon", { points: pts(top), fill: ink.top }),
+    el("polygon", { points: pts([v150, v90, drop(v90), drop(v150)]), fill: ink.side, stroke: "#17120b", "stroke-width": 2.4, "stroke-linejoin": "round" }),
+    el("polygon", { points: pts([v90, v30, drop(v30), drop(v90)]), fill: ink.dark, stroke: "#17120b", "stroke-width": 2.4, "stroke-linejoin": "round" }),
+    el("polygon", { points: pts(top), fill: ink.top, stroke: "#17120b", "stroke-width": 2.4, "stroke-linejoin": "round" }),
     el("polygon", { points: pts(top), fill: `url(#p-${kind})` }),
     el("polygon", { points: pts(hex(cx, cy, S * 0.9)), fill: "none", stroke: "#fff", "stroke-opacity": 0.35, "stroke-width": 1.2 }),
   );
@@ -114,7 +114,14 @@ export function buildBoard(host) {
   });
   tiles.sort((a, b) => a.cy - b.cy);
 
-  const shadow = el("ellipse", { cx: 300, cy: 312, rx: 250, ry: 38, fill: "#2a1d0a", opacity: 0.16, class: "art-shadow" });
+  // the board sits on a thick isometric slab with a hard offset shadow
+  const slab = (dx, dy, fill, extra = {}) => el("polygon", { points: pts([[-14 + dx, 172 + dy], [300 + dx, 6 + dy], [614 + dx, 172 + dy], [300 + dx, 338 + dy]]), fill, ...extra });
+  const shadow = el("g", { class: "art-shadow" }, [
+    slab(16, 30, "#17120b"),
+    slab(0, 22, "#a8791a", { stroke: "#17120b", "stroke-width": 3, "stroke-linejoin": "round" }),
+    slab(0, 0, "#f6c82c", { stroke: "#17120b", "stroke-width": 3, "stroke-linejoin": "round" }),
+    el("polygon", { points: pts([[16, 172], [300, 24], [584, 172], [300, 320]]), fill: "none", stroke: "#17120b", "stroke-width": 1.6, "stroke-dasharray": "2 7", "stroke-linecap": "round" }),
+  ]);
   const board = el("g", { class: "board" });
   tiles.forEach((t, n) => board.append(tile(t.cx, t.cy, t.kind, t.num, 140 + n * 55)));
 
@@ -159,5 +166,62 @@ export function buildBoard(host) {
   ]);
 
   svg.append(shadow, board, pieces, geese, callouts);
+  host.replaceChildren(svg);
+}
+
+// ---- backdrop: scattered Memphis shapes in three parallax layers, riso-style dot and stripe fills ----
+const INKC = "#17120b";
+export function buildBackdrop(host) {
+  const svg = el("svg", { viewBox: "0 0 1600 900", preserveAspectRatio: "xMidYMid slice", class: "backdrop", "aria-hidden": "true" });
+  const defs = el("defs");
+  const dots = (id, color, gap = 10, r = 2.2) => defs.append(el("pattern", { id, width: gap, height: gap, patternUnits: "userSpaceOnUse" }, [el("circle", { cx: gap / 2, cy: gap / 2, r, fill: color })]));
+  dots("d-violet", "#6a45d6"); dots("d-pink", "#e5367f"); dots("d-ink", INKC, 8, 1.6);
+  defs.append(
+    el("pattern", { id: "s-blue", width: 22, height: 22, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, [el("rect", { width: 11, height: 22, fill: "#3b82d6" })]),
+    el("pattern", { id: "s-mint", width: 18, height: 18, patternUnits: "userSpaceOnUse", patternTransform: "rotate(-30)" }, [el("rect", { width: 9, height: 18, fill: "#18b59a" })]),
+  );
+  svg.append(defs);
+
+  const layer = (k) => { const g = el("g", { class: "px", style: "--k:" + k }); svg.append(g); return g; };
+  const outline = { stroke: INKC, "stroke-width": 4, "stroke-linejoin": "round", "stroke-linecap": "round" };
+  const solid = (g, tag, attrs, fill, shadow = 10) => {
+    if (shadow) g.append(el(tag, { ...attrs, fill: INKC, transform: "translate(" + shadow + " " + shadow + ")" + (attrs.transform ? " " + attrs.transform : "") }));
+    g.append(el(tag, { ...attrs, fill, ...outline }));
+  };
+  const far = layer(-10), mid = layer(18), near = layer(34);
+
+  // far: big flat shapes
+  solid(far, "polygon", { points: "70,70 430,120 150,420" }, "#cdbbff", 12);
+  far.append(el("polygon", { points: "70,70 430,120 150,420", fill: "url(#d-violet)" }));
+  solid(far, "rect", { x: 1180, y: 60, width: 330, height: 200, transform: "rotate(-11 1345 160)" }, "#bfe0ff", 12);
+  far.append(el("rect", { x: 1180, y: 60, width: 330, height: 200, fill: "url(#s-blue)", transform: "rotate(-11 1345 160)", opacity: 0.85 }));
+  solid(far, "path", { d: "M40 900 L40 700 A130 130 0 0 1 300 700 L300 900 Z" }, "#ff9d4d", 12);
+  far.append(el("path", { d: "M92 900 L92 705 A78 78 0 0 1 248 705 L248 900", fill: "none", stroke: INKC, "stroke-width": 3 }));
+  solid(far, "rect", { x: 1380, y: 600, width: 170, height: 170, transform: "rotate(14 1465 685)" }, "#ff6b9d", 12);
+  far.append(el("rect", { x: 1380, y: 600, width: 170, height: 170, fill: "url(#d-ink)", transform: "rotate(14 1465 685)", opacity: 0.35 }));
+
+  // mid: lines and bands
+  mid.append(
+    el("path", { d: "M120 560 q30 -50 60 0 t60 0 t60 0 t60 0 t60 0", fill: "none", stroke: INKC, "stroke-width": 16, "stroke-linecap": "round" }),
+    el("path", { d: "M120 560 q30 -50 60 0 t60 0 t60 0 t60 0 t60 0", fill: "none", stroke: "#ff3d8b", "stroke-width": 9, "stroke-linecap": "round" }),
+    el("path", { d: "M1250 400 l32 -40 l32 40 l32 -40 l32 40 l32 -40 l32 40", fill: "none", stroke: INKC, "stroke-width": 16, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+    el("path", { d: "M1250 400 l32 -40 l32 40 l32 -40 l32 40 l32 -40 l32 40", fill: "none", stroke: "#18c9a8", "stroke-width": 9, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+  );
+  solid(mid, "polygon", { points: "560,780 640,780 600,712" }, "#ffd23f", 6);
+  solid(mid, "polygon", { points: "1030,110 1062,142 1030,174 998,142" }, "#18c9a8", 6);
+  solid(mid, "rect", { x: 780, y: 36, width: 58, height: 22, transform: "rotate(-8 809 47)" }, "#ff6b9d", 5);
+  const plus = (x, y, c, sz = 20) => solid(mid, "path", { d: "M" + (x - sz / 3) + " " + (y - sz) + " h" + (sz * 2 / 3) + " v" + (sz * 2 / 3) + " h" + (sz * 2 / 3) + " v" + (sz * 2 / 3) + " h-" + (sz * 2 / 3) + " v" + (sz * 2 / 3) + " h-" + (sz * 2 / 3) + " v-" + (sz * 2 / 3) + " h-" + (sz * 2 / 3) + " v-" + (sz * 2 / 3) + " h" + (sz * 2 / 3) + " z", transform: "translate(" + 0 + " " + 0 + ")" }, c, 4);
+  plus(440, 640, "#ffd23f"); plus(1160, 760, "#bfe0ff", 22); plus(260, 300, "#ffffff", 16);
+
+  // near: sparkles and confetti that twinkle
+  const spark = (x, y, sz, fill, d) => {
+    const p = "M" + x + " " + (y - sz) + " Q" + x + " " + y + " " + (x + sz) + " " + y + " Q" + x + " " + y + " " + x + " " + (y + sz) + " Q" + x + " " + y + " " + (x - sz) + " " + y + " Q" + x + " " + y + " " + x + " " + (y - sz) + " Z";
+    const g = el("g", { class: "twinkle", style: "--d:" + d + "s; transform-origin:" + x + "px " + y + "px" });
+    g.append(el("path", { d: p, fill, ...outline, "stroke-width": 3 }));
+    near.append(g);
+  };
+  spark(520, 190, 34, "#ffd23f", 0); spark(1100, 650, 28, "#ffffff", 0.8); spark(1480, 300, 24, "#ff6b9d", 1.4); spark(330, 760, 26, "#bfe0ff", 2.1); spark(900, 820, 18, "#ffd23f", 0.4);
+  [[640, 110, "#ff3d8b"], [1330, 520, "#ffd23f"], [210, 450, "#18c9a8"], [980, 60, "#ffffff"], [1500, 800, "#3b82d6"], [720, 850, "#ff9d4d"]].forEach(([x, y, c]) =>
+    near.append(el("rect", { x, y, width: 14, height: 14, fill: c, stroke: INKC, "stroke-width": 3, transform: "rotate(" + ((x * 7) % 60) + " " + x + " " + y + ")" })));
   host.replaceChildren(svg);
 }
