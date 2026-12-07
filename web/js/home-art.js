@@ -63,7 +63,7 @@ function tile(cx, cy, kind, num, delay) {
   const top = hex(cx, cy);
   const [v30, v90, v150] = [top[0], top[1], top[2]];
   const drop = ([x, y]) => [x, y + THICK];
-  const g = el("g", { class: "t", style: `--d:${delay}ms; --b:${(delay % 5) * 0.7}s` });
+  const g = el("g", { class: "t", style: `--d:${delay}ms`, "data-kind": kind, "data-num": num, "data-cx": cx, "data-cy": cy });
   const inner = el("g", { class: "t-in" });
   inner.append(
     el("polygon", { points: pts([v150, v90, drop(v90), drop(v150)]), fill: ink.side, stroke: "#17120b", "stroke-width": 2.4, "stroke-linejoin": "round" }),
@@ -142,8 +142,10 @@ export function buildBoard(host) {
   // geese token on one tile
   const gt = tiles.find((q) => q.r === 1 && q.i === 2);
   const geese = el("g", { class: "geese" }, [
-    el("circle", { cx: gt.cx + 14, cy: gt.cy - 6, r: 14, fill: "#17120b" }),
-    el("use", { href: "#icon-GEESE", x: gt.cx + 4, y: gt.cy - 16, width: 20, height: 20, color: "#fff" }),
+    el("g", { class: "goose", role: "button", tabindex: "0", "aria-label": "Shoo the geese to another tile", "data-cx": gt.cx + 14, "data-cy": gt.cy - 6 }, [
+      el("circle", { cx: gt.cx + 14, cy: gt.cy - 6, r: 14, fill: "#17120b", stroke: "#fff", "stroke-width": 2 }),
+      el("use", { href: "#icon-GEESE", x: gt.cx + 4, y: gt.cy - 16, width: 20, height: 20, color: "#fff" }),
+    ]),
   ]);
 
   // callouts: thin leader lines to mono labels outside the board

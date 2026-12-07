@@ -3,6 +3,7 @@
 
 import { store } from "./store.js";
 import { buildBoard, buildBackdrop } from "./home-art.js";
+import { initPlay } from "./home-play.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -123,6 +124,7 @@ function parallax(root) {
 export function initHome(h) {
   buildBackdrop($("home-backdrop"));
   buildBoard($("home-board"));
+  initPlay($("home-view"));
   parallax($("home-view"));
   initMenu();
   $("menu-continue").addEventListener("click", h.onContinue);
