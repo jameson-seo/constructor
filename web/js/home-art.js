@@ -9,7 +9,7 @@ const SQ3 = Math.sqrt(3);
 
 // colours match the game's resource inks, brightened for the light stage
 const INK = {
-  BRICK: { top: "#d4552f", side: "#8f2f16", dark: "#6e220f", name: "Textbooks" },
+  BRICK: { top: "#d4552f", side: "#8f2f16", dark: "#6e220f", name: "Midterms" },
   ENERGY: { top: "#8fbf3a", side: "#5a8421", dark: "#3f6015", name: "Coffee" },
   GLASS: { top: "#76b4e6", side: "#3f7fb4", dark: "#2c5f8b", name: "Co-op $" },
   HEAT: { top: "#ff8a2b", side: "#c2570c", dark: "#8f3f08", name: "Pizza" },

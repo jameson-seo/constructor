@@ -18,18 +18,18 @@ export function createStore(initial) {
 
 export const RESOURCES = ["BRICK", "ENERGY", "GLASS", "HEAT", "WIFI"];
 // Display names only: the engine keeps its own ids (BRICK, ENERGY, ...), the UI shows campus life.
-export const RESOURCE_NAMES = { BRICK: "Textbooks", ENERGY: "Coffee", GLASS: "Co-op $", HEAT: "Pizza", WIFI: "Wifi", PARK: "Laurel Creek" };
+export const RESOURCE_NAMES = { BRICK: "Midterms", ENERGY: "Coffee", GLASS: "Co-op $", HEAT: "Pizza", WIFI: "Wifi", PARK: "PAC" };
 // the four builders are four faculties; the engine still calls them by colour
 export const FACULTY = { Blue: "Math", Red: "Science", Orange: "Engineering", Yellow: "Arts" };
 export const fac = (colour) => FACULTY[colour] ?? colour;
 export const RESIDENCE = { B: "Dorm", H: "Suite", T: "Tower" };
 const LANDMARKS = {
-  BRICK: ["Dana Porter", "Bookstore", "Hagey Hall", "Needles"],
-  ENERGY: ["Tim's", "Mudie's", "Bubble Tea", "SLC Café"],
-  GLASS: ["Tatham", "Co-op Office", "Velocity", "Career Hub"],
-  HEAT: ["The Plaza", "Food Court", "Pizza Night", "Late Night"],
+  BRICK: ["Dana Porter", "STC", "Hagey Hall", "MC"],
+  ENERGY: ["Tim's", "Flock Stop", "Bubble Tea", "SLC"],
+  GLASS: ["Tatham", "Co-op Office", "Velocity", "W Store"],
+  HEAT: ["The Plaza", "C&D's", "Pizza Night", "Late Night"],
   WIFI: ["Davis Centre", "E7", "QNC", "E5", "CPH"],
-  PARK: ["Laurel Creek"],
+  PARK: ["PAC"],
 };
 export const landmark = (resource, i) => LANDMARKS[resource][i % LANDMARKS[resource].length];
 export const COLOURS = ["Blue", "Red", "Orange", "Yellow"];
