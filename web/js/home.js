@@ -2,14 +2,11 @@
 // main.js decides what happens (start, load, continue).
 
 import { store } from "./store.js";
-import { play } from "./dots/dots.js";
-import { goose } from "./dots/goose.js";
-import { startGoose3d } from "./goose3d.js";
+import { buildBoard } from "./home-art.js";
 
 const $ = (id) => document.getElementById(id);
 
 let index = 0;
-let stopGoose = null;
 
 export function setView(view) {
   document.body.dataset.view = view; // "home" or "game"; CSS shows one of them
@@ -123,24 +120,8 @@ function parallax(root) {
   }, { passive: true });
 }
 
-// The goose is decoration: if WebGL2 is missing the dot version plays, and failing that the menu still works.
-function startGoose() {
-  const canvas = $("goose");
-  try {
-    stopGoose = startGoose3d(canvas);
-    if (stopGoose) return;
-  } catch (err) {
-    console.warn("3D goose unavailable, using dots", err);
-  }
-  try {
-    stopGoose = play(canvas, goose, { ground: "light", fill: false, motion: "repel", fit: 0.8 });
-  } catch (err) {
-    console.warn("goose unavailable", err);
-  }
-}
-
 export function initHome(h) {
-  startGoose();
+  buildBoard($("home-board"));
   parallax($("home-view"));
   initMenu();
   $("menu-continue").addEventListener("click", h.onContinue);
