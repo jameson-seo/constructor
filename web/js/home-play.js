@@ -79,9 +79,9 @@ export function initPlay(root) {
   goose.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); shoo(); } });
 
   // ---- dice ----
-  const dice = root.querySelector("#dice");
+  const dice = root.querySelector("#home-dice");
   if (dice) {
-    const dies = [...dice.querySelectorAll(".die")];
+    const dies = [...dice.querySelectorAll(".hdie")];
     const sum = dice.querySelector("b");
     dies.forEach((d) => d.replaceChildren(...Array.from({ length: 9 }, () => document.createElement("i"))));
     const face = (d, v) => { d.dataset.v = v; [...d.children].forEach((p, i) => p.classList.toggle("on", PIPS[v].includes(i))); };
@@ -133,6 +133,33 @@ export function initPlay(root) {
     card.addEventListener("pointerup", end);
     card.addEventListener("pointercancel", end);
   });
+
+  // ---- callout chips: stickers in the open columns, each with a leader line to what it names ----
+  const layer = root.querySelector("#chips");
+  const lines = layer.querySelector(".chip-lines");
+  const stage = layer.parentElement;
+  function drawLines() {
+    const sb = stage.getBoundingClientRect();
+    lines.setAttribute("viewBox", `0 0 ${sb.width} ${sb.height}`);
+    lines.replaceChildren();
+    layer.querySelectorAll(".chip[data-target]").forEach((chip) => {
+      const target = root.querySelector(chip.dataset.target);
+      if (!target || getComputedStyle(chip).display === "none") return;
+      const c = chip.getBoundingClientRect(), t = target.getBoundingClientRect();
+      const tx = t.left + t.width / 2 - sb.left, ty = t.top + t.height / 2 - sb.top;
+      const left = c.left + c.width / 2 < sb.left + sb.width / 2;
+      const ax = (left ? c.right : c.left) - sb.left, ay = c.top + c.height / 2 - sb.top;
+      lines.append(
+        el("path", { d: `M${ax} ${ay} L${(ax + tx) / 2} ${ay} L${tx} ${ty}`, fill: "none", stroke: "#17120b", "stroke-width": 2, "stroke-linejoin": "round" }),
+        el("rect", { x: tx - 4.5, y: ty - 4.5, width: 9, height: 9, fill: "#ff3d8b", stroke: "#17120b", "stroke-width": 2 }),
+      );
+    });
+  }
+  new ResizeObserver(drawLines).observe(stage);
+  setTimeout(drawLines, 3600); // after the tiles have dropped in
+  const moveEnd = () => setTimeout(drawLines, reduced() ? 50 : 700);
+  goose.addEventListener("click", moveEnd);
+  goose.addEventListener("keydown", moveEnd);
 
   // ---- badge: a click gives it a spin ----
   const badge = root.querySelector(".starburst");

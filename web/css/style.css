@@ -322,7 +322,7 @@ body[data-view="game"] .home { display: none; }
   background-image: linear-gradient(to right, oklch(17% 0.02 80 / 0.07) 1px, transparent 1px), linear-gradient(to bottom, oklch(17% 0.02 80 / 0.07) 1px, transparent 1px);
   background-size: 32px 32px;
 }
-.home > * { position: relative; z-index: 2; }
+.home > *:not(.visually-hidden) { position: relative; z-index: 2; }
 /* paper grain over everything; multiply keeps colours honest */
 .home::after {
   content: ""; position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: 0.5; mix-blend-mode: multiply;
@@ -337,7 +337,7 @@ body[data-view="game"] .home { display: none; }
 .twinkle { animation: twinkle 3.2s ease-in-out var(--d) infinite; }
 @keyframes twinkle { 50% { transform: scale(0.55) rotate(45deg); } }
 .starburst {
-  position: absolute !important; z-index: 4 !important; right: clamp(1rem, 9vw, 9rem); top: 22%; width: clamp(78px, 9vw, 120px); aspect-ratio: 1;
+  position: absolute !important; z-index: 4 !important; left: 5%; top: 29%; width: clamp(78px, 8vw, 112px); aspect-ratio: 1;
   display: grid; place-items: center; background: #ff3d8b; color: #fff; text-align: center; font-weight: 800; font-size: clamp(0.62rem, 0.9vw, 0.82rem); line-height: 1.05; text-transform: uppercase; letter-spacing: 0.02em;
   clip-path: polygon(50% 0, 60% 14%, 76% 7%, 78% 24%, 95% 25%, 88% 41%, 100% 50%, 88% 59%, 95% 75%, 78% 76%, 76% 93%, 60% 86%, 50% 100%, 40% 86%, 24% 93%, 22% 76%, 5% 75%, 12% 59%, 0 50%, 12% 41%, 5% 25%, 22% 24%, 24% 7%, 40% 14%);
   animation: spin 18s linear infinite;
@@ -378,8 +378,6 @@ body[data-view="game"] .home { display: none; }
 .piece { animation: fade-in 0.8s ease 1.9s both; }
 .geese { animation: float 7s ease-in-out infinite, fade-in 0.8s ease 2.1s both; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-.callout { animation: fade-in 0.8s ease 2.2s both; }
-.callouts text, .art-board .mono { font-family: var(--mono); letter-spacing: 0.04em; }
 
 /* floating resource cards */
 .cards { position: absolute !important; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; z-index: 3 !important; }
@@ -423,20 +421,28 @@ body[data-view="game"] .home { display: none; }
 .menu-hint { margin: 0; max-width: none; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.04em; color: oklch(17% 0.02 80 / 0.65); display: flex; gap: var(--space-xs); }
 .menu-hint span { color: var(--ink); font-weight: 500; }
 
-/* dice */
-.dice { position: absolute; z-index: 5; right: clamp(0.75rem, 8vw, 8rem); bottom: 6%; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fff; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); cursor: pointer; font: inherit; color: var(--ink); transition: transform 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out); animation: fadeRise 1s var(--ease-expo) 1.6s both; }
-.dice:hover { transform: translate(-2px, -2px) rotate(-2deg); box-shadow: 7px 7px 0 var(--ink); }
-.dice:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
-.dice:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.dice b { font-family: var(--mono); font-size: 0.78rem; min-width: 3.2ch; text-align: center; }
-.die { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 38px; height: 38px; padding: 5px; background: #ffd23f; border: 3px solid var(--ink); }
-.die:nth-child(2) { background: #ff6b9d; }
-.die i { place-self: center; width: 6px; height: 6px; background: transparent; }
-.die i.on { background: var(--ink); }
-.dice.rolling .die { animation: tumble 0.3s linear infinite; }
-.dice.rolling .die:nth-child(2) { animation-direction: reverse; }
+/* dice: just the dice, no panel */
+.hdice { position: absolute; z-index: 5; left: 80%; bottom: 3%; display: flex; align-items: center; gap: 12px; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; color: var(--ink); animation: fadeRise 1s var(--ease-expo) 1.6s both; }
+.hdice:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; }
+.hdice b { font-family: var(--mono); font-size: 1rem; font-weight: 700; min-width: 4ch; }
+.hdie { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 58px; height: 58px; padding: 8px; background: #ffd23f; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out); }
+.hdie:nth-child(2) { background: #ff6b9d; }
+.hdice:hover .hdie { transform: translate(-2px, -2px) rotate(-6deg); box-shadow: 7px 7px 0 var(--ink); }
+.hdice:hover .hdie:nth-child(2) { transform: translate(-2px, -2px) rotate(5deg); }
+.hdice:active .hdie { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.hdie i { place-self: center; width: 9px; height: 9px; background: transparent; }
+.hdie i.on { background: var(--ink); }
+.hdice.rolling .hdie { animation: tumble 0.3s linear infinite; }
+.hdice.rolling .hdie:nth-child(2) { animation-direction: reverse; }
 @keyframes tumble { to { rotate: 360deg; } }
-.tip { position: absolute; z-index: 5; left: clamp(0.75rem, 8vw, 8rem); bottom: 6%; margin: 0; max-width: 24ch; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.03em; color: oklch(17% 0.02 80 / 0.7); }
+
+/* callout chips: stickers in the open columns; they ride the board's parallax so lines stay attached */
+.chips { position: absolute; inset: 0; z-index: 4; pointer-events: none; transform: translate3d(calc(var(--mx, 0) * 14px), calc(var(--my, 0) * 7px), 0); }
+.chip-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.chip { position: absolute; left: var(--x); top: var(--y); margin: 0; max-width: 17ch; padding: 6px 10px; background: var(--c); border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.25; animation: fadeRise 0.9s var(--ease-expo) 2.2s both; }
+.chip-top { translate: -50% 0; max-width: none; white-space: nowrap; font-size: 0.74rem; }
+.chip-top span { display: inline-block; animation: nudge 1.1s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(4px); } }
 
 /* interactions on the board */
 .t { cursor: pointer; }
@@ -474,13 +480,15 @@ body[data-view="game"] .home { display: none; }
 .help-list { margin: var(--space-md) 0 0; padding-left: var(--space-lg); display: grid; gap: var(--space-sm); color: var(--color-ink-2); }
 .help-list li::marker { font-family: var(--mono); color: var(--color-muted); }
 
-@media (max-height: 640px) { .menu-hint { display: none; } .cards, .tip { display: none; } }
+@media (max-height: 640px) { .menu-hint { display: none; } .cards, .chip:not(.chip-top) { display: none; } }
 @media (max-width: 900px) {
-  .home-facts, .callouts { display: none; }
+  .home-facts, .chip:not(.chip-top), .chip-lines { display: none; }
+  .starburst { top: 14%; left: 3%; }
+  .hdice { left: auto; right: 4%; }
   .card:nth-child(n+4) { display: none; }
   .home-board { width: 98vw; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .board, .pieces, .geese, .art-shadow, .t, .piece, .callout, .card, .px, .twinkle, .starburst, .starburst span, .dice, .in-fade, .in-down { animation: none; }
+  .board, .pieces, .geese, .art-shadow, .t, .piece, .callout, .card, .px, .twinkle, .starburst, .starburst span, .hdice, .chip, .chip-top span, .in-fade, .in-down { animation: none; }
   .menu-track, .menu-item, .menu-arrow, .card, .t-in { transition: none; }
 }
