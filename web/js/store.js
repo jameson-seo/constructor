@@ -27,8 +27,8 @@ const LANDMARKS = {
   BRICK: ["Dana Porter", "STC", "Hagey Hall", "MC"],
   ENERGY: ["Tim's", "Flock Stop", "Bubble Tea", "SLC"],
   GLASS: ["Tatham", "Co-op Office", "Velocity", "W Store"],
-  HEAT: ["The Plaza", "C&D's", "Pizza Night", "Late Night"],
-  WIFI: ["Davis Centre", "E7", "QNC", "E5", "CPH"],
+  HEAT: ["The Plaza", "C&D's", "Uptown"],
+  WIFI: ["Davis Centre", "E7", "QNC", "RCH", "CPH"],
   PARK: ["PAC"],
 };
 export const landmark = (resource, i) => LANDMARKS[resource][i % LANDMARKS[resource].length];
