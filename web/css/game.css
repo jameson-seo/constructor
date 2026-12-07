@@ -8,7 +8,7 @@ body[data-view="game"] {
   --color-rule: #17120b; --color-rule-2: rgb(23 18 11 / 0.2);
   --color-accent: #ffd23f; --color-accent-ink: #17120b; --color-focus: #ff3d8b;
   --color-error: #c8261d; --hot: #d3202f;
-  --p-blue: #3b82d6; --p-red: #e5363f; --p-orange: #ff9d4d; --p-yellow: #ffd23f;
+  --p-blue: #ff6b9d; --p-red: #3b9be6; --p-orange: #7a4fe0; --p-yellow: #ff9d4d;
   --r-brick: #d4552f; --r-energy: #8fbf3a; --r-glass: #76b4e6; --r-heat: #ff8a2b; --r-wifi: #8b6ce8; --r-park: #4f9a62;
   --ink: #17120b;
   background:

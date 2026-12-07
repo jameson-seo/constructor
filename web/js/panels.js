@@ -135,7 +135,7 @@ export function renderLog(list, log) {
 export function describeEvent(ev, state, me) {
   const tileName = (id) => {
     const t = state.tiles[id];
-    return t.resource === "PARK" ? "Laurel Creek" : `the ${t.value} ${RESOURCE_NAMES[t.resource]} tile`;
+    return t.resource === "PARK" ? "PAC" : `the ${t.value} ${RESOURCE_NAMES[t.resource]} tile`;
   };
   const vertexType = (id) => state.vertices.find((v) => v.id === id)?.type;
   switch (ev.kind) {
