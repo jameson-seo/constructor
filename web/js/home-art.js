@@ -167,21 +167,21 @@ export function buildBackdrop(host) {
 
   const layer = (k) => { const g = el("g", { class: "px", style: "--k:" + k }); svg.append(g); return g; };
   const outline = { stroke: INKC, "stroke-width": 4, "stroke-linejoin": "round", "stroke-linecap": "round" };
+  let bobN = 0;
   const solid = (g, tag, attrs, fill, shadow = 10) => {
-    if (shadow) g.append(el(tag, { ...attrs, fill: INKC, transform: "translate(" + shadow + " " + shadow + ")" + (attrs.transform ? " " + attrs.transform : "") }));
-    g.append(el(tag, { ...attrs, fill, ...outline }));
+    const grp = el("g", { class: "bob", style: "--i:" + bobN++ });
+    if (shadow) grp.append(el(tag, { ...attrs, fill: INKC, transform: "translate(" + shadow + " " + shadow + ")" + (attrs.transform ? " " + attrs.transform : "") }));
+    grp.append(el(tag, { ...attrs, fill, ...outline }));
+    g.append(grp);
+    return grp;
   };
   const far = layer(-10), mid = layer(18), near = layer(34);
 
   // far: big flat shapes
-  solid(far, "polygon", { points: "70,70 430,120 150,420" }, "#cdbbff", 12);
-  far.append(el("polygon", { points: "70,70 430,120 150,420", fill: "url(#d-violet)" }));
-  solid(far, "rect", { x: 1180, y: 60, width: 330, height: 200, transform: "rotate(-11 1345 160)" }, "#bfe0ff", 12);
-  far.append(el("rect", { x: 1180, y: 60, width: 330, height: 200, fill: "url(#s-blue)", transform: "rotate(-11 1345 160)", opacity: 0.85 }));
-  solid(far, "path", { d: "M40 900 L40 700 A130 130 0 0 1 300 700 L300 900 Z" }, "#ff9d4d", 12);
-  far.append(el("path", { d: "M92 900 L92 705 A78 78 0 0 1 248 705 L248 900", fill: "none", stroke: INKC, "stroke-width": 3 }));
-  solid(far, "rect", { x: 1380, y: 600, width: 170, height: 170, transform: "rotate(14 1465 685)" }, "#ff6b9d", 12);
-  far.append(el("rect", { x: 1380, y: 600, width: 170, height: 170, fill: "url(#d-ink)", transform: "rotate(14 1465 685)", opacity: 0.35 }));
+  solid(far, "polygon", { points: "70,70 430,120 150,420" }, "#cdbbff", 12).append(el("polygon", { points: "70,70 430,120 150,420", fill: "url(#d-violet)" }));
+  solid(far, "rect", { x: 1180, y: 60, width: 330, height: 200, transform: "rotate(-11 1345 160)" }, "#bfe0ff", 12).append(el("rect", { x: 1180, y: 60, width: 330, height: 200, fill: "url(#s-blue)", transform: "rotate(-11 1345 160)", opacity: 0.85 }));
+  solid(far, "path", { d: "M40 900 L40 700 A130 130 0 0 1 300 700 L300 900 Z" }, "#ff9d4d", 12).append(el("path", { d: "M92 900 L92 705 A78 78 0 0 1 248 705 L248 900", fill: "none", stroke: INKC, "stroke-width": 3 }));
+  solid(far, "rect", { x: 1380, y: 600, width: 170, height: 170, transform: "rotate(14 1465 685)" }, "#ff6b9d", 12).append(el("rect", { x: 1380, y: 600, width: 170, height: 170, fill: "url(#d-ink)", transform: "rotate(14 1465 685)", opacity: 0.35 }));
 
   // mid: lines and bands
   mid.append(
@@ -206,5 +206,17 @@ export function buildBackdrop(host) {
   spark(520, 190, 34, "#ffd23f", 0); spark(1100, 650, 28, "#ffffff", 0.8); spark(1480, 300, 24, "#ff6b9d", 1.4); spark(330, 760, 26, "#bfe0ff", 2.1); spark(900, 820, 18, "#ffd23f", 0.4);
   [[640, 110, "#ff3d8b"], [1330, 520, "#ffd23f"], [210, 450, "#18c9a8"], [980, 60, "#ffffff"], [1500, 800, "#3b82d6"], [720, 850, "#ff9d4d"]].forEach(([x, y, c]) =>
     near.append(el("rect", { x, y, width: 14, height: 14, fill: c, stroke: INKC, "stroke-width": 3, transform: "rotate(" + ((x * 7) % 60) + " " + x + " " + y + ")" })));
+
+  // fillers for the blank corners
+  const rainbow = el("g", { class: "bob", style: "--i:9" });
+  ["#ff3d8b", "#ffd23f", "#18c9a8", "#3b82d6"].forEach((c, i) => {
+    const r = 190 - i * 34, cx = 1470, cy = 900;
+    const d = "M" + (cx - r) + " " + cy + " A" + r + " " + r + " 0 0 1 " + (cx + r) + " " + cy;
+    rainbow.append(el("path", { d, fill: "none", stroke: INKC, "stroke-width": 32, "stroke-linecap": "butt" }), el("path", { d, fill: "none", stroke: c, "stroke-width": 24 }));
+  });
+  mid.append(rainbow);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++)
+    near.append(el("circle", { cx: 70 + x * 26, cy: 500 + y * 26, r: 5, fill: (x + y) % 2 ? "#ff3d8b" : INKC }));
+  solid(mid, "rect", { x: 1240, y: 420, width: 54, height: 54, transform: "rotate(20 1267 447)" }, "#18c9a8", 6);
   host.replaceChildren(svg);
 }
