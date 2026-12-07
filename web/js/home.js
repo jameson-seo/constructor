@@ -2,6 +2,8 @@
 // main.js decides what happens (start, load, continue).
 
 import { store } from "./store.js";
+import { play } from "./dots/dots.js";
+import { goose } from "./dots/goose.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,7 +27,20 @@ function updateContinue(s) {
       : `${leader.colour} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}`;
 }
 
+let stopGoose = null;
+
+// The goose is decoration: if WebGL2 is missing the canvas stays dark and the menu still works.
+function startGoose() {
+  const canvas = $("goose");
+  try {
+    stopGoose = play(canvas, goose, { ground: "dark", motion: "repel", fit: 0.82 });
+  } catch (err) {
+    console.warn("goose unavailable", err);
+  }
+}
+
 export function initHome(h) {
+  startGoose();
   $("menu-continue").addEventListener("click", h.onContinue);
   $("menu-solo").addEventListener("click", () => h.onNew("solo"));
   $("menu-hotseat").addEventListener("click", () => h.onNew("hotseat2"));

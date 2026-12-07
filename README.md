@@ -40,6 +40,6 @@ Not yet chosen (pending agreement with the original co-author).
 
 ## Credits
 
-Home screen photo: Victor Vucicevich, CC BY-SA 3.0, via Wikimedia Commons.
+Home screen goose: original model drawn with [cool-particles](https://skills.klvn.dev/cool-particles) by Kelvin Adithya (MIT, vendored in `web/js/dots/`).
 
 UI font: Switzer (Indian Type Foundry, via Fontshare) and Geist Mono (SIL OFL). Visual direction from the Hallmark design skill ("Rim" theme).
