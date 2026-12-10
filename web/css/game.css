@@ -34,7 +34,7 @@ body[data-view="game"] {
 .hud-menu { position: absolute; top: 48px; left: 0; z-index: 30; display: grid; gap: 10px; min-width: 210px; padding: 14px; background: #fffaf0; border: 3px solid #17120b; box-shadow: 6px 6px 0 #17120b; animation: dlg-in 0.3s var(--ease-out) both; }
 .hud-menu[hidden] { display: none; }
 .hud-menu .speed { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #17120b; }
-.hud-left, .hud-right { position: absolute; z-index: 10; top: 64px; bottom: 76px; width: 272px; display: flex; flex-direction: column; gap: 22px; overflow-y: auto; scrollbar-width: none; padding: 14px 8px 8px 8px; pointer-events: none; }
+.hud-left, .hud-right { position: absolute; z-index: 10; top: 64px; bottom: 76px; width: 272px; display: flex; flex-direction: column; gap: 22px; overflow: visible; padding: 14px 8px 8px 8px; pointer-events: none; }
 .hud-left { left: 12px; } .hud-right { right: 12px; }
 .hud-left > *, .hud-right > * { pointer-events: auto; }
 
@@ -49,7 +49,9 @@ body[data-view="game"] {
 details.panel:not([open]) { padding: 14px 12px 6px; }
 .hud-left .panel:nth-child(1) { --c: #ff6b9d; } .hud-left .panel:nth-child(2) { --c: #ffd23f; }
 .hud-right .panel:nth-child(1) { --c: #18c9a8; } .hud-right .panel:nth-child(2) { --c: #bfe0ff; }
-.panel-log { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
+.hud-right > .panel:not(.panel-log) { flex: none; }
+.panel-log { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.panel-log .log { min-height: 0; }
 
 /* faculties */
 .players { display: grid; }
@@ -85,7 +87,7 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 .cost-row .items { display: flex; flex-wrap: wrap; gap: 2px 10px; font: 600 0.75rem var(--mono); }
 .cost-row .item { display: inline-flex; align-items: center; gap: 3px; }
 .cost-row svg { width: 1.1em; height: 1.1em; color: #17120b; }
-.log { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; max-height: 32dvh; scrollbar-width: thin; scrollbar-color: #17120b transparent; }
+.log { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1 1 0; font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; max-height: none; scrollbar-width: thin; scrollbar-color: #17120b transparent; }
 .log li { flex: none; position: relative; padding-left: 14px; line-height: 1.3; color: #3a3226; }
 .log li::before { content: ""; position: absolute; left: 0; top: 0.4em; width: 8px; height: 8px; background: var(--c, #8a7e69); border: 1.5px solid #17120b; }
 .log li.system { color: var(--color-muted); }
@@ -117,12 +119,12 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 .hud-chip:focus-visible, .layout .btn:focus-visible, .hud-menu select:focus-visible { outline: 3px solid #ff3d8b; outline-offset: 3px; }
 
 /* ---------- dice ---------- */
-.dice { position: absolute; right: 0; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; padding: 26px 16px 14px; background: #ffd23f; border: 3px solid #17120b; box-shadow: 6px 6px 0 #17120b; rotate: 2deg; }
+.dice { position: absolute; right: 0; top: -42px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 14px 10px 6px; background: #ffd23f; border: 3px solid #17120b; box-shadow: 4px 4px 0 #17120b; }
 .dice[hidden] { display: none; }
-.die { width: 64px; height: 64px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 9px; background: #fffaf0; border: 3px solid #17120b; border-radius: 12px; box-shadow: 3px 3px 0 #17120b; }
-.die .pip { display: block; width: 100%; height: 100%; background: #17120b; border-radius: 50%; transform: scale(0.8); }
-.dice-total { display: grid; place-items: center; min-width: 3.2rem; height: 64px; padding: 0 0.4em; font: 800 2.6rem var(--mono); color: #17120b; background: #ff6b9d; border: 3px solid #17120b; box-shadow: 4px 4px 0 #17120b; rotate: -4deg; }
-.dice-label { position: absolute; top: 5px; left: 14px; font: 800 0.7rem var(--font); text-transform: uppercase; letter-spacing: 0.1em; color: #17120b; white-space: nowrap; }
+.die { width: 36px; height: 36px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 5px; background: #fffaf0; border: 2.5px solid #17120b; border-radius: 8px; box-shadow: 2px 2px 0 #17120b; }
+.die .pip { display: block; width: 100%; height: 100%; background: #17120b; border-radius: 50%; transform: scale(0.85); }
+.dice-total { display: grid; place-items: center; min-width: 2.2rem; height: 36px; padding: 0 0.3em; font: 800 1.6rem var(--mono); color: #17120b; background: #ff6b9d; border: 2.5px solid #17120b; box-shadow: 2px 2px 0 #17120b; rotate: -4deg; }
+.dice-label { position: absolute; top: 1px; left: 10px; font: 800 0.58rem var(--font); text-transform: uppercase; letter-spacing: 0.1em; color: #17120b; white-space: nowrap; }
 .dice.rolling .die { animation: tumble 0.3s linear infinite; }
 .dice.landed { animation: dice-land 0.6s cubic-bezier(.3,1.6,.5,1); }
 .dice.landed .dice-total { animation: dice-total 0.6s cubic-bezier(.3,1.8,.5,1); }
@@ -234,3 +236,8 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 @media (prefers-reduced-motion: reduce) { .bg-shape { animation: none !important; } .bg-shape svg { animation: none !important; } }
 
 .partner-hand { font-size: 0.85rem; font-weight: 700; color: #17120b; background: #bfe0ff; border: 2.5px solid #17120b; padding: 6px 10px; margin: 0; }
+
+/* the log fills what is left of the right column and scrolls inside itself */
+.panel-log { overflow: hidden; }
+.panel-log[open]::details-content { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+.panel-log .log { flex: 1 1 0; min-height: 0; overflow-y: auto; padding-bottom: 4px; }
