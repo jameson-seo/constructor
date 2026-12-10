@@ -189,8 +189,8 @@ body[data-view="game"] .home { display: none; }
 
 /* the board */
 .home-stage { position: relative; width: 100%; min-height: 0; display: grid; place-items: center; }
-.home-board { position: relative; z-index: 1; width: min(92vw, 150dvh, 1300px); max-height: 100%; transform: translate3d(calc(var(--mx, 0) * 14px), calc(var(--my, 0) * 7px), 0); }
-.art-board { display: block; width: 100%; height: auto; max-height: calc(100dvh - 11rem); overflow: visible; }
+.home-board { position: relative; z-index: 1; width: min(85vw, 130dvh, 1150px); max-height: 100%; transform: translate3d(calc(var(--mx, 0) * 14px), calc(var(--my, 0) * 7px), 0); }
+.art-board { display: block; width: 100%; height: auto; max-height: calc(100dvh - 13rem); overflow: visible; }
 .art-board .board, .pieces, .geese { animation: float 7s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(-7px); } }
 
