@@ -19,7 +19,7 @@ body[data-view="game"] {
 
 /* ---------- stage ---------- */
 .layout { position: relative; flex: 1; height: 100dvh; min-height: 0; overflow: hidden; display: block; padding: 0; isolation: isolate; }
-.board-wrap { position: absolute; inset: 56px 300px 74px 300px; }
+.board-wrap { position: absolute; inset: 52px 300px 84px 300px; }
 .board { width: 100%; height: 100%; display: block; overflow: visible; }
 
 /* ---------- heads-up display ---------- */
@@ -90,10 +90,15 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 .log li.system { color: var(--color-muted); }
 
 /* ---------- action bar: floats at the bottom ---------- */
-.actionbar { position: absolute; z-index: 20; left: 50%; bottom: 14px; translate: -50% 0; max-width: calc(100% - 640px); min-width: 320px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 8px 12px; background: #fffaf0; border: 3px solid #17120b; box-shadow: 6px 6px 0 #17120b; }
+.actionbar { position: absolute; z-index: 20; left: 50%; bottom: 12px; translate: -50% 0; width: max-content; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 7px 10px; background: #fffaf0; border: 3px solid #17120b; box-shadow: 5px 5px 0 #17120b; }
 .actionbar .hint { font-weight: 700; font-size: 0.85rem; color: #3a3226; margin-right: auto; }
 .actionbar .spacer { flex: 1; }
-.actionbar .btn { min-height: 42px; }
+.actionbar .btn { min-height: 44px; padding: 0 12px; line-height: 1.15; }
+.actionbar .btn small { display: block; }
+.cost { display: inline-flex; align-items: center; gap: 7px; font: 700 0.68rem var(--mono); }
+.cost-item { display: inline-flex; align-items: center; gap: 1px; }
+.cost-item svg { width: 1.15em; height: 1.15em; }
+.actionbar .hint { max-width: 280px; }
 
 /* buttons */
 .layout .btn, .hud-menu .btn, .hud-menu select {
@@ -111,10 +116,10 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 .hud-chip:focus-visible, .layout .btn:focus-visible, .hud-menu select:focus-visible { outline: 3px solid #ff3d8b; outline-offset: 3px; }
 
 /* ---------- dice ---------- */
-.dice { position: absolute; right: -6px; bottom: -4px; display: flex; align-items: center; gap: 8px; background: none; box-shadow: none; padding: 0; }
+.dice { position: absolute; right: -6px; top: 6px; display: flex; align-items: center; gap: 8px; background: none; box-shadow: none; padding: 0; }
 .die { font-size: 3.2rem; line-height: 1; color: #17120b; }
 .dice-total { display: inline-grid; place-items: center; min-width: 2ch; padding: 0 0.45em; font: 800 1.5rem var(--mono); background: #fff; border: 3px solid #17120b; box-shadow: 4px 4px 0 #17120b; transform: rotate(-3deg); }
-.dice-label { position: absolute; top: -22px; left: 0; font: 800 0.65rem var(--font); text-transform: uppercase; letter-spacing: 0.08em; color: #17120b; white-space: nowrap; }
+.dice-label { position: absolute; top: -20px; right: 0; font: 800 0.65rem var(--font); text-transform: uppercase; letter-spacing: 0.08em; color: #17120b; white-space: nowrap; }
 .dice.rolling .die { animation: tumble 0.28s linear infinite; }
 @keyframes tumble { to { transform: rotate(360deg); } }
 .board-message { position: absolute; left: 50%; top: 6px; translate: -50% 0; background: #17120b; color: #ffd23f; padding: 6px 14px; font-weight: 800; border: 3px solid #17120b; box-shadow: 4px 4px 0 #ff3d8b; pointer-events: none; max-width: 90%; text-align: center; }
@@ -181,7 +186,6 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 @media (max-width: 1100px) {
   .board-wrap { inset: 56px 12px 74px 262px; }
   .hud-right { display: none; }
-  .actionbar { max-width: calc(100% - 24px); }
 }
 @media (max-width: 760px) {
   .board-wrap { inset: 56px 6px 150px 6px; }
