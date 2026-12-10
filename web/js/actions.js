@@ -3,7 +3,8 @@
 // decided here.
 
 import { COLOUR_VAR } from "./board.js";
-import { fac, RESOURCE_NAMES } from "./store.js";
+import { fac, RESOURCE_NAMES, RESOURCES } from "./store.js";
+import { resIcon } from "./panels.js";
 
 function button(label, { cls = "btn", onClick, disabled = false, title = "", sub = "" } = {}) {
   const b = document.createElement("button");
@@ -12,13 +13,30 @@ function button(label, { cls = "btn", onClick, disabled = false, title = "", sub
   b.textContent = label;
   if (sub) {
     const s = document.createElement("small");
-    s.textContent = sub;
+    if (typeof sub === "string") s.textContent = sub;
+    else s.append(sub);
     b.append(s);
   }
   b.disabled = disabled;
   if (title) b.title = title;
   if (onClick) b.addEventListener("click", onClick);
   return b;
+}
+
+// "1 [book] 2 [coffee]" as icons, so a cost takes one short line
+function costNode(cost, prefix = "") {
+  const wrap = document.createElement("span");
+  wrap.className = "cost";
+  if (prefix) wrap.append(prefix);
+  for (const r of RESOURCES) {
+    if (!cost[r]) continue;
+    const item = document.createElement("span");
+    item.className = "cost-item";
+    item.title = RESOURCE_NAMES[r];
+    item.append(String(cost[r]), resIcon(r));
+    wrap.append(item);
+  }
+  return wrap;
 }
 
 function hint(text) {
@@ -73,19 +91,18 @@ export function renderActionBar(bar, ctx) {
       break;
     case "ACTION": {
       const c = state.costs;
-      const modeBtn = (key, label, spots, cost) =>
+      const modeBtn = (key, label, spots, cost, prefix = "") =>
         button(label, {
           cls: `btn${mode === key ? " btn-active" : ""}`,
           disabled: busy || spots.length === 0,
-          title: spots.length === 0 ? `Not enough resources or no valid spot (${cost})` : cost,
-          sub: cost,
+          title: spots.length === 0 ? "Not enough resources or no valid spot" : label,
+          sub: costNode(cost, prefix),
           onClick: () => ctx.setMode(mode === key ? null : key),
         });
-      const costText = (m) => Object.entries(m).map(([r, n]) => `${n} ${RESOURCE_NAMES[r].toLowerCase()}`).join(" + ");
-      bar.append(
-        modeBtn("road", "Road", legal.roads, costText(c.road)),
-        modeBtn("basement", "Dorm", legal.residences, costText(c.basement)),
-        modeBtn("upgrade", "Upgrade", legal.improve, `suite: ${costText(c.house)}`),
+            bar.append(
+        modeBtn("road", "Road", legal.roads, c.road),
+        modeBtn("basement", "Dorm", legal.residences, c.basement),
+        modeBtn("upgrade", "Upgrade", legal.improve, c.house, "suite "),
         button("Trade", { disabled: busy || legal.tradePartners.length === 0, onClick: ctx.openTrade, title: "Trade one card with another builder" }),
         button("Bank", { disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: `${c.bankRate} of one kind for 1 of another` }),
       );
