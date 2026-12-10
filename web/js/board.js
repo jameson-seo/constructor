@@ -6,7 +6,7 @@
 // (persistent, so it can slide between tiles), hotspots.
 
 import { CORNERS } from "./geometry.js";
-import { landmark } from "./store.js";
+import { RESOURCE_NAMES } from "./store.js";
 
 const NS = "http://www.w3.org/2000/svg";
 export const COLOUR_VAR = {
@@ -60,15 +60,12 @@ function drawTile(tile, info, size, selectable, onTile, idx) {
   g.append(el("polygon", { class: "tile-tex", points: hex(tile.cx, tile.cy, size, 0.98), fill: `url(#gp-${info.resource})` }));
   g.append(el("polygon", { class: "tile-inner", points: hex(tile.cx, tile.cy, size, 0.8) }));
 
-  const name = landmark(info.resource, idx);
+  const name = info.resource === "PARK" ? RESOURCE_NAMES.PARK : `${RESOURCE_NAMES[info.resource]} ${info.value}`;
   if (info.resource === "PARK") {
-    g.append(icon("PARK", tile.cx, tile.cy - size * 0.22, size * 0.5, "tile-icon"));
+    g.append(icon("PARK", tile.cx, tile.cy, size * 0.7, "tile-icon"));
   } else {
-    g.append(icon(info.resource, tile.cx, tile.cy - size * 0.42, size * 0.4, "tile-icon"));
+    g.append(icon(info.resource, tile.cx, tile.cy - size * 0.3, size * 0.62, "tile-icon"));
   }
-  const label = el("text", { class: "tile-name", x: tile.cx, y: tile.cy - size * (info.resource === "PARK" ? -0.12 : 0.04) });
-  label.textContent = name;
-  g.append(label);
 
   if (info.resource !== "PARK") {
     const hot = info.value === 6 || info.value === 8;
@@ -166,7 +163,7 @@ export function renderBoard(svg, layout, state, ui) {
   const edges = layout.edges.map((e) => ({ ...e, y1: e.y1 * K, y2: e.y2 * K }));
   const minX = Math.min(...vertices.map((v) => v.x)), maxX = Math.max(...vertices.map((v) => v.x));
   const minY = Math.min(...vertices.map((v) => v.y)), maxY = Math.max(...vertices.map((v) => v.y));
-  const pad = size * 1.25; // room for the sea and the harbours
+  const pad = size * 0.95; // room for the sea and the harbours
   svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2 + 8} ${maxY - minY + pad * 2 + DEPTH + 14}`);
 
   const vById = new Map(vertices.map((v) => [v.id, v]));
@@ -182,7 +179,7 @@ export function renderBoard(svg, layout, state, ui) {
   const pts = (dy) => out.map(([x, y]) => `${x.toFixed(1)},${(y + dy).toFixed(1)}`).join(" ");
   const sea = hull(vertices.map((v) => [v.x, v.y])).map(([x, y]) => {
     const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
-    return [x + (dx / d) * size * 1.35, y + (dy / d) * size * 1.35 * K];
+    return [x + (dx / d) * size * 1.05, y + (dy / d) * size * 1.05 * K];
   });
   const seaPts = sea.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   slab.replaceChildren(
@@ -205,7 +202,7 @@ export function renderBoard(svg, layout, state, ui) {
     const e = eById.get(port.edge);
     const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
     const dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy) || 1;
-    const px = mx + (dx / d) * size * 0.95, py = my + (dy / d) * size * 0.95 * K;
+    const px = mx + (dx / d) * size * 0.72, py = my + (dy / d) * size * 0.72 * K;
     const a = vById.get(port.a), b = vById.get(port.b);
     const g = el("g", { class: "port" });
     for (const v of [a, b]) {

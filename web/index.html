@@ -9,6 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Cpath d='M16 5l9 7v13H7V12z' fill='%23fdd54f'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/tutorial.css">
 </head>
 <body>
   <!-- icons: drawn with currentColor so CSS can tint them -->
@@ -80,6 +81,7 @@
   
 
   <main class="layout" id="game-view">
+    <div id="bg-shapes" class="bg-shapes" aria-hidden="true"></div>
     <div id="board-wrap" class="board-wrap">
       <svg id="board" class="board" role="group" aria-label="Board" xmlns="http://www.w3.org/2000/svg"></svg>
       <div id="dice" class="dice" aria-live="polite" hidden></div>
@@ -159,19 +161,21 @@
   </dialog>
 
   <!-- how to play -->
-  <dialog id="help-dialog" class="dialog dialog-wide">
+  <dialog id="help-dialog" class="dialog dialog-tour">
     <h2>How to play</h2>
-    <ol class="help-list">
-      <li>Each firm places two starting cabins. Your second one earns a card from each tile beside it.</li>
-      <li>On your turn, roll. Every tile showing that number pays the buildings beside it: 1 card for a cabin, 2 for a block, 3 for a tower.</li>
-      <li>Spend cards on roads and cabins, or upgrade a cabin to a block and a block to a tower. Cabins are worth 1 point, blocks 2 and towers 3.</li>
-      <li>On a 7, anyone holding 10 or more cards loses half of them. The roller moves the Inspector onto a tile, which stops paying, and steals a card.</li>
-      <li>Trade 1 for 1 with another firm if they agree, or with the bank: 4 of one card for 1, 3 if you own a harbour, 2 for a harbour that matches the card. Harbours sit on the coast.</li>
-      <li>Buy blueprints (Steel + Glass + Timber): Inspector, Fast-track, Stockpile, Corner and hidden Landmark points. You can play one a turn, but not on the turn you buy it.</li>
-      <li>5 connected roads earn Longest Road, and 3 played Inspectors earn Largest Crew. Each is worth 2 points and can be taken from you.</li>
-      <li>Concrete, Steel, Glass, Timber and Power are your materials. First firm to 10 points tops out.</li>
-    </ol>
-    <div class="dialog-actions"><button type="button" class="btn btn-primary" data-close>Got it</button></div>
+    <div class="tour">
+      <div id="tut-art" class="tour-art"></div>
+      <div class="tour-text">
+        <h3 id="tut-title"></h3>
+        <ul id="tut-points" class="tour-points"></ul>
+      </div>
+    </div>
+    <div class="tour-dots" id="tut-dots" role="group" aria-label="Steps"></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" data-close>Skip</button>
+      <button type="button" class="btn" id="tut-back">Back</button>
+      <button type="button" class="btn btn-primary" id="tut-next">Next</button>
+    </div>
   </dialog>
 
   <!-- trade with another builder -->
