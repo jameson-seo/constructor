@@ -65,7 +65,12 @@ Body: `{"type":"...", ...fields}`
 | `IMPROVE` | `number` (vertex) | ACTION |
 | `PROPOSE_TRADE` | `colour`, `give`, `take` (1-for-1 with another builder) | ACTION |
 | `RESPOND_TRADE` | `accept` (bool); sent by the trade target | TRADE_RESPONSE |
-| `BANK_TRADE` | `give`, `take` (4 of `give` for 1 of `take`) | ACTION |
+| `BANK_TRADE` | `give`, `take` (the bank rate of `give`, 4 / 3 / 2 with a harbour, for 1 of `take`) | ACTION |
+| `BUY_DEV_CARD` | none (costs ENERGY+GLASS+HEAT) | ACTION |
+| `PLAY_KNIGHT` | none; then move the geese | ROLL or ACTION |
+| `PLAY_ROAD_BUILDING` | none; the next two roads are free | ACTION |
+| `PLAY_YEAR_OF_PLENTY` | `give`, `take` (the two cards to receive) | ACTION |
+| `PLAY_MONOPOLY` | `give` (the resource to collect from everyone) | ACTION |
 | `END_TURN` | none | ACTION |
 
 Success: `{"ok":true,"events":[...],"state":{...},"humans":[...],...}`.
@@ -92,15 +97,21 @@ pendingTrade   null | {from,to,give,take}
 tiles          [{id, resource, value}]            value is null for the PARK tile
 vertices       [{id, owner, type}]                only built vertices; type B(asement) H(ouse) T(ower)
 roads          [{id, owner}]                      only built roads
-builders       [{colour, points, resources:{BRICK,ENERGY,GLASS,HEAT,WIFI}}]
+builders       [{colour, points, hiddenPoints, roadLength, knights, devCount, devCards:{KNIGHT,VICTORY_POINT,ROAD_BUILDING,YEAR_OF_PLENTY,MONOPOLY}, resources:{BRICK,ENERGY,GLASS,HEAT,WIFI}}]
+               `points` is public (buildings + bonuses); `hiddenPoints` are victory-point cards (the UI shows them only for the viewer)
+ports          [{edge, a, b, rate, resource}]    9 harbours; rate 3 (resource null) or 2 (that resource); a and b are the vertices
+longestRoad    colour or null (5+ connected roads, +2 points)
+largestArmy    colour or null (3+ knights played, +2 points)
+devDeck        cards left in the development deck
+freeRoads      free roads still to place (Road Building)
 legal          what `awaiting` may do now (see below)
-costs          {road, basement, house, tower, bankRate}
+costs          {road, basement, house, tower, devCard, bankRate}  (bankRate is the default 4)
 ```
 Only the human's own hand should be shown in full; the UI should show opponents' card *counts*.
 
 `legal` by phase:
-- SETUP `{vertices:[..]}`  ROLL `{roll:true}`  MOVE_GEESE `{tiles:[..]}`  STEAL `{victims:[..]}`
-- ACTION `{residences:[..], roads:[..], improve:[..], bank:[RESOURCE..], tradePartners:[colour..], endTurn:true}`
+- SETUP `{vertices:[..]}`  ROLL `{roll:true, play:[KNIGHT?]}`  MOVE_GEESE `{tiles:[..]}`  STEAL `{victims:[..]}`
+- ACTION `{residences:[..], roads:[..], improve:[..], bank:[RESOURCE..], tradePartners:[colour..], bankRates:{RESOURCE:n}, devBuy:bool, play:[card..], freeRoads:n, endTurn:true}`
   (`residences`/`roads`/`improve` are empty when the builder cannot afford them)
 - TRADE_RESPONSE `{respond:true}`   GAME_OVER `{}`
 
@@ -120,6 +131,9 @@ Only the human's own hand should be shown in full; the UI should show opponents'
 | `IMPROVED` | vertex `number` |
 | `TRADE_OFFERED` | `colour` offers `other` `resources` for `requested` |
 | `TRADE_ACCEPTED` / `TRADE_DECLINED` | same fields as the offer |
-| `BANK_TRADED` | `colour` gave `resources` (4 of one) for `requested` (1) |
+| `BANK_TRADED` | `colour` gave `resources` (the bank rate of one kind) for `requested` (1) |
+| `DEV_BOUGHT` | `colour` drew a card; `number` = cards left in the deck |
+| `DEV_PLAYED` | `colour` played card `number` (0 knight, 1 point, 2 road building, 3 year of plenty, 4 monopoly); `resources` = what it gave or took |
+| `LONGEST_ROAD` / `LARGEST_ARMY` | `colour` now holds it (`number` = length / knights); `other` held it before |
 | `TURN_ENDED` | `colour` finished; `other` is next |
 | `GAME_WON` | `colour` won |
