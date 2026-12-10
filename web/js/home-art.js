@@ -163,7 +163,7 @@ export function buildBoard(host) {
       Object.assign(el("text", { x, y: y + 4.5, "text-anchor": "middle", "font-weight": 800, "font-size": 12, fill: "#17120b", "font-family": "system-ui,sans-serif" }), { textContent: txt }),
     );
   });
-  svg.append(sea, shadow, buoys, board, pieces, geese);
+  svg.append(shadow, board, pieces, geese);
   host.replaceChildren(svg);
 }
 
