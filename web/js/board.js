@@ -215,7 +215,7 @@ export function renderBoard(svg, layout, state, ui) {
 
   // geese slide to the new tile
   const tile = tiles[state.geese];
-  if (tile) gooseEl.style.transform = `translate(${tile.cx + size * 0.42}px, ${tile.cy - size * 0.3}px)`;
+  if (tile) gooseEl.style.transform = `translate(${tile.cx + size * 0.7}px, ${tile.cy - size * 0.3}px)`;
 
   // hotspots: where the player may click right now
   hot.replaceChildren();
