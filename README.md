@@ -6,7 +6,7 @@ It started as a C++20 terminal course project by Jameson Seo and [@muaazshafiq](
 
 <!-- TODO: demo GIF -->
 
-Build residences and roads on the campus, trade, and watch out for the geese. First to 10 points wins.
+Build cabins, roads and towers across the plot, trade at harbours, buy blueprints, and watch out for the Inspector. First to 10 points wins.
 
 ## Play
 
@@ -16,7 +16,7 @@ Everything runs locally; no internet needed.
 
 The main menu lets you continue, start a new game, load a saved game, or read the rules. Save from inside a game.
 
-Modes: you vs 3 bots, two or four humans on one screen (hot-seat), or watch 4 bots. Pick a random or campus board,
+Modes: you vs 3 bots, two or four humans on one screen (hot-seat), or watch 4 bots. Pick a random or classic board,
 and optionally a seed to replay the same game.
 
 ## How it works
@@ -40,6 +40,6 @@ Not yet chosen (pending agreement with the original co-author).
 
 ## Credits
 
-Home screen: a Memphis-style poster scene (isometric campus board on a slab, hard-shadow cards and buttons, scattered geometric shapes; click tiles to gather, roll dice, shoo the goose, drag cards) drawn in SVG/CSS; style ideas from the claude-design-styles (memphis, neobrutalist) and MotionSites web-builder skills.
+Home screen: a Memphis-style poster scene (isometric building-site board on a slab, hard-shadow cards and buttons, scattered geometric shapes; click tiles to gather, roll dice, shoo the goose, drag cards) drawn in SVG/CSS; style ideas from the claude-design-styles (memphis, neobrutalist) and MotionSites web-builder skills.
 
 UI font: Switzer (Indian Type Foundry, via Fontshare) and Geist Mono (SIL OFL). Visual direction from the Hallmark design skill ("Rim" theme).
