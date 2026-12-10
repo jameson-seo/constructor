@@ -46,7 +46,7 @@ export function initDialogs(h) {
   seg("seg-bots", (n) => setHumans(4 - n)); // the two rows always add up to four
   startForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const options = { humans: COLOURS.slice(0, seatCount.humans), board: "random" };
+    const options = { humans: Array.from({ length: seatCount.humans }, (_, k) => COLOURS[(seatCount.mine + k) % 4]), board: "random" };
     const err = $("start-error");
     err.hidden = true;
     $("start-submit").disabled = true;
@@ -125,7 +125,8 @@ export function initDialogs(h) {
   $("win-again").addEventListener("click", () => { $("win-dialog").close(); h.onNewGame(); });
 }
 
-const seatCount = { humans: 1 };
+const seatCount = { humans: 1, mine: 0 };
+const SEAT_NAMES = { Blue: "Cobalt", Red: "Crimson", Orange: "Amber", Yellow: "Gold" };
 const SEAT_COLOURS = { Blue: "#ff6b9d", Red: "#3b9be6", Orange: "#7a4fe0", Yellow: "#ff9d4d" };
 
 function setHumans(n) {
@@ -133,13 +134,19 @@ function setHumans(n) {
   document.querySelectorAll("#seg-humans button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.n) === n)));
   document.querySelectorAll("#seg-bots button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.n) === 4 - n)));
   $("seats").replaceChildren(...COLOURS.map((c, i) => {
-    const s = document.createElement("div");
-    s.className = `seat ${i < n ? "human" : "bot"}`;
+    const mine = n > 0 && (i - seatCount.mine + 4) % 4 < n;
+    const s = document.createElement("button");
+    s.type = "button";
+    s.className = `seat ${mine ? "human" : "bot"}`;
     s.style.setProperty("--c", SEAT_COLOURS[c]);
-    s.textContent = i < n ? (n === 1 ? "You" : `P${i + 1}`) : "Bot";
+    s.disabled = n === 0;
+    s.setAttribute("aria-pressed", String(mine));
+    s.title = n === 0 ? "" : "Play as " + SEAT_NAMES[c];
+    s.innerHTML = `<b>${SEAT_NAMES[c]}</b><small>${mine ? (n === 1 ? "You" : "Player") : "Bot"}</small>`;
+    s.addEventListener("click", () => { seatCount.mine = i; setHumans(seatCount.humans); });
     return s;
   }));
-  $("seat-note").textContent = n === 0 ? "No real players: sit back and watch four bots play." : n === 1 ? "You play against three bots." : n === 4 ? "Four people share this screen, one turn at a time." : `${n} people share this screen and play against ${4 - n} bot${4 - n === 1 ? "" : "s"}.`;
+  $("seat-note").textContent = n === 0 ? "No real players: sit back and watch four bots play." : n === 1 ? "You play against three bots. Tap a firm to choose your colour." : n === 4 ? "Four people share this screen, one turn at a time." : `${n} people share this screen and play against ${4 - n} bot${4 - n === 1 ? "" : "s"}.`;
 }
 
 /** @param mode "solo" | "hotseat2" | "hotseat4" | "watch" (preselects how many real players) */
