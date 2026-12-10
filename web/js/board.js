@@ -86,7 +86,7 @@ function drawTile(tile, info, size, selectable, onTile, idx) {
   if (selectable) {
     g.setAttribute("role", "button");
     g.setAttribute("tabindex", "0");
-    g.setAttribute("aria-label", `Move the geese to ${name}`);
+    g.setAttribute("aria-label", `Move the Inspector to ${name}`);
     activate(g, () => onTile(tile.id));
   }
   return g;
@@ -166,7 +166,7 @@ export function renderBoard(svg, layout, state, ui) {
   const edges = layout.edges.map((e) => ({ ...e, y1: e.y1 * K, y2: e.y2 * K }));
   const minX = Math.min(...vertices.map((v) => v.x)), maxX = Math.max(...vertices.map((v) => v.x));
   const minY = Math.min(...vertices.map((v) => v.y)), maxY = Math.max(...vertices.map((v) => v.y));
-  const pad = size * 0.55;
+  const pad = size * 1.25; // room for the sea and the harbours
   svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2 + 8} ${maxY - minY + pad * 2 + DEPTH + 14}`);
 
   const vById = new Map(vertices.map((v) => [v.id, v]));
@@ -180,7 +180,13 @@ export function renderBoard(svg, layout, state, ui) {
     return [x + (dx / d) * size * 0.38, y + (dy / d) * size * 0.38 * K];
   });
   const pts = (dy) => out.map(([x, y]) => `${x.toFixed(1)},${(y + dy).toFixed(1)}`).join(" ");
+  const sea = hull(vertices.map((v) => [v.x, v.y])).map(([x, y]) => {
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
+    return [x + (dx / d) * size * 1.35, y + (dy / d) * size * 1.35 * K];
+  });
+  const seaPts = sea.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   slab.replaceChildren(
+    el("polygon", { class: "sea", points: seaPts, "stroke-linejoin": "round" }),
     el("polygon", { class: "slab-shadow", points: pts(DEPTH + 16), transform: "translate(10 0)" }),
     el("polygon", { class: "slab-side", points: pts(DEPTH + 7) }),
     el("polygon", { class: "slab-top", points: pts(0) }),
@@ -193,6 +199,37 @@ export function renderBoard(svg, layout, state, ui) {
     const same = state.tiles.slice(0, t.id).filter((x) => x.resource === info.resource).length;
     base.append(drawTile(t, info, size, selectableTiles.has(t.id), ui.onTile, same));
   });
+
+  // harbours on the sea: a dock to each end of the coast edge, with the rate on a buoy
+  for (const port of state.ports ?? []) {
+    const e = eById.get(port.edge);
+    const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
+    const dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy) || 1;
+    const px = mx + (dx / d) * size * 0.95, py = my + (dy / d) * size * 0.95 * K;
+    const a = vById.get(port.a), b = vById.get(port.b);
+    const g = el("g", { class: "port" });
+    for (const v of [a, b]) {
+      g.append(el("line", { class: "dock-under", x1: v.x, y1: v.y, x2: px, y2: py, "stroke-width": 7 }));
+    }
+    for (const v of [a, b]) {
+      g.append(el("line", { class: "dock", x1: v.x, y1: v.y, x2: px, y2: py, "stroke-width": 3.5 }));
+    }
+    g.append(el("circle", { class: "buoy", cx: px, cy: py, r: 17 }));
+    if (port.resource) {
+      g.append(icon(port.resource, px, py - 5, 14, "port-icon"));
+      const t = el("text", { class: "port-rate", x: px, y: py + 11, "text-anchor": "middle" });
+      t.textContent = "2:1";
+      g.append(t);
+    } else {
+      const t = el("text", { class: "port-rate big", x: px, y: py + 4, "text-anchor": "middle" });
+      t.textContent = "3:1";
+      g.append(t);
+    }
+    const title = el("title");
+    title.textContent = port.resource ? `Harbour: 2 of one material for 1` : "Harbour: 3 of any one material for 1";
+    g.append(title);
+    base.append(g);
+  }
 
   // roads (inset a little so the pieces at the ends stay visible)
   for (const road of state.roads) {

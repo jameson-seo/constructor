@@ -1,6 +1,6 @@
-# UW Constructor
+# Constructor
 
-A University of Waterloo-themed Settlers of Catan clone you play in the browser against three computer opponents.
+A construction-themed, Catan-style board game you play in the browser against three computer opponents: harbours, development cards, longest road and largest crew.
 It started as a C++20 terminal course project by Jameson Seo and [@muaazshafiq](https://github.com/muaazshafiq)
 ([original repo](https://github.com/jameson-seo/constructor)) and grew into a full game with a visual UI.
 

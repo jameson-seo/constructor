@@ -8,7 +8,7 @@ import { renderBoard } from "./board.js";
 import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
 import { showDice, floatText, sleep } from "./animate.js";
-import { initDialogs, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
+import { initDialogs, openCard, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
 import { initHome, setView, currentView, showHomeStatus } from "./home.js";
 import { addSave } from "./saves.js";
 
@@ -83,6 +83,10 @@ function render(s) {
     command: send,
     openTrade: () => openTrade(game.state, me),
     openBank: () => openBank(game.state, me),
+    playCard: (kind) => {
+      if (kind === "YEAR_OF_PLENTY" || kind === "MONOPOLY") openCard(kind);
+      else send({ type: kind === "KNIGHT" ? "PLAY_KNIGHT" : "PLAY_ROAD_BUILDING" });
+    },
     newGame: () => openStart("solo", true),
   });
 
@@ -268,6 +272,8 @@ async function init() {
     onNewGame: () => openStart("solo", true),
     onTrade: ({ colour, give, take }) => send({ type: "PROPOSE_TRADE", colour, give, take }),
     onBank: ({ give, take }) => send({ type: "BANK_TRADE", give, take }),
+    onCard: (kind, first, second) =>
+      send(kind === "MONOPOLY" ? { type: "PLAY_MONOPOLY", give: first } : { type: "PLAY_YEAR_OF_PLENTY", give: first, take: second }),
     onRespond: (accept) => send({ type: "RESPOND_TRADE", accept }),
   });
   initHome({

@@ -1,9 +1,9 @@
-# UW Constructor
+# Constructor
 
-A University of Waterloo-themed Settlers of Catan clone. Originally a C++20 terminal game (course project, co-authored with @muaazshafiq). Being extended into a browser-based game vs computer opponents, with the engine staying in C++.
+A construction-themed, Catan-style board game. Originally a C++20 terminal game (course project, co-authored with @muaazshafiq), now a browser game against computer opponents with the engine in C++.
 
 ## Goal
-Local-first, single player vs 3 bots (hot-seat as a bonus), polished visuals with animations, original Waterloo-themed art. Not a hosted multiplayer service. Portfolio/resume project: demo GIF + clear README.
+Local-first, single player vs 3 bots (hot-seat as a bonus), polished visuals with animations, original building-site art. Not a hosted multiplayer service. Portfolio/resume project: demo GIF + clear README.
 
 ## Stack
 - **Backend**: C++20 (modules), engine in `src/`, JSON-over-HTTP/WebSocket server layer (to be added).
@@ -34,7 +34,7 @@ Source files must stay LF (see .gitattributes); CRLF breaks `compile.sh`.
 - `Game` (done): thin terminal driver over `GameEngine`; output unchanged from the course version (golden test).
 
 - `Player` / `Command` / `playBots` (done): commands are plain values applied with `apply(engine, cmd)`; `playBots` lets bots act until a human must decide. A human is just a `nullptr` player.
-- `BotPlayer` (done): deterministic heuristic bot (no RNG). 40 seeded bot-only games all finish, avg ~160 builder-turns. Bots use the 4:1 bank trade but do not propose player trades yet.
+- `BotPlayer` (done): deterministic heuristic bot (no RNG). 40 seeded bot-only games all finish, avg ~160 builder-turns. Bots use the bank (at harbour rates) and play development cards, but do not propose player trades yet.
 - Engine also has `bankTrade` (4 of one for 1 of another).
 
 - Server (done): `server/main.cc` (routes, JSON in/out, bots) + `server/web.cc` (cpp-httplib in its own plain TU: GCC can't mix `#include` of system headers with module header-unit imports). API in `docs/api.md`.
@@ -59,5 +59,8 @@ README demo GIF, bots proposing trades, Playwright tests, LICENSE (after agreein
 ## Skills installed (`.claude/skills/`)
 Project: `cpp-fullstack`. Design/testing: `frontend-design`, `frontend-ui-engineering`, `accessibility-engineering`, `webapp-testing`, `browser-testing-with-devtools`. Process: `brainstorming`, `writing-plans`, `executing-plans`, `incremental-implementation`, `test-driven-development`, `systematic-debugging`, `debugging-and-error-recovery`, `verification-before-completion`, `code-review-and-quality`, `api-and-interface-design`.
 
-## Waterloo theme (display layer only)
-The engine keeps its ids (BRICK, ENERGY, GLASS, HEAT, WIFI; Blue/Red/Orange/Yellow; basement/house/tower). `web/js/store.js` maps them for display: Textbooks, Coffee, Co-op $, Pizza, Wifi; faculties Math/Science/Engineering/Arts; Dorm/Suite/Tower; tile landmarks (Davis Centre, Tim's, Tatham...). No logos or crest. The game screen has no header: a Menu chip + turn pill, floating Faculties/Hand panels left, Costs/Log right, action bar at the bottom (`web/css/game.css`).
+## Building-site theme (display layer only)
+The engine keeps its ids (BRICK, ENERGY, GLASS, HEAT, WIFI; Blue/Red/Orange/Yellow; basement/house/tower; KNIGHT, VICTORY_POINT, ...). `web/js/store.js` maps them for display: Concrete, Steel, Glass, Timber, Power; firms Cobalt/Crimson/Amber/Gold; Cabin/Block/Tower; the geese are "the Inspector"; development cards are "blueprints" (Inspector, Fast-track, Stockpile, Corner, Landmark); tile landmarks (Cement Works, Foundry...). No Catan names, logos or assets. The game screen has no header: a Menu chip + turn pill, floating Firms/Hand panels left, Costs/Log right, action bar at the bottom (`web/css/game.css`).
+
+## Rules beyond the base game (all in the engine)
+9 harbours (3:1 and five 2:1, derived from the tile layout so saves need no extra data), per-resource bank rates, longest road (5+, +2, an opponent's building cuts it), 25 development cards (hidden point cards win the game), largest army (3+ Inspectors, +2), free roads from Fast-track. Saves carry an optional `dev` section after the geese line; old saves still load.

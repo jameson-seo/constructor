@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UW Constructor</title>
-  <meta name="description" content="A Waterloo-themed building game: place residences and roads on campus, trade, and race three bots to 10 points.">
+  <title>Constructor</title>
+  <meta name="description" content="Constructor: build cabins, roads and towers across a city plot, trade, and race three bots to 10 points.">
   <link rel="preload" href="fonts/switzer-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Cpath d='M16 5l9 7v13H7V12z' fill='%23fdd54f'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
@@ -15,29 +15,23 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <defs>
       <symbol id="icon-BRICK" viewBox="0 0 24 24"><g fill="currentColor"><rect x="3" y="16" width="18" height="5" rx="1"/><rect x="5" y="10" width="16" height="5" rx="1"/><rect x="3.500" y="4" width="14" height="5" rx="1"/></g></symbol>
-      <symbol id="icon-ENERGY" viewBox="0 0 24 24"><path fill="currentColor" d="M3.500 9h13v6a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5z"/><path d="M16.500 11h1.500a2.500 2.500 0 0 1 0 5h-1.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.500 2.500c-1 1.200 1 2 0 3.500M12 2.500c-1 1.200 1 2 0 3.500" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/></symbol>
+      <symbol id="icon-ENERGY" viewBox="0 0 24 24"><g fill="currentColor"><rect x="3" y="3.500" width="18" height="4" rx="1"/><rect x="3" y="16.500" width="18" height="4" rx="1"/><rect x="9.800" y="7" width="4.400" height="10"/></g></symbol>
       <symbol id="icon-GLASS" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.800 9.200c-.5-1.300-1.600-1.900-2.900-1.900-1.500 0-2.700.8-2.700 2.100 0 3.100 6 1.500 6 4.700 0 1.300-1.300 2.200-3 2.200-1.500 0-2.700-.7-3.100-2.100M12 5.200v2M12 16.800v2" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></symbol>
-      <symbol id="icon-HEAT" viewBox="0 0 24 24"><path d="M12 22 3 6.500a18 18 0 0 1 18 0z" fill="currentColor" opacity=".45"/><path d="M3 6.500a18 18 0 0 1 18 0" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/><g fill="currentColor"><circle cx="9.800" cy="10.500" r="1.800"/><circle cx="14.500" cy="9.500" r="1.700"/><circle cx="12" cy="15" r="1.700"/></g></symbol>
-      <symbol id="icon-WIFI" viewBox="0 0 24 24">
-        <g fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M2.500 9a14 14 0 0 1 19 0"/><path d="M5.800 12.500a9.500 9.500 0 0 1 12.400 0"/><path d="M9 16a5 5 0 0 1 6 0"/></g>
-        <circle cx="12" cy="19.500" r="1.700" fill="currentColor"/>
-      </symbol>
+      <symbol id="icon-HEAT" viewBox="0 0 24 24"><g fill="currentColor"><rect x="2.500" y="5" width="19" height="4.500" rx="2.200"/><rect x="2.500" y="10" width="19" height="4.500" rx="2.200" opacity=".7"/><rect x="2.500" y="15" width="19" height="4.500" rx="2.200"/></g><g fill="#fff" opacity=".55"><circle cx="19" cy="7.250" r="1"/><circle cx="19" cy="17.250" r="1"/></g></symbol>
+      <symbol id="icon-WIFI" viewBox="0 0 24 24"><path fill="currentColor" d="M13.500 1.500 4.500 13.500h6l-1.500 9 10.500-13h-6.500z"/></symbol>
       <symbol id="icon-PARK" viewBox="0 0 24 24">
         <g fill="currentColor"><circle cx="12" cy="9" r="6.500"/><rect x="10.500" y="13" width="3" height="8" rx="1"/></g>
       </symbol>
-      <symbol id="icon-GEESE" viewBox="0 0 24 24">
-        <g fill="currentColor"><path d="M15.500 3.500c-1.700 0-3 1.300-3 3 0 1 .4 1.800 1 2.400-.7 1.200-2.600 1.800-4.500 1.800C6.200 10.700 4.500 12 4.500 14c0 2.700 2.500 5.500 6.500 5.500 4.700 0 7.500-3 7.500-6.500 0-1.700-.7-3.100-1.800-4 .4-.6.800-1.400.8-2.500 0-1.700-.8-2.500-2.500-2.500Z"/><path d="M18.500 5.500 22 6l-3.400 1.500z"/><path d="M11 19.500v2.500M15 19.500v2.500" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></g>
-        <circle cx="16.200" cy="5.600" r=".9" fill="#fff"/>
-      </symbol>
+      <symbol id="icon-GEESE" viewBox="0 0 24 24"><g fill="currentColor"><path d="M4.500 17a7.500 7.500 0 0 1 15 0z"/><rect x="2" y="17" width="20" height="3.500" rx="1.500"/><rect x="10.500" y="5" width="3" height="6" rx="1" opacity=".55"/></g></symbol>
     </defs>
   </svg>
 
   <!-- main menu: shown first; the game itself lives in the topbar + layout below -->
   <section id="home-view" class="home" aria-label="Main menu">
-    <h2 class="visually-hidden">UW Constructor</h2>
+    <h2 class="visually-hidden">Constructor</h2>
     <div class="home-backdrop" id="home-backdrop" aria-hidden="true"></div>
         <header class="home-nav in-down">
-      <p class="home-brand"><i aria-hidden="true"><svg><use href="#icon-GEESE"/></svg></i>UW Constructor</p>
+      <p class="home-brand"><i aria-hidden="true"><svg><use href="#icon-GEESE"/></svg></i>Constructor</p>
       <button type="button" class="nav-btn" style="--c:#ffd23f" id="menu-load">Load game</button>
       <button type="button" class="nav-btn" style="--c:#18c9a8" id="menu-help">How to play</button>
     </header>
@@ -52,17 +46,17 @@
       <div class="chips" id="chips">
         <svg class="chip-lines" aria-hidden="true"></svg>
         <p class="chip chip-top" style="--x:50%;--y:2%;--c:#ffd23f">Click the board <span aria-hidden="true">↓</span></p>
-        <p class="chip" data-target=".goose" style="--x:80%;--y:25%;--c:#fff">The geese block a tile</p>
+        <p class="chip" data-target=".goose" style="--x:80%;--y:25%;--c:#fff">The Inspector shuts a tile</p>
         <p class="chip" data-target='.t[data-num="6"]' style="--x:80%;--y:39%;--c:#bfe0ff">Roll a 6 or 8, get paid</p>
-        <p class="chip" data-target=".pieces .piece:nth-child(5)" style="--x:3%;--y:50%;--c:#ffb3d1">Dorm · 1 point</p>
-        <p class="chip" data-target='.t[data-num="12"]' style="--x:3%;--y:63%;--c:#b9f0e3">Bank trade 4 : 1</p>
+        <p class="chip" data-target=".pieces .piece:nth-child(5)" style="--x:3%;--y:50%;--c:#ffb3d1">Cabin · 1 point</p>
+        <p class="chip" data-target='.t[data-num="12"]' style="--x:3%;--y:63%;--c:#b9f0e3">Harbours trade 2 : 1</p>
       </div>
       <ul class="cards">
-        <li class="card" data-kind="BRICK" style="--c:#d4552f;--x:5%;--y:6%;--r:-9deg;--k:-26;--d:0.5s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-BRICK"/></svg><b>Midterms</b></li>
-        <li class="card" data-kind="GLASS" style="--c:#4a8fc8;--x:8%;--y:78%;--r:7deg;--k:-34;--d:0.7s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-GLASS"/></svg><b>Co-op $</b></li>
-        <li class="card" data-kind="WIFI" style="--c:#7a58dd;--x:88%;--y:5%;--r:8deg;--k:30;--d:0.6s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-WIFI"/></svg><b>Wifi</b></li>
-        <li class="card" data-kind="HEAT" style="--c:#f06d12;--x:90%;--y:56%;--r:-7deg;--k:38;--d:0.8s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-HEAT"/></svg><b>Pizza</b></li>
-        <li class="card" data-kind="ENERGY" style="--c:#6e9f24;--x:24%;--y:80%;--r:-5deg;--k:-18;--d:0.9s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-ENERGY"/></svg><b>Coffee</b></li>
+        <li class="card" data-kind="BRICK" style="--c:#d4552f;--x:5%;--y:6%;--r:-9deg;--k:-26;--d:0.5s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-BRICK"/></svg><b>Concrete</b></li>
+        <li class="card" data-kind="GLASS" style="--c:#4a8fc8;--x:8%;--y:78%;--r:7deg;--k:-34;--d:0.7s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-GLASS"/></svg><b>Glass</b></li>
+        <li class="card" data-kind="WIFI" style="--c:#7a58dd;--x:88%;--y:5%;--r:8deg;--k:30;--d:0.6s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-WIFI"/></svg><b>Power</b></li>
+        <li class="card" data-kind="HEAT" style="--c:#f06d12;--x:90%;--y:56%;--r:-7deg;--k:38;--d:0.8s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-HEAT"/></svg><b>Timber</b></li>
+        <li class="card" data-kind="ENERGY" style="--c:#6e9f24;--x:24%;--y:80%;--r:-5deg;--k:-18;--d:0.9s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-ENERGY"/></svg><b>Steel</b></li>
       </ul>
     </div>
     <p id="home-status" class="home-status" role="alert" hidden></p>
@@ -74,7 +68,7 @@
             <button type="button" class="menu-item" id="menu-continue" hidden><span>Continue</span><small id="menu-continue-hint"></small></button>
             <button type="button" class="menu-item" id="menu-solo"><span>New game</span><small>You against three bots</small></button>
             <button type="button" class="menu-item" id="menu-hotseat"><span>Hot-seat</span><small>Two people, one screen</small></button>
-            <button type="button" class="menu-item" id="menu-watch"><span>Watch the bots</span><small>Four faculties, all bots</small></button>
+            <button type="button" class="menu-item" id="menu-watch"><span>Watch the bots</span><small>Four firms, all bots</small></button>
           </div>
         </div>
         <button type="button" class="menu-arrow" id="menu-next" aria-label="Next option"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg></button>
@@ -107,7 +101,7 @@
     </div>
 
     <aside class="hud-left">
-      <section class="panel"><h2>Faculties</h2><div id="players" class="players"></div></section>
+      <section class="panel"><h2>Firms</h2><div id="players" class="players"></div></section>
       <section class="panel"><h2 id="hand-title">Your hand</h2><div id="hand" class="hand"></div></section>
     </aside>
 
@@ -123,7 +117,7 @@
   <dialog id="start-dialog" class="dialog">
     <form method="dialog" id="start-form">
       <h2>New game</h2>
-      <p class="muted">Build dorms and roads across campus. First to 10 points graduates.</p>
+      <p class="muted">Build cabins, roads and towers across the plot. First firm to 10 points tops out.</p>
       <p id="start-warning" class="muted" hidden>Starting a new game replaces the one in progress. Save it first to keep it.</p>
       <fieldset>
         <legend>Who plays?</legend>
@@ -132,15 +126,15 @@
         <label><input type="radio" name="mode" value="hotseat4"> Four humans (hot-seat)</label>
         <label><input type="radio" name="mode" value="watch"> Watch 4 bots play</label>
       </fieldset>
-      <label class="field">Your faculty
+      <label class="field">Your firm
         <select name="colour" id="start-colour">
-          <option value="Blue">Math</option><option value="Red">Science</option><option value="Orange">Engineering</option><option value="Yellow">Arts</option>
+          <option value="Blue">Cobalt</option><option value="Red">Crimson</option><option value="Orange">Amber</option><option value="Yellow">Gold</option>
         </select>
       </label>
       <label class="field">Board
         <select name="board">
           <option value="random">Random layout</option>
-          <option value="classic">Campus layout (the course project)</option>
+          <option value="classic">Classic layout (the course project)</option>
         </select>
       </label>
       <label class="field">Seed (optional, replays the same game)
@@ -168,12 +162,14 @@
   <dialog id="help-dialog" class="dialog dialog-wide">
     <h2>How to play</h2>
     <ol class="help-list">
-      <li>Each faculty places two starting dorms. Your second one earns you a card from each tile beside it.</li>
-      <li>On your turn, roll for the term. Every tile showing that number pays the dorms beside it: 1 card for a dorm, 2 for a suite, 3 for a tower.</li>
-      <li>Spend cards on roads and dorms, or upgrade a dorm to a suite and a suite to a tower. Dorms are worth 1 point, suites 2 and towers 3.</li>
-      <li>On a 7, anyone holding 10 or more cards loses half of them to the geese. The roller moves the geese onto a tile, which stops paying, and steals a card.</li>
-      <li>Swap 1 for 1 with another faculty if they agree, or give the bank 4 of one card for 1 of another.</li>
-      <li>Midterms, Coffee, Co-op $, Pizza and Wifi are your cards. First faculty to 10 points graduates.</li>
+      <li>Each firm places two starting cabins. Your second one earns a card from each tile beside it.</li>
+      <li>On your turn, roll. Every tile showing that number pays the buildings beside it: 1 card for a cabin, 2 for a block, 3 for a tower.</li>
+      <li>Spend cards on roads and cabins, or upgrade a cabin to a block and a block to a tower. Cabins are worth 1 point, blocks 2 and towers 3.</li>
+      <li>On a 7, anyone holding 10 or more cards loses half of them. The roller moves the Inspector onto a tile, which stops paying, and steals a card.</li>
+      <li>Trade 1 for 1 with another firm if they agree, or with the bank: 4 of one card for 1, 3 if you own a harbour, 2 for a harbour that matches the card. Harbours sit on the coast.</li>
+      <li>Buy blueprints (Steel + Glass + Timber): Inspector, Fast-track, Stockpile, Corner and hidden Landmark points. You can play one a turn, but not on the turn you buy it.</li>
+      <li>5 connected roads earn Longest Road, and 3 played Inspectors earn Largest Crew. Each is worth 2 points and can be taken from you.</li>
+      <li>Concrete, Steel, Glass, Timber and Power are your materials. First firm to 10 points tops out.</li>
     </ol>
     <div class="dialog-actions"><button type="button" class="btn btn-primary" data-close>Got it</button></div>
   </dialog>
@@ -198,11 +194,25 @@
     <form method="dialog" id="bank-form">
       <h2>Trade with the bank</h2>
       <p class="muted" id="bank-rate-text"></p>
-      <label class="field">You give (4 of) <select id="bank-give"></select></label>
+      <label class="field">You give <select id="bank-give"></select></label>
       <label class="field">You get (1 of) <select id="bank-take"></select></label>
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" data-close>Cancel</button>
         <button type="submit" class="btn btn-primary">Trade</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- pick materials for Stockpile / Corner -->
+  <dialog id="card-dialog" class="dialog">
+    <form method="dialog" id="card-form">
+      <h2 id="card-title">Play a card</h2>
+      <p class="muted" id="card-text"></p>
+      <label class="field" id="card-first-field"><span id="card-first-label">Material</span> <select id="card-first"></select></label>
+      <label class="field" id="card-second-field">Second material <select id="card-second"></select></label>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Play</button>
       </div>
     </form>
   </dialog>

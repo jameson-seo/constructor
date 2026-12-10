@@ -1,7 +1,9 @@
 // Sidebar: builders, your hand, costs and the game log. Plain DOM building with
 // textContent only (nothing from the server is ever inserted as HTML).
 
-import { RESOURCES, RESOURCE_NAMES, fac, RESIDENCE } from "./store.js";
+import { RESOURCES, RESOURCE_NAMES, fac, RESIDENCE, DEV, DEV_ORDER } from "./store.js";
+
+const DEV_BY_INDEX = ["KNIGHT", "VICTORY_POINT", "ROAD_BUILDING", "YEAR_OF_PLENTY", "MONOPOLY"];
 import { COLOUR_VAR } from "./board.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -40,16 +42,16 @@ export function renderBanner(container, game, me) {
   if (!game) return;
   const { state, humans } = game;
   if (state.phase === "GAME_OVER") {
-    container.append(`${fac(state.winner)} graduates first!`);
+    container.append(`${fac(state.winner)} tops out first!`);
     return;
   }
   const who = state.awaiting;
   const dot = h("span", { class: "dot", style: `background:${COLOUR_VAR[who]}` });
   const mine = humans.includes(who);
   const action = {
-    SETUP: "place a dorm",
-    ROLL: "roll for the term",
-    MOVE_GEESE: "move the geese",
+    SETUP: "place a cabin",
+    ROLL: "roll the dice",
+    MOVE_GEESE: "move the Inspector",
     STEAL: "choose who to steal from",
     ACTION: "build, trade or end the turn",
     TRADE_RESPONSE: "answer the trade offer",
@@ -72,13 +74,19 @@ export function renderPlayers(container, game, me) {
         h("span", { class: "tag", text: humans.includes(b.colour) ? (b.colour === me ? "you" : "human") : "bot" }),
       ]),
       h("span", { class: "hand-count", title: "Cards in hand" }, [resIcon("BRICK"), String(showCards)]),
-      h("span", { class: "pts", title: "Building points", text: `${b.points} pt${b.points === 1 ? "" : "s"}` }),
+      h("span", { class: "pts", title: "Points everyone can see", text: `${b.points + (b.colour === me ? b.hiddenPoints : 0)} pt${b.points === 1 ? "" : "s"}` }),
+      h("span", { class: "badges" }, [
+        h("span", { class: `badge${state.longestRoad === b.colour ? " held" : ""}`, title: "Longest road: 5 connected roads earns +2", text: `Road ${b.roadLength}` }),
+        h("span", { class: `badge${state.largestArmy === b.colour ? " held" : ""}`, title: "Inspectors played: 3 earns Largest Crew, +2", text: `Crew ${b.knights}` }),
+        h("span", { class: "badge", title: "Blueprints in hand", text: `Plans ${b.devCount}` }),
+      ]),
     ]);
     container.append(row);
   }
 }
 
 export function renderHand(container, titleEl, game, me) {
+  // (blueprints are added after the materials)
   container.replaceChildren();
   const builder = me && game.state.builders.find((b) => b.colour === me);
   titleEl.textContent = builder ? (game.humans.length > 1 ? `${fac(me)}'s hand` : "Your hand") : "Hands";
@@ -96,15 +104,28 @@ export function renderHand(container, titleEl, game, me) {
       ]),
     );
   }
+  renderPlans(container, builder);
+  if (builder.hiddenPoints > 0) container.append(h("p", { class: "muted", text: `+${builder.hiddenPoints} hidden Landmark point${builder.hiddenPoints === 1 ? "" : "s"}` }));
+}
+
+function renderPlans(container, builder) {
+  const owned = DEV_ORDER.filter((k) => builder.devCards[k] > 0);
+  if (!owned.length) return;
+  const row = h("div", { class: "plans" });
+  for (const k of owned) {
+    row.append(h("span", { class: "plan", title: DEV[k].text }, [DEV[k].name, h("b", { text: ` ${builder.devCards[k]}` })]));
+  }
+  container.append(row);
 }
 
 export function renderCosts(container, costs) {
   container.replaceChildren();
   const rows = [
     ["Road", costs.road],
-    ["Dorm", costs.basement],
-    ["Suite", costs.house],
+    ["Cabin", costs.basement],
+    ["Block", costs.house],
     ["Tower", costs.tower],
+    ["Blueprint", costs.devCard],
   ];
   for (const [label, cost] of rows) {
     const items = h("span", { class: "items" });
@@ -116,7 +137,7 @@ export function renderCosts(container, costs) {
   container.append(
     h("div", { class: "cost-row" }, [
       h("span", { class: "what", text: "Bank" }),
-      h("span", { class: "items", text: `${costs.bankRate} of one kind for 1 of any` }),
+      h("span", { class: "items", text: `${costs.bankRate}:1, or 3:1 / 2:1 at a harbour` }),
     ]),
   );
 }
@@ -135,7 +156,7 @@ export function renderLog(list, log) {
 export function describeEvent(ev, state, me) {
   const tileName = (id) => {
     const t = state.tiles[id];
-    return t.resource === "PARK" ? "PAC" : `the ${t.value} ${RESOURCE_NAMES[t.resource]} tile`;
+    return t.resource === "PARK" ? "the Plaza" : `the ${t.value} ${RESOURCE_NAMES[t.resource]} tile`;
   };
   const vertexType = (id) => state.vertices.find((v) => v.id === id)?.type;
   switch (ev.kind) {
@@ -146,9 +167,9 @@ export function describeEvent(ev, state, me) {
     case "NO_GAIN":
       return "Nobody received anything.";
     case "LOST_TO_GEESE":
-      return `${fac(ev.colour)} lost ${ev.number} cards to the geese.`;
+      return `${fac(ev.colour)} lost ${ev.number} cards to the Inspector.`;
     case "GEESE_MOVED":
-      return `${fac(ev.colour)} moved the geese to ${tileName(ev.number)}.`;
+      return `${fac(ev.colour)} moved the Inspector to ${tileName(ev.number)}.`;
     case "NO_VICTIM":
       return "There was nobody to steal from.";
     case "STOLE": {
@@ -158,9 +179,9 @@ export function describeEvent(ev, state, me) {
     case "BUILT_ROAD":
       return `${fac(ev.colour)} built a road.`;
     case "BUILT_RESIDENCE":
-      return `${fac(ev.colour)} moved into a dorm.`;
+      return `${fac(ev.colour)} built a cabin.`;
     case "IMPROVED":
-      return `${fac(ev.colour)} upgraded to a ${vertexType(ev.number) === "T" ? "tower" : "suite"}.`;
+      return `${fac(ev.colour)} upgraded to a ${vertexType(ev.number) === "T" ? "tower" : "block"}.`;
     case "TRADE_OFFERED":
       return `${fac(ev.colour)} offered ${fac(ev.other)} ${formatResources(ev.resources)} for ${formatResources(ev.requested)}.`;
     case "TRADE_ACCEPTED":
@@ -169,10 +190,22 @@ export function describeEvent(ev, state, me) {
       return `${fac(ev.other)} declined the trade.`;
     case "BANK_TRADED":
       return `${fac(ev.colour)} traded ${formatResources(ev.resources)} to the bank for ${formatResources(ev.requested)}.`;
+    case "DEV_BOUGHT":
+      return `${fac(ev.colour)} bought a blueprint.`;
+    case "DEV_PLAYED": {
+      const kind = DEV_BY_INDEX[ev.number];
+      if (kind === "MONOPOLY") return `${fac(ev.colour)} played Corner and took ${formatResources(ev.resources)}.`;
+      if (kind === "YEAR_OF_PLENTY") return `${fac(ev.colour)} played Stockpile and took ${formatResources(ev.resources)}.`;
+      return `${fac(ev.colour)} played ${DEV[kind].name}.`;
+    }
+    case "LONGEST_ROAD":
+      return `${fac(ev.colour)} has the Longest Road (${ev.number})${ev.other ? `, taking it from ${fac(ev.other)}` : ""}.`;
+    case "LARGEST_ARMY":
+      return `${fac(ev.colour)} has Largest Crew (${ev.number} Inspectors)${ev.other ? `, taking it from ${fac(ev.other)}` : ""}.`;
     case "TURN_ENDED":
       return null; // the banner already shows whose turn it is
     case "GAME_WON":
-      return `${fac(ev.colour)} graduates first!`;
+      return `${fac(ev.colour)} tops out first!`;
     default:
       return null;
   }

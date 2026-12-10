@@ -1,4 +1,4 @@
-// The home-screen artwork: a floating isometric campus board drawn as SVG, with
+// The home-screen artwork: a floating isometric building-site board drawn as SVG, with
 // textured tiles, tokens, a few pieces, callouts and the geese. Pure decoration; no game state.
 
 const NS = "http://www.w3.org/2000/svg";
@@ -9,12 +9,12 @@ const SQ3 = Math.sqrt(3);
 
 // colours match the game's resource inks, brightened for the light stage
 const INK = {
-  BRICK: { top: "#d4552f", side: "#8f2f16", dark: "#6e220f", name: "Midterms" },
-  ENERGY: { top: "#8fbf3a", side: "#5a8421", dark: "#3f6015", name: "Coffee" },
-  GLASS: { top: "#76b4e6", side: "#3f7fb4", dark: "#2c5f8b", name: "Co-op $" },
-  HEAT: { top: "#ff8a2b", side: "#c2570c", dark: "#8f3f08", name: "Pizza" },
-  WIFI: { top: "#8b6ce8", side: "#5a3fb8", dark: "#412c8c", name: "Wifi" },
-  PARK: { top: "#4f9a62", side: "#2f6a40", dark: "#214b2d", name: "Park" },
+  BRICK: { top: "#d4552f", side: "#8f2f16", dark: "#6e220f", name: "Concrete" },
+  ENERGY: { top: "#8fbf3a", side: "#5a8421", dark: "#3f6015", name: "Steel" },
+  GLASS: { top: "#76b4e6", side: "#3f7fb4", dark: "#2c5f8b", name: "Glass" },
+  HEAT: { top: "#ff8a2b", side: "#c2570c", dark: "#8f3f08", name: "Timber" },
+  WIFI: { top: "#8b6ce8", side: "#5a3fb8", dark: "#412c8c", name: "Power" },
+  PARK: { top: "#4f9a62", side: "#2f6a40", dark: "#214b2d", name: "Plaza" },
 };
 
 // 19 tiles in the same shape as the game board (rows of 3-4-5-4-3)
@@ -100,7 +100,7 @@ const road = (a, b, colour, dark) =>
   ]);
 
 export function buildBoard(host) {
-  const svg = el("svg", { viewBox: "-20 -40 640 400", role: "img", "aria-label": "A floating campus board with tiles, pieces and the geese", class: "art-board" });
+  const svg = el("svg", { viewBox: "-20 -40 640 400", role: "img", "aria-label": "A floating building-site board with tiles, pieces and the Inspector", class: "art-board" });
   svg.append(patterns());
 
   // centre every row horizontally
@@ -142,7 +142,7 @@ export function buildBoard(host) {
   // geese token on one tile
   const gt = tiles.find((q) => q.r === 1 && q.i === 2);
   const geese = el("g", { class: "geese" }, [
-    el("g", { class: "goose", role: "button", tabindex: "0", "aria-label": "Shoo the geese to another tile", "data-cx": gt.cx + 14, "data-cy": gt.cy - 6 }, [
+    el("g", { class: "goose", role: "button", tabindex: "0", "aria-label": "Send the Inspector to another tile", "data-cx": gt.cx + 14, "data-cy": gt.cy - 6 }, [
       el("circle", { cx: gt.cx + 14, cy: gt.cy - 6, r: 14, fill: "#17120b", stroke: "#fff", "stroke-width": 2 }),
       el("use", { href: "#icon-GEESE", x: gt.cx + 4, y: gt.cy - 16, width: 20, height: 20, color: "#fff" }),
     ]),
