@@ -171,7 +171,7 @@ export function renderBoard(svg, layout, state, ui) {
   const minX = Math.min(...vertices.map((v) => v.x)), maxX = Math.max(...vertices.map((v) => v.x));
   const minY = Math.min(...vertices.map((v) => v.y)), maxY = Math.max(...vertices.map((v) => v.y));
   const corners = vertices.map((v) => [v.x, v.y]);
-  const seaPoly = inflate(corners, size * 1.0);
+  const seaPoly = inflate([...corners, ...corners.map(([x, y]) => [x, y + DEPTH + 12])], size * 1.0); // extra room below for the slab thickness and shadow
   const sx = seaPoly.map((p) => p[0]), sy = seaPoly.map((p) => p[1]);
   const m = 6;
   const x0 = Math.min(...sx) - m, y0 = Math.min(...sy) - m, w = Math.max(...sx) - Math.min(...sx) + m * 2, h = Math.max(...sy) - Math.min(...sy) + m * 2 + DEPTH + 18;
