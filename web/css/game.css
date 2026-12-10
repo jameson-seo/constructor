@@ -238,6 +238,12 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .partner-hand { font-size: 0.85rem; font-weight: 700; color: #17120b; background: #bfe0ff; border: 2.5px solid #17120b; padding: 6px 10px; margin: 0; }
 
 /* the log fills what is left of the right column and scrolls inside itself */
-.panel-log { overflow: hidden; }
 .panel-log[open]::details-content { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
 .panel-log .log { flex: 1 1 0; min-height: 0; overflow-y: auto; padding-bottom: 4px; }
+
+/* pop-up messages: poster stickers instead of black bars */
+.toast { bottom: 96px; padding: 10px 18px 10px 44px; font: 800 0.95rem var(--font); letter-spacing: 0.01em; color: #17120b; background: #ff6b9d; border: 3px solid #17120b; box-shadow: 5px 5px 0 #17120b; rotate: -1.5deg; animation: toast-in 0.35s cubic-bezier(.3,1.5,.5,1) both; }
+.toast::before { content: "!"; position: absolute; left: 8px; top: 50%; translate: 0 -50%; width: 26px; height: 26px; display: grid; place-items: center; background: #fffaf0; border: 2.5px solid #17120b; border-radius: 50%; font: 800 1rem var(--mono); }
+.toast.info { background: #ffd23f; color: #17120b; box-shadow: 5px 5px 0 #17120b; }
+.toast.info::before { content: "i"; background: #bfe0ff; }
+@keyframes toast-in { from { translate: -50% 40px; opacity: 0; } }
