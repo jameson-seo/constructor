@@ -98,6 +98,8 @@ export function initDialogs(h) {
     h.onTrade({ colour: $("trade-partner").value, give: $("trade-give").value, take: $("trade-take").value });
   });
 
+  $("trade-partner").addEventListener("change", () => refreshTradePartner());
+
   // ----- bank -----
   $("bank-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -174,12 +176,29 @@ export function openHelp() {
   openTutorial();
 }
 
+let tradeState = null;
+
+// the take list only offers what the chosen firm actually holds, and says how many
+function refreshTradePartner() {
+  if (!tradeState) return;
+  const partner = tradeState.builders.find((b) => b.colour === $("trade-partner").value);
+  if (!partner) return;
+  const held = partner.resources;
+  const total = RESOURCES.reduce((n, r) => n + held[r], 0);
+  $("trade-partner-hand").textContent = total === 0 ? `${fac(partner.colour)} has no cards.` : `${fac(partner.colour)} holds: ${RESOURCES.filter((r) => held[r]).map((r) => `${held[r]} ${RESOURCE_NAMES[r]}`).join(", ")}.`;
+  const options = RESOURCES.map((r) => [r, `${RESOURCE_NAMES[r]} (they have ${held[r]})`, held[r] === 0]);
+  const first = RESOURCES.find((r) => held[r] > 0 && r !== $("trade-give").value) ?? RESOURCES.find((r) => held[r] > 0);
+  fillSelect($("trade-take"), options, first);
+  $("trade-dialog").querySelector("button[type=submit]").disabled = total === 0;
+}
+
 export function openTrade(state, me) {
+  tradeState = state;
   const hand = state.builders.find((b) => b.colour === me).resources;
   fillSelect($("trade-partner"), state.legal.tradePartners.map((c) => [c, fac(c)]));
   const give = RESOURCES.find((r) => hand[r] > 0);
   fillSelect($("trade-give"), resourceOptions(hand, 1), give);
-  fillSelect($("trade-take"), resourceOptions(null, 0), RESOURCES.find((r) => r !== give));
+  refreshTradePartner();
   $("trade-dialog").showModal();
 }
 

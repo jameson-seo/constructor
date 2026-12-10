@@ -62,9 +62,9 @@ function drawTile(tile, info, size, selectable, onTile, idx) {
 
   const name = info.resource === "PARK" ? RESOURCE_NAMES.PARK : `${RESOURCE_NAMES[info.resource]} ${info.value}`;
   if (info.resource === "PARK") {
-    g.append(icon("PARK", tile.cx, tile.cy, size * 0.7, "tile-icon"));
+    g.append(icon("PARK", tile.cx, tile.cy, size * 0.5, "tile-icon"));
   } else {
-    g.append(icon(info.resource, tile.cx, tile.cy - size * 0.3, size * 0.62, "tile-icon"));
+    g.append(icon(info.resource, tile.cx, tile.cy - size * 0.3, size * 0.4, "tile-icon"));
   }
 
   if (info.resource !== "PARK") {
@@ -118,6 +118,13 @@ function activate(node, handler) {
   });
 }
 
+// grow a set of points outwards by r (r in y is scaled by K) so the border is the same width on every side
+function inflate(points, r) {
+  const out = [];
+  for (const [x, y] of points) for (let i = 0; i < 24; i++) { const a = (Math.PI * 2 * i) / 24; out.push([x + r * Math.cos(a), y + r * K * Math.sin(a)]); }
+  return hull(out);
+}
+
 // outline of the whole island: convex hull of the corners, pushed outwards
 function hull(points) {
   const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -163,25 +170,22 @@ export function renderBoard(svg, layout, state, ui) {
   const edges = layout.edges.map((e) => ({ ...e, y1: e.y1 * K, y2: e.y2 * K }));
   const minX = Math.min(...vertices.map((v) => v.x)), maxX = Math.max(...vertices.map((v) => v.x));
   const minY = Math.min(...vertices.map((v) => v.y)), maxY = Math.max(...vertices.map((v) => v.y));
-  const pad = size * 0.95; // room for the sea and the harbours
-  svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2 + 8} ${maxY - minY + pad * 2 + DEPTH + 14}`);
+  const corners = vertices.map((v) => [v.x, v.y]);
+  const seaPoly = inflate(corners, size * 1.0);
+  const sx = seaPoly.map((p) => p[0]), sy = seaPoly.map((p) => p[1]);
+  const m = 6;
+  const x0 = Math.min(...sx) - m, y0 = Math.min(...sy) - m, w = Math.max(...sx) - Math.min(...sx) + m * 2, h = Math.max(...sy) - Math.min(...sy) + m * 2 + DEPTH + 18;
+  svg.setAttribute("viewBox", `${x0} ${y0} ${w} ${h}`);
 
   const vById = new Map(vertices.map((v) => [v.id, v]));
   const eById = new Map(edges.map((e) => [e.id, e]));
   const selectableTiles = new Set(ui.hotspots.tiles);
 
-  // the slab the island sits on, with a hard shadow
-  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-  const out = hull(vertices.map((v) => [v.x, v.y])).map(([x, y]) => {
-    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
-    return [x + (dx / d) * size * 0.38, y + (dy / d) * size * 0.38 * K];
-  });
+  const cx = (Math.min(...corners.map((c) => c[0])) + Math.max(...corners.map((c) => c[0]))) / 2;
+  const cy = (Math.min(...corners.map((c) => c[1])) + Math.max(...corners.map((c) => c[1]))) / 2;
+  const out = inflate(corners, size * 0.36);
   const pts = (dy) => out.map(([x, y]) => `${x.toFixed(1)},${(y + dy).toFixed(1)}`).join(" ");
-  const sea = hull(vertices.map((v) => [v.x, v.y])).map(([x, y]) => {
-    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
-    return [x + (dx / d) * size * 1.05, y + (dy / d) * size * 1.05 * K];
-  });
-  const seaPts = sea.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const seaPts = seaPoly.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   slab.replaceChildren(
     el("polygon", { class: "sea", points: seaPts, "stroke-linejoin": "round" }),
     el("polygon", { class: "slab-shadow", points: pts(DEPTH + 16), transform: "translate(10 0)" }),
