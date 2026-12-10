@@ -61,6 +61,25 @@ export function renderBanner(container, game, me) {
   if (!me && humans.length === 0) container.append(" (spectating)");
 }
 
+// Longest Road / Largest Crew markers: hidden until a firm is getting close, grey until it holds the bonus.
+// Hovering shows progress, e.g. "Longest Road: 4 of 5 roads".
+function badgesFor(b, state) {
+  const out = [];
+  const lenOf = (colour) => state.builders.find((x) => x.colour === colour);
+  const road = { name: "Longest Road", label: "Road", have: b.roadLength, holder: state.longestRoad, base: 5, unit: "roads", mine: (x) => x.roadLength };
+  const crew = { name: "Largest Crew", label: "Crew", have: b.knights, holder: state.largestArmy, base: 3, unit: "Inspectors played", mine: (x) => x.knights };
+  for (const k of [road, crew]) {
+    const held = k.holder === b.colour;
+    const rival = k.holder && !held ? k.mine(lenOf(k.holder)) : 0;
+    const need = Math.max(k.base, rival + 1);
+    if (!held && k.have < Math.max(1, need - 2)) continue; // not close yet
+    const text = held ? `${k.name}: held with ${k.have} ${k.unit}` : `${k.name}: ${k.have} of ${need} ${k.unit}${k.holder ? ` (to beat ${fac(k.holder)})` : ""}`;
+    out.push(h("span", { class: `badge${held ? " held" : ""}`, title: text, "aria-label": text, text: held ? `${k.label} +2` : `${k.label} ${k.have}/${need}` }));
+  }
+  if (b.devCount > 0) out.push(h("span", { class: "badge plain", title: "Blueprints in hand", text: `Plans ${b.devCount}` }));
+  return out;
+}
+
 export function renderPlayers(container, game, me) {
   container.replaceChildren();
   const { state, humans } = game;
@@ -75,11 +94,7 @@ export function renderPlayers(container, game, me) {
       ]),
       h("span", { class: "hand-count", title: "Cards in hand" }, [resIcon("BRICK"), String(showCards)]),
       h("span", { class: "pts", title: "Points everyone can see", text: `${b.points + (b.colour === me ? b.hiddenPoints : 0)} pt${b.points === 1 ? "" : "s"}` }),
-      h("span", { class: "badges" }, [
-        h("span", { class: `badge${state.longestRoad === b.colour ? " held" : ""}`, title: "Longest road: 5 connected roads earns +2", text: `Road ${b.roadLength}` }),
-        h("span", { class: `badge${state.largestArmy === b.colour ? " held" : ""}`, title: "Inspectors played: 3 earns Largest Crew, +2", text: `Crew ${b.knights}` }),
-        h("span", { class: "badge", title: "Blueprints in hand", text: `Plans ${b.devCount}` }),
-      ]),
+      h("span", { class: "badges" }, badgesFor(b, state)),
     ]);
     container.append(row);
   }
@@ -149,7 +164,7 @@ export function renderLog(list, log) {
     if (entry.colour) li.style.setProperty("--c", COLOUR_VAR[entry.colour]);
     list.append(li);
   }
-  list.scrollTop = list.scrollHeight;
+  requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
 }
 
 /** One-line description of an engine event for the log (null = nothing to say). */
