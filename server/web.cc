@@ -51,6 +51,9 @@ int runWebServer(int port, const std::string &webDir, bool openBrowser, const We
                         "application/json");
     });
 
+    // always revalidate static files, so a refresh picks up UI changes
+    svr.set_file_request_handler([](const httplib::Request &, httplib::Response &res) { res.set_header("Cache-Control", "no-cache"); });
+
     std::string dir = findWebDir(webDir);
     if (dir.empty() || !svr.set_mount_point("/", dir)) {
         std::cerr << "warning: web UI folder not found (use --web DIR); only /api is available" << std::endl;
