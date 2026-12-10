@@ -267,7 +267,6 @@ async function init() {
   store.set({ topology: t.data.topology, layout });
 
   initGameBackground($("bg-shapes"));
-  initGameBackground($("home-bg"));
   initDialogs({
     hasGame: () => Boolean(store.get().game),
     onStart: startGame,
