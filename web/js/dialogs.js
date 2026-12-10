@@ -1,7 +1,7 @@
 // The modal dialogs: new game, trade, bank, answering an offer, and game over.
 // They only collect choices; main.js sends the resulting commands.
 
-import { RESOURCES, RESOURCE_NAMES, COLOURS, fac } from "./store.js";
+import { RESOURCES, RESOURCE_NAMES, COLOURS, DEV, fac } from "./store.js";
 import { listSaves, deleteSave, downloadSave, parseSaveFile, formatSavedAt } from "./saves.js";
 
 const $ = (id) => document.getElementById(id);
@@ -101,6 +101,13 @@ export function initDialogs(h) {
     h.onBank({ give: $("bank-give").value, take: $("bank-take").value });
   });
 
+  // ----- Stockpile / Corner: pick the materials -----
+  $("card-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    $("card-dialog").close();
+    h.onCard(cardKind, $("card-first").value, $("card-second").value);
+  });
+
   // ----- answering an offer -----
   $("respond-accept").addEventListener("click", () => { $("respond-dialog").close(); h.onRespond(true); });
   $("respond-decline").addEventListener("click", () => { $("respond-dialog").close(); h.onRespond(false); });
@@ -134,7 +141,7 @@ function renderSaves() {
     title.textContent = s.summary || `Game ${s.seed}`;
     const meta = document.createElement("span");
     meta.className = "muted";
-    meta.textContent = `${formatSavedAt(s)}, ${s.board === "classic" ? "campus" : "random"} board, seed ${s.seed}`;
+    meta.textContent = `${formatSavedAt(s)}, ${s.board === "classic" ? "classic" : "random"} board, seed ${s.seed}`;
     text.append(title, meta);
     const actions = document.createElement("div");
     actions.className = "save-actions";
@@ -173,11 +180,25 @@ export function openTrade(state, me) {
   $("trade-dialog").showModal();
 }
 
+let cardKind = null;
+export function openCard(kind) {
+  const two = kind === "YEAR_OF_PLENTY";
+  $("card-title").textContent = DEV[kind].name;
+  $("card-text").textContent = DEV[kind].text;
+  $("card-first-label").textContent = two ? "First material" : "Material";
+  fillSelect($("card-first"), resourceOptions(null, 0), "GLASS");
+  fillSelect($("card-second"), resourceOptions(null, 0), "ENERGY");
+  $("card-second-field").hidden = !two;
+  $("card-dialog").dataset.kind = kind;
+  cardKind = kind;
+  $("card-dialog").showModal();
+}
+
 export function openBank(state, me) {
   const hand = state.builders.find((b) => b.colour === me).resources;
-  const rate = state.costs.bankRate;
-  $("bank-rate-text").textContent = `The bank takes ${rate} of one kind and gives you 1 card of your choice.`;
-  fillSelect($("bank-give"), resourceOptions(hand, rate), state.legal.bank[0]);
+  const rates = state.legal.bankRates;
+  $("bank-rate-text").textContent = "The bank takes the rate shown for the material you give and hands you 1 card of your choice. Harbours lower the rate.";
+  fillSelect($("bank-give"), RESOURCES.map((r) => [r, `${RESOURCE_NAMES[r]}: ${rates[r]} for 1 (you have ${hand[r]})`, hand[r] < rates[r]]), state.legal.bank[0]);
   const missing = RESOURCES.find((r) => hand[r] === 0) ?? RESOURCES[0];
   fillSelect($("bank-take"), resourceOptions(null, 0), missing);
   $("bank-dialog").showModal();
@@ -192,16 +213,16 @@ export function showRespond(state) {
 
 export function showWin(game) {
   const { state } = game;
-  $("win-title").textContent = `${fac(state.winner)} graduates first!`;
+  $("win-title").textContent = `${fac(state.winner)} tops out first!`;
   const box = $("win-scores");
   box.replaceChildren();
-  for (const b of [...state.builders].sort((a, c) => c.points - a.points)) {
+  for (const b of [...state.builders].sort((a, c) => c.points + c.hiddenPoints - (a.points + a.hiddenPoints))) {
     const row = document.createElement("div");
     row.className = `win-row${b.colour === state.winner ? " winner" : ""}`;
     const name = document.createElement("span");
     name.textContent = fac(b.colour) + (game.humans.includes(b.colour) ? "" : " (bot)");
     const pts = document.createElement("span");
-    pts.textContent = `${b.points} points`;
+    pts.textContent = `${b.points + b.hiddenPoints} points`;
     row.append(name, pts);
     box.append(row);
   }

@@ -17,19 +17,28 @@ export function createStore(initial) {
 }
 
 export const RESOURCES = ["BRICK", "ENERGY", "GLASS", "HEAT", "WIFI"];
-// Display names only: the engine keeps its own ids (BRICK, ENERGY, ...), the UI shows campus life.
-export const RESOURCE_NAMES = { BRICK: "Midterms", ENERGY: "Coffee", GLASS: "Co-op $", HEAT: "Pizza", WIFI: "Wifi", PARK: "PAC" };
-// the four builders are four faculties; the engine still calls them by colour
-export const FACULTY = { Blue: "Math", Red: "Science", Orange: "Engineering", Yellow: "Arts" };
+// Display names only: the engine keeps its own ids (BRICK, ENERGY, ...), the UI shows a building site.
+export const RESOURCE_NAMES = { BRICK: "Concrete", ENERGY: "Steel", GLASS: "Glass", HEAT: "Timber", WIFI: "Power", PARK: "Plaza" };
+// the four builders are four construction firms; the engine still calls them by colour
+export const FACULTY = { Blue: "Cobalt", Red: "Crimson", Orange: "Amber", Yellow: "Gold" };
 export const fac = (colour) => FACULTY[colour] ?? colour;
-export const RESIDENCE = { B: "Dorm", H: "Suite", T: "Tower" };
+export const RESIDENCE = { B: "Cabin", H: "Block", T: "Tower" };
+// development cards ("blueprints"): engine id -> display
+export const DEV = {
+  KNIGHT: { name: "Inspector", text: "Move the Inspector and take a card. 3 played earns Largest Crew." },
+  VICTORY_POINT: { name: "Landmark", text: "Worth 1 point. Stays hidden until it wins." },
+  ROAD_BUILDING: { name: "Fast-track", text: "Build 2 roads for free." },
+  YEAR_OF_PLENTY: { name: "Stockpile", text: "Take any 2 cards from the bank." },
+  MONOPOLY: { name: "Corner", text: "Name a material: everyone hands you all of theirs." },
+};
+export const DEV_ORDER = ["KNIGHT", "ROAD_BUILDING", "YEAR_OF_PLENTY", "MONOPOLY", "VICTORY_POINT"];
 const LANDMARKS = {
-  BRICK: ["Dana Porter", "STC", "Hagey Hall", "MC"],
-  ENERGY: ["Tim's", "Flock Stop", "Bubble Tea", "SLC"],
-  GLASS: ["Tatham", "Co-op Office", "Velocity", "W Store"],
-  HEAT: ["The Plaza", "C&D's", "Uptown"],
-  WIFI: ["Davis Centre", "E7", "QNC", "RCH", "CPH"],
-  PARK: ["PAC"],
+  BRICK: ["Cement Works", "Brickyard", "Kiln Lane", "Quarry"],
+  ENERGY: ["Foundry", "Rebar Row", "Steelyard", "Girder Hall"],
+  GLASS: ["Glasshouse", "Atrium", "Skylight", "Curtain Wall"],
+  HEAT: ["Sawmill", "Lumber Yard", "Timberline", "Joinery"],
+  WIFI: ["Substation", "Grid Hub", "Powerhouse", "Turbine Hall", "Cable Depot"],
+  PARK: ["Plaza"],
 };
 export const landmark = (resource, i) => LANDMARKS[resource][i % LANDMARKS[resource].length];
 export const COLOURS = ["Blue", "Red", "Orange", "Yellow"];

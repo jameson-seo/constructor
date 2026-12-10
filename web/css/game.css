@@ -65,12 +65,13 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 .player .hand-count svg { width: 1em; height: 1em; }
 
 /* hand: five little cards */
-.hand { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.hand { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.hand .plans, .hand .muted { grid-column: 1 / -1; margin: 2px 0 0; font-size: 0.75rem; }
 .res-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 1px 4px; background: var(--rc, #fff); border: 2.5px solid #17120b; box-shadow: 2px 2px 0 #17120b; color: #17120b; transition: transform 0.15s var(--ease-out); }
 .res-card:hover { transform: translateY(-3px) rotate(-2deg); }
 .res-card svg { width: 1.2rem; height: 1.2rem; }
 .res-card .count { font: 800 1.15rem/1.1 var(--mono); }
-.res-card .label { font-size: 0.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; }
+.res-card .label { font-size: 0.46rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; }
 .res-card[data-res="BRICK"] { --rc: #f6a98d; } .res-card[data-res="ENERGY"] { --rc: #c8e57e; } .res-card[data-res="GLASS"] { --rc: #b6dbf5; }
 .res-card[data-res="HEAT"] { --rc: #ffc58a; } .res-card[data-res="WIFI"] { --rc: #cdbbff; }
 .res-card.zero { opacity: 0.62; }
@@ -127,6 +128,19 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 /* ---------- the board ---------- */
 .slab-shadow { fill: #17120b; }
 .slab-side { fill: #b98912; stroke: #17120b; stroke-width: 3; stroke-linejoin: round; }
+.sea { fill: #7ec8e8; stroke: #17120b; stroke-width: 3; }
+.dock-under { stroke: #17120b; stroke-linecap: round; }
+.dock { stroke: #fff4d6; stroke-linecap: round; }
+.buoy { fill: #fff4d6; stroke: #17120b; stroke-width: 2.5; }
+.port-icon { color: #17120b; }
+.port-rate { font: 800 9px system-ui, sans-serif; fill: #17120b; }
+.port-rate.big { font-size: 11px; }
+.badges { display: flex; gap: 3px; grid-column: 1 / -1; margin-top: 3px; }
+.badge { font: 700 10px system-ui, sans-serif; padding: 1px 5px; border: 2px solid #17120b; background: #fffaf0; color: #17120b; }
+.badge.held { background: #ffd23f; box-shadow: 2px 2px 0 #17120b; }
+.plans { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.plan { font: 700 11px system-ui, sans-serif; padding: 2px 6px; border: 2px solid #17120b; background: #b9f0e3; color: #17120b; }
+.btn-card { background: #b9f0e3; padding-inline: 9px; font-size: 0.85rem; }
 .slab-top { fill: #ffd23f; stroke: #17120b; stroke-width: 3; stroke-linejoin: round; }
 .tile-side { stroke: #17120b; stroke-width: 2.4; stroke-linejoin: round; fill: #17120b; }
 .tile.BRICK .tile-side { fill: #8f2f16; } .tile.ENERGY .tile-side { fill: #5a8421; } .tile.GLASS .tile-side { fill: #3f7fb4; }

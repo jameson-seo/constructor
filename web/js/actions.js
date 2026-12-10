@@ -3,7 +3,7 @@
 // decided here.
 
 import { COLOUR_VAR } from "./board.js";
-import { fac, RESOURCE_NAMES, RESOURCES } from "./store.js";
+import { fac, RESOURCE_NAMES, RESOURCES, DEV, DEV_ORDER } from "./store.js";
 import { resIcon } from "./panels.js";
 
 function button(label, { cls = "btn", onClick, disabled = false, title = "", sub = "" } = {}) {
@@ -55,7 +55,7 @@ export function renderActionBar(bar, ctx) {
   const { state, humans } = game;
 
   if (state.phase === "GAME_OVER") {
-    bar.append(hint(`${fac(state.winner)} graduated first.`), button("Play again", { cls: "btn btn-primary", onClick: ctx.newGame }));
+    bar.append(hint(`${fac(state.winner)} topped out first.`), button("Play again", { cls: "btn btn-primary", onClick: ctx.newGame }));
     return;
   }
   if (!canAct) {
@@ -67,13 +67,15 @@ export function renderActionBar(bar, ctx) {
   const legal = state.legal;
   switch (state.phase) {
     case "SETUP":
-      bar.append(hint("Pick a spot for your dorm. Your second one earns starting cards."));
+      bar.append(hint("Pick a spot for your cabin. Your second one earns starting cards."));
       break;
     case "ROLL":
-      bar.append(hint("Roll to see what campus hands out."), button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
+      bar.append(hint("Roll to see what the site pays out."));
+      if (legal.play?.includes("KNIGHT")) bar.append(button(DEV.KNIGHT.name, { title: DEV.KNIGHT.text, onClick: () => ctx.playCard("KNIGHT"), sub: "play first" }));
+      bar.append(button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
       break;
     case "MOVE_GEESE":
-      bar.append(hint("A 7! Click a tile to move the geese onto it and block it."));
+      bar.append(hint("Click a tile to move the Inspector onto it and shut it down."));
       break;
     case "STEAL":
       bar.append(hint("Steal a random card from:"));
@@ -100,12 +102,18 @@ export function renderActionBar(bar, ctx) {
           onClick: () => ctx.setMode(mode === key ? null : key),
         });
             bar.append(
-        modeBtn("road", "Road", legal.roads, c.road),
-        modeBtn("basement", "Dorm", legal.residences, c.basement),
-        modeBtn("upgrade", "Upgrade", legal.improve, c.house, "suite "),
+        modeBtn("road", "Road", legal.roads, legal.freeRoads > 0 ? {} : c.road),
+        modeBtn("basement", "Cabin", legal.residences, c.basement),
+        modeBtn("upgrade", "Upgrade", legal.improve, c.house, "block "),
         button("Trade", { disabled: busy || legal.tradePartners.length === 0, onClick: ctx.openTrade, title: "Trade one card with another builder" }),
-        button("Bank", { disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: `${c.bankRate} of one kind for 1 of another` }),
+        button("Bank", { disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: "Trade materials with the bank (harbours lower the rate)" }),
+        button("Blueprint", { disabled: busy || !legal.devBuy, title: "Buy a development card", sub: costNode(c.devCard), onClick: () => ctx.command({ type: "BUY_DEV_CARD" }) }),
       );
+      for (const kind of DEV_ORDER) {
+        if (!legal.play?.includes(kind)) continue;
+        bar.append(button(DEV[kind].name, { cls: "btn btn-card", disabled: busy, title: DEV[kind].text, onClick: () => ctx.playCard(kind) }));
+      }
+      if (legal.freeRoads > 0) bar.append(hint(`${legal.freeRoads} free road${legal.freeRoads === 1 ? "" : "s"}: pick Road.`));
       if (mode) bar.append(hint("Click a dot on the board (Esc to cancel)."));
       else {
         const spacer = document.createElement("span");
