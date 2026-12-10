@@ -46,7 +46,7 @@ const SLIDES = [
     title: "What you build",
     art: svg(
       `<rect x="14" y="14" width="292" height="162" rx="6" fill="${C.paper}" stroke="${C.ink}" stroke-width="3"/>` +
-      `<g class="t-pop d1"><rect x="34" y="52" width="40" height="11" rx="5" fill="${C.you}" stroke="${C.ink}" stroke-width="3" transform="rotate(-25 54 58) translate(0 -8)"/>${label(54, 98, "Road", 13)}${label(54, 114, "links spots", 10)}</g>` +
+      `<g class="t-pop d1"><line x1="38" y1="66" x2="70" y2="50" stroke="${C.ink}" stroke-width="14" stroke-linecap="round"/><line x1="38" y1="66" x2="70" y2="50" stroke="${C.you}" stroke-width="8" stroke-linecap="round"/>${label(54, 98, "Road", 13)}${label(54, 114, "links spots", 10)}</g>` +
       `<g class="t-pop d2">${cabin(120, 62, "", C.you, 2)}${label(120, 98, "Cabin", 13)}${label(120, 114, "1 pt, pays 1", 10)}</g>` +
       `<g class="t-pop d3">${block(188, 60, "", C.you, 2)}${label(188, 98, "Block", 13)}${label(188, 114, "2 pts, pays 2", 10)}</g>` +
       `<g class="t-pop d4">${tower(256, 58, "", C.you, 2)}${label(256, 98, "Tower", 13)}${label(256, 114, "3 pts, pays 3", 10)}</g>` +
@@ -94,8 +94,8 @@ const SLIDES = [
         .map(([n, cost, x], i) => {
           const piece = [`<rect x="${x - 14}" y="38" width="28" height="9" rx="4" fill="${C.you}" stroke="${C.ink}" stroke-width="2.5" transform="rotate(-30 ${x} 42)"/>`, cabin(x, 50, "", C.you, 1.5), block(x, 50, "", C.you, 1.3), tower(x, 50, "", C.you, 1.2)][i];
           const items = Object.entries(cost).map(([r, k], m) => {
-            const cx = x - 20 + (m % 3) * 20, cy = 108 + Math.floor(m / 3) * 18;
-            return `<g><text x="${cx - 4}" y="${cy + 4}" text-anchor="end" font-weight="800" font-size="10" fill="${C.ink}">${k}</text><rect x="${cx - 2}" y="${cy - 7}" width="14" height="14" rx="2" fill="${RES[r]}" stroke="${C.ink}" stroke-width="1.6"/><use href="#icon-44" x="${cx}" y="${cy - 5}" width="10" height="10" color="${C.paper}"/></g>`;
+            const cx = x - 26 + (m % 2) * 34, cy = 108 + Math.floor(m / 2) * 17;
+            return `<g><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-weight="800" font-size="11" fill="${C.ink}">${k}</text><rect x="${cx + 7}" y="${cy - 7}" width="14" height="14" rx="2" fill="${RES[r]}" stroke="${C.ink}" stroke-width="1.6"/><use href="#icon-${r}" x="${cx + 9}" y="${cy - 5}" width="10" height="10" color="${C.paper}"/></g>`;
           }).join("");
           return `<g class="t-pop d${i + 1}"><rect x="${x - 37}" y="22" width="74" height="132" rx="5" fill="${C.paper}" stroke="${C.ink}" stroke-width="3"/>${piece}${label(x, 90, n, 12)}${items}</g>`;
         }).join("") +
@@ -164,9 +164,9 @@ const SLIDES = [
   {
     title: "Your turn at a glance",
     art: svg(
-      [["Roll", "#ffd23f", 20], ["Trade & build", "#18c9a8", 118], ["End turn", "#ff6b9d", 232]]
-        .map(([n, c, x], i) => `<g class="t-pop d${i + 1}"><rect x="${x}" y="50" width="${i === 1 ? 100 : 80}" height="46" rx="5" fill="${c}" stroke="${C.ink}" stroke-width="3"/>${label(x + (i === 1 ? 50 : 40), 78, n, 13)}</g>`).join("") +
-      `${arrow(104, 73, 114, 73, "t-pop d2")}${arrow(222, 73, 230, 73, "t-pop d3")}` +
+      [["Roll", "#ffd23f", 12, 78], ["Trade & build", "#18c9a8", 122, 102], ["End turn", "#ff6b9d", 252, 58]]
+        .map(([n, c, x, w], i) => `<g class="t-pop d${i + 1}"><rect x="${x}" y="50" width="${w}" height="46" rx="5" fill="${c}" stroke="${C.ink}" stroke-width="3"/>${label(x + w / 2, 78, n, 12)}</g>`).join("") +
+      `${arrow(94, 73, 116, 73, "t-pop d2")}${arrow(226, 73, 248, 73, "t-pop d3")}` +
       `${label(160, 134, "Bots play fast on their own turns", 12)}${label(160, 156, "First to 10 points wins", 12)}`,
     ),
     points: [
