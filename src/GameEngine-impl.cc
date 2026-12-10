@@ -1,6 +1,8 @@
 module GameEngine;
 
 import FairDice;
+import RNG;
+import <algorithm>;
 import Tile;
 import Vertex;
 import Edge;
@@ -15,7 +17,11 @@ namespace {
     const int SETUP_ORDER[] = {0, 1, 2, 3, 3, 2, 1, 0}; // B-R-O-Y-Y-O-R-B
     const int WIN_POINTS = 10;
     const int DISCARD_LIMIT = 10; // holding this many on a 7 loses half
-    const int BANK_RATE = 4;      // cards of one kind the bank takes for one of any other
+    const int BANK_RATE = 4;      // cards of one kind the bank takes for one of any other (no harbour)
+    const int BONUS_POINTS = 2;   // longest road and largest army
+    const int LONGEST_ROAD_MIN = 5;
+    const int LARGEST_ARMY_MIN = 3;
+    const int DEV_DECK[NUM_DEV_KINDS] = {14, 5, 2, 2, 2}; // knights, points, road building, plenty, monopoly
 
     Event makeEvent(EventKind kind, std::string colour = "", int number = -1) {
         Event e;
@@ -125,6 +131,21 @@ std::string toString(EventKind k) {
         case EventKind::BANK_TRADED: return "BANK_TRADED";
         case EventKind::TURN_ENDED: return "TURN_ENDED";
         case EventKind::GAME_WON: return "GAME_WON";
+        case EventKind::DEV_BOUGHT: return "DEV_BOUGHT";
+        case EventKind::DEV_PLAYED: return "DEV_PLAYED";
+        case EventKind::LONGEST_ROAD: return "LONGEST_ROAD";
+        case EventKind::LARGEST_ARMY: return "LARGEST_ARMY";
+    }
+    return "";
+}
+
+std::string toString(DevCard c) {
+    switch (c) {
+        case DevCard::KNIGHT: return "KNIGHT";
+        case DevCard::VICTORY_POINT: return "VICTORY_POINT";
+        case DevCard::ROAD_BUILDING: return "ROAD_BUILDING";
+        case DevCard::YEAR_OF_PLENTY: return "YEAR_OF_PLENTY";
+        case DevCard::MONOPOLY: return "MONOPOLY";
     }
     return "";
 }
@@ -158,6 +179,84 @@ GameEngine::GameEngine(Board board) : board_{std::move(board)} {
 void GameEngine::freshBuilders() {
     builders_.clear();
     for (const auto &colour : COLOURS) builders_.push_back(std::make_unique<Builder>(colour));
+    hands_.assign(NUM_BUILDERS, DevHand{});
+    deck_.clear();
+    deckReady_ = false;
+    longestHolder_ = armyHolder_ = -1;
+    freeRoads_ = 0;
+    devPlayed_ = false;
+    afterGeese_ = Phase::ACTION;
+}
+
+// the deck is shuffled the first time it is needed, so games that never touch it
+// leave the shared random sequence alone
+void GameEngine::ensureDeck() {
+    if (deckReady_) return;
+    deck_.clear();
+    for (int k = 0; k < NUM_DEV_KINDS; ++k)
+        for (int i = 0; i < DEV_DECK[k]; ++i) deck_.push_back(static_cast<DevCard>(k));
+    for (int i = static_cast<int>(deck_.size()) - 1; i > 0; --i) std::swap(deck_[i], deck_[randomInt(0, i)]);
+    deckReady_ = true;
+}
+
+int GameEngine::publicPoints(int i) const {
+    return builders_[i]->getPoints() + (longestHolder_ == i ? BONUS_POINTS : 0) + (armyHolder_ == i ? BONUS_POINTS : 0);
+}
+
+int GameEngine::totalPoints(int i) const {
+    return publicPoints(i) + hands_[i].cards[static_cast<int>(DevCard::VICTORY_POINT)];
+}
+
+int GameEngine::devCardCount(int i) const {
+    int n = 0;
+    for (int k = 0; k < NUM_DEV_KINDS; ++k) n += hands_[i].cards[k];
+    return n;
+}
+
+bool GameEngine::canPlay(DevCard c) const {
+    int k = static_cast<int>(c), who = activeIndex();
+    return !devPlayed_ && hands_[who].cards[k] - hands_[who].fresh[k] > 0;
+}
+
+// longest road and largest army can change hands after any build or knight
+void GameEngine::refreshBonuses(Outcome &o) {
+    int len[NUM_BUILDERS], maxLen = 0;
+    for (int i = 0; i < NUM_BUILDERS; ++i) { len[i] = board_.longestRoad(*builders_[i]); maxLen = std::max(maxLen, len[i]); }
+    int holder = -1;
+    if (maxLen >= LONGEST_ROAD_MIN) {
+        if (longestHolder_ >= 0 && len[longestHolder_] == maxLen) holder = longestHolder_;
+        else {
+            int count = 0;
+            for (int i = 0; i < NUM_BUILDERS; ++i) if (len[i] == maxLen) { ++count; holder = i; }
+            if (count != 1) holder = -1; // a tie that nobody already held
+        }
+    }
+    if (holder != longestHolder_) {
+        int prev = longestHolder_;
+        longestHolder_ = holder;
+        if (holder >= 0) {
+            Event e = makeEvent(EventKind::LONGEST_ROAD, builders_[holder]->getColour(), maxLen);
+            if (prev >= 0) e.other = builders_[prev]->getColour();
+            o.events.push_back(std::move(e));
+        }
+    }
+    int army = armyHolder_;
+    for (int i = 0; i < NUM_BUILDERS; ++i) {
+        if (hands_[i].knights < LARGEST_ARMY_MIN) continue;
+        if (army < 0 || hands_[i].knights > hands_[army].knights) army = i;
+    }
+    if (army != armyHolder_) {
+        int prev = armyHolder_;
+        armyHolder_ = army;
+        Event e = makeEvent(EventKind::LARGEST_ARMY, builders_[army]->getColour(), hands_[army].knights);
+        if (prev >= 0) e.other = builders_[prev]->getColour();
+        o.events.push_back(std::move(e));
+    }
+}
+
+Outcome GameEngine::afterBuild(Outcome o) {
+    refreshBonuses(o);
+    return checkWin(std::move(o));
 }
 
 Builder *GameEngine::byColour(const std::string &colour) {
@@ -212,6 +311,7 @@ Outcome GameEngine::roll(int value) {
             o.events.push_back(std::move(e));
         }
         phase_ = Phase::MOVE_GEESE;
+        afterGeese_ = Phase::ACTION;
     } else {
         const Payout gained = board_.distributeResources(value);
         for (const auto &p : builders_) {
@@ -252,7 +352,7 @@ Outcome GameEngine::moveGeese(int tile) {
     }
     if (victims_.empty()) {
         o.events.push_back(makeEvent(EventKind::NO_VICTIM, me.getColour()));
-        phase_ = Phase::ACTION;
+        phase_ = afterGeese_;
     } else {
         Event e = makeEvent(EventKind::VICTIMS, me.getColour());
         e.list = victims_;
@@ -277,14 +377,14 @@ Outcome GameEngine::steal(const std::string &colour) {
     Outcome o;
     o.events.push_back(std::move(e));
     victims_.clear();
-    phase_ = Phase::ACTION;
+    phase_ = afterGeese_;
     return o;
 }
 
 // after a build that can add points
 Outcome GameEngine::checkWin(Outcome o) {
     Builder &me = active();
-    if (me.getPoints() >= WIN_POINTS) {
+    if (totalPoints(activeIndex()) >= WIN_POINTS) {
         phase_ = Phase::GAME_OVER;
         winner_ = me.getColour();
         o.events.push_back(makeEvent(EventKind::GAME_WON, winner_));
@@ -295,11 +395,13 @@ Outcome GameEngine::checkWin(Outcome o) {
 Outcome GameEngine::buildRoad(int edge) {
     if (phase_ != Phase::ACTION) return fail(Error::WRONG_PHASE);
     Builder &me = active();
-    Error err = toError(board_.buildRoad(edge, me));
+    bool free = freeRoads_ > 0;
+    Error err = toError(board_.buildRoad(edge, me, free));
     if (err != Error::NONE) return fail(err);
+    if (free && (--freeRoads_ > 0) && board_.legalRoadEdges(me).empty()) freeRoads_ = 0;
     Outcome o;
     o.events.push_back(makeEvent(EventKind::BUILT_ROAD, me.getColour(), edge));
-    return o;
+    return afterBuild(std::move(o));
 }
 
 Outcome GameEngine::buildResidence(int vertex) {
@@ -309,7 +411,7 @@ Outcome GameEngine::buildResidence(int vertex) {
     if (err != Error::NONE) return fail(err);
     Outcome o;
     o.events.push_back(makeEvent(EventKind::BUILT_RESIDENCE, me.getColour(), vertex));
-    return checkWin(std::move(o));
+    return afterBuild(std::move(o));
 }
 
 Outcome GameEngine::improveResidence(int vertex) {
@@ -373,12 +475,96 @@ Outcome GameEngine::bankTrade(ResourceType give, ResourceType take) {
         return fail(Error::INVALID_ARGUMENT);
     }
     Builder &me = active();
-    if (!me.canAfford({{give, BANK_RATE}})) return fail(Error::INSUFFICIENT_RESOURCES);
-    me.loseResource(give, BANK_RATE);
+    const int rate = board_.bankRate(me, give);
+    if (!me.canAfford({{give, rate}})) return fail(Error::INSUFFICIENT_RESOURCES);
+    me.loseResource(give, rate);
     me.gainResource(take, 1);
     Event e = makeEvent(EventKind::BANK_TRADED, me.getColour());
-    e.resources[give] = BANK_RATE;
+    e.resources[give] = rate;
     e.requested[take] = 1;
+    Outcome o;
+    o.events.push_back(std::move(e));
+    return o;
+}
+
+Outcome GameEngine::buyDevCard() {
+    if (phase_ != Phase::ACTION) return fail(Error::WRONG_PHASE);
+    ensureDeck();
+    if (deck_.empty()) return fail(Error::INVALID_ARGUMENT);
+    Builder &me = active();
+    if (!me.canAfford(DEV_COST)) return fail(Error::INSUFFICIENT_RESOURCES);
+    for (const auto &[type, amount] : DEV_COST) me.loseResource(type, amount);
+    DevCard card = deck_.back();
+    deck_.pop_back();
+    DevHand &h = hands_[activeIndex()];
+    ++h.cards[static_cast<int>(card)];
+    ++h.fresh[static_cast<int>(card)];
+    Outcome o;
+    o.events.push_back(makeEvent(EventKind::DEV_BOUGHT, me.getColour(), static_cast<int>(deck_.size())));
+    return checkWin(std::move(o)); // a point card can finish the game
+}
+
+Outcome GameEngine::playKnight() {
+    if (phase_ != Phase::ROLL && phase_ != Phase::ACTION) return fail(Error::WRONG_PHASE);
+    if (!canPlay(DevCard::KNIGHT)) return fail(devPlayed_ ? Error::WRONG_PHASE : Error::INVALID_ARGUMENT);
+    DevHand &h = hands_[activeIndex()];
+    --h.cards[static_cast<int>(DevCard::KNIGHT)];
+    ++h.knights;
+    devPlayed_ = true;
+    afterGeese_ = phase_;
+    phase_ = Phase::MOVE_GEESE;
+    Outcome o;
+    o.events.push_back(makeEvent(EventKind::DEV_PLAYED, active().getColour(), static_cast<int>(DevCard::KNIGHT)));
+    refreshBonuses(o);
+    return checkWin(std::move(o));
+}
+
+Outcome GameEngine::playRoadBuilding() {
+    if (phase_ != Phase::ACTION) return fail(Error::WRONG_PHASE);
+    if (!canPlay(DevCard::ROAD_BUILDING)) return fail(devPlayed_ ? Error::WRONG_PHASE : Error::INVALID_ARGUMENT);
+    if (board_.legalRoadEdges(active()).empty()) return fail(Error::INVALID_LOCATION);
+    --hands_[activeIndex()].cards[static_cast<int>(DevCard::ROAD_BUILDING)];
+    devPlayed_ = true;
+    freeRoads_ = 2;
+    Outcome o;
+    o.events.push_back(makeEvent(EventKind::DEV_PLAYED, active().getColour(), static_cast<int>(DevCard::ROAD_BUILDING)));
+    return o;
+}
+
+Outcome GameEngine::playYearOfPlenty(ResourceType first, ResourceType second) {
+    if (phase_ != Phase::ACTION) return fail(Error::WRONG_PHASE);
+    if (!isPlayable(first) || !isPlayable(second)) return fail(Error::INVALID_ARGUMENT);
+    if (!canPlay(DevCard::YEAR_OF_PLENTY)) return fail(devPlayed_ ? Error::WRONG_PHASE : Error::INVALID_ARGUMENT);
+    --hands_[activeIndex()].cards[static_cast<int>(DevCard::YEAR_OF_PLENTY)];
+    devPlayed_ = true;
+    Builder &me = active();
+    me.gainResource(first, 1);
+    me.gainResource(second, 1);
+    Event e = makeEvent(EventKind::DEV_PLAYED, me.getColour(), static_cast<int>(DevCard::YEAR_OF_PLENTY));
+    e.resources[first] += 1;
+    e.resources[second] += 1;
+    Outcome o;
+    o.events.push_back(std::move(e));
+    return o;
+}
+
+Outcome GameEngine::playMonopoly(ResourceType resource) {
+    if (phase_ != Phase::ACTION) return fail(Error::WRONG_PHASE);
+    if (!isPlayable(resource)) return fail(Error::INVALID_ARGUMENT);
+    if (!canPlay(DevCard::MONOPOLY)) return fail(devPlayed_ ? Error::WRONG_PHASE : Error::INVALID_ARGUMENT);
+    --hands_[activeIndex()].cards[static_cast<int>(DevCard::MONOPOLY)];
+    devPlayed_ = true;
+    Builder &me = active();
+    int total = 0;
+    for (const auto &b : builders_) {
+        if (b.get() == &me) continue;
+        int n = b->getResource(resource);
+        b->loseResource(resource, n);
+        total += n;
+    }
+    me.gainResource(resource, total);
+    Event e = makeEvent(EventKind::DEV_PLAYED, me.getColour(), static_cast<int>(DevCard::MONOPOLY));
+    e.resources[resource] = total;
     Outcome o;
     o.events.push_back(std::move(e));
     return o;
@@ -387,6 +573,9 @@ Outcome GameEngine::bankTrade(ResourceType give, ResourceType take) {
 Outcome GameEngine::endTurn() {
     if (phase_ != Phase::ACTION) return fail(Error::WRONG_PHASE);
     Event e = makeEvent(EventKind::TURN_ENDED, active().getColour());
+    for (auto &h : hands_) for (int k = 0; k < NUM_DEV_KINDS; ++k) h.fresh[k] = 0; // bought cards can be played from now on
+    devPlayed_ = false;
+    freeRoads_ = 0;
     curTurn = (curTurn + 1) % NUM_BUILDERS;
     e.other = active().getColour();
     phase_ = Phase::ROLL;
@@ -424,13 +613,31 @@ std::string eventsToJson(const std::vector<Event> &events) {
     return out + "]";
 }
 
+// names of the cards the active builder may play right now
+static std::string playableJson(const GameEngine &e, bool afterRoll, const std::vector<int> &hand, const std::vector<int> &fresh, bool devPlayed) {
+    std::string out = "[";
+    bool first = true;
+    for (int k = 0; k < NUM_DEV_KINDS; ++k) {
+        DevCard c = static_cast<DevCard>(k);
+        if (devPlayed || c == DevCard::VICTORY_POINT || hand[k] - fresh[k] <= 0) continue;
+        if (!afterRoll && c != DevCard::KNIGHT) continue; // only a knight before the roll
+        (void)e;
+        out += (first ? "" : ",") + quote(toString(c));
+        first = false;
+    }
+    return out + "]";
+}
+
 std::string GameEngine::legalJson() const {
     const Builder &me = *builders_[deciderIndex()];
     switch (phase_) {
         case Phase::SETUP:
             return "{\"vertices\":" + intsJson(board_.legalResidenceSpots(me, true)) + "}";
-        case Phase::ROLL:
-            return "{\"roll\":true}";
+        case Phase::ROLL: {
+            const DevHand &h = hands_[activeIndex()];
+            std::vector<int> hand(h.cards, h.cards + NUM_DEV_KINDS), fresh(h.fresh, h.fresh + NUM_DEV_KINDS);
+            return "{\"roll\":true,\"play\":" + playableJson(*this, false, hand, fresh, devPlayed_) + "}";
+        }
         case Phase::MOVE_GEESE: {
             std::vector<int> tiles;
             for (int t = 0; t < NUM_TILES; ++t) if (t != board_.getGeeseTile()) tiles.push_back(t);
@@ -445,20 +652,29 @@ std::string GameEngine::legalJson() const {
         case Phase::ACTION: {
             std::vector<int> residences, roads, improve;
             if (me.canAfford(BASEMENT_COST)) residences = board_.legalResidenceSpots(me, false);
-            if (me.canAfford(ROAD_COST)) roads = board_.legalRoadEdges(me);
+            if (freeRoads_ > 0 || me.canAfford(ROAD_COST)) roads = board_.legalRoadEdges(me);
             for (const auto &[v, type] : board_.residencesOf(me)) {
                 if (type == 'T') continue;
                 if (me.canAfford(type == 'B' ? HOUSE_COST : TOWER_COST)) improve.push_back(v);
             }
             std::vector<std::string> bank, partners;
+            std::string rates = "{";
             for (int r = 0; r < 5; ++r) {
                 ResourceType t = static_cast<ResourceType>(r);
-                if (me.getResource(t) >= BANK_RATE) bank.push_back(toString(t));
+                int rate = board_.bankRate(me, t);
+                rates += (r ? "," : "") + quote(toString(t)) + ":" + std::to_string(rate);
+                if (me.getResource(t) >= rate) bank.push_back(toString(t));
             }
+            rates += "}";
+            const DevHand &h = hands_[activeIndex()];
+            std::vector<int> hand(h.cards, h.cards + NUM_DEV_KINDS), fresh(h.fresh, h.fresh + NUM_DEV_KINDS);
+            bool canBuy = me.canAfford(DEV_COST) && (!deckReady_ || !deck_.empty());
             for (const auto &b : builders_) if (b.get() != &me) partners.push_back(b->getColour());
             return "{\"residences\":" + intsJson(residences) + ",\"roads\":" + intsJson(roads) +
                    ",\"improve\":" + intsJson(improve) + ",\"bank\":" + stringsJson(bank) +
-                   ",\"tradePartners\":" + stringsJson(partners) + ",\"endTurn\":true}";
+                   ",\"tradePartners\":" + stringsJson(partners) + ",\"bankRates\":" + rates +
+                   ",\"devBuy\":" + (canBuy ? "true" : "false") + ",\"play\":" + playableJson(*this, true, hand, fresh, devPlayed_) +
+                   ",\"freeRoads\":" + std::to_string(freeRoads_) + ",\"endTurn\":true}";
         }
     }
     return "{}";
@@ -473,6 +689,14 @@ std::string GameEngine::saveString() const {
     for (const auto &b : builders_) out << b->dataString() << "\n";
     out << board_.layoutString() << "\n";
     out << board_.getGeeseTile() << "\n";
+    // development cards: the deck (if it has been shuffled) and each builder's hand
+    out << "dev " << (deckReady_ ? 1 : 0) << " " << deck_.size();
+    for (DevCard c : deck_) out << " " << static_cast<int>(c);
+    out << "\n";
+    for (const DevHand &h : hands_) {
+        for (int k = 0; k < NUM_DEV_KINDS; ++k) out << h.cards[k] << " ";
+        out << h.knights << "\n";
+    }
     return out.str();
 }
 
@@ -526,6 +750,23 @@ GameEngine GameEngine::fromSave(const std::string &data) {
         if (geese < 0 || geese >= NUM_TILES) throw std::runtime_error{"saved game has an invalid geese tile"};
         e.board_.moveGeese(geese);
     }
+    std::string tag;
+    if (in >> tag && tag == "dev") {
+        int ready, n;
+        if (!(in >> ready >> n) || n < 0 || n > 25) throw std::runtime_error{"saved game has an invalid deck"};
+        e.deckReady_ = ready != 0;
+        for (int i = 0; i < n; ++i) {
+            int c;
+            if (!(in >> c) || c < 0 || c >= NUM_DEV_KINDS) throw std::runtime_error{"saved game has an invalid deck"};
+            e.deck_.push_back(static_cast<DevCard>(c));
+        }
+        for (DevHand &h : e.hands_) {
+            for (int k = 0; k < NUM_DEV_KINDS; ++k) if (!(in >> h.cards[k]) || h.cards[k] < 0) throw std::runtime_error{"saved game has invalid cards"};
+            if (!(in >> h.knights) || h.knights < 0) throw std::runtime_error{"saved game has invalid cards"};
+        }
+    }
+    Outcome quiet;
+    e.refreshBonuses(quiet); // who holds the longest road / largest army follows from the board
     e.phase_ = Phase::ROLL;
     e.setupStep = 8;
     return e;
@@ -555,9 +796,20 @@ std::string GameEngine::toJson() const {
     j << ",\"costs\":{\"road\":" << resourcesJson(ROAD_COST)
       << ",\"basement\":" << resourcesJson(BASEMENT_COST)
       << ",\"house\":" << resourcesJson(HOUSE_COST)
-      << ",\"tower\":" << resourcesJson(TOWER_COST) << ",\"bankRate\":" << BANK_RATE << "}";
+      << ",\"tower\":" << resourcesJson(TOWER_COST) << ",\"devCard\":" << resourcesJson(DEV_COST)
+      << ",\"bankRate\":" << BANK_RATE << "}";
     j << ",\"winner\":" << (winner_.empty() ? "null" : quote(winner_));
     j << ",\"geese\":" << board_.getGeeseTile();
+    j << ",\"longestRoad\":" << (longestHolder_ < 0 ? "null" : quote(builders_[longestHolder_]->getColour()));
+    j << ",\"largestArmy\":" << (armyHolder_ < 0 ? "null" : quote(builders_[armyHolder_]->getColour()));
+    j << ",\"devDeck\":" << (deckReady_ ? static_cast<int>(deck_.size()) : 25) << ",\"freeRoads\":" << freeRoads_;
+    j << ",\"ports\":[";
+    for (std::size_t i = 0; i < board_.ports().size(); ++i) {
+        const Port &p = board_.ports()[i];
+        j << (i ? "," : "") << "{\"edge\":" << p.edge << ",\"a\":" << p.a << ",\"b\":" << p.b << ",\"rate\":" << p.rate
+          << ",\"resource\":" << (p.resource < 0 ? std::string{"null"} : quote(toString(static_cast<ResourceType>(p.resource)))) << "}";
+    }
+    j << "]";
 
     j << ",\"victims\":[";
     for (std::size_t i = 0; i < victims_.size(); ++i) j << (i ? "," : "") << quote(victims_[i]);
@@ -610,7 +862,11 @@ std::string GameEngine::toJson() const {
     for (int i = 0; i < builderCount(); ++i) {
         const Builder &b = *builders_[i];
         j << (i ? "," : "") << "{\"colour\":" << quote(b.getColour())
-          << ",\"points\":" << b.getPoints() << ",\"resources\":{";
+          << ",\"points\":" << publicPoints(i) << ",\"hiddenPoints\":" << hands_[i].cards[static_cast<int>(DevCard::VICTORY_POINT)]
+          << ",\"roadLength\":" << board_.longestRoad(b) << ",\"knights\":" << hands_[i].knights
+          << ",\"devCount\":" << devCardCount(i) << ",\"devCards\":{";
+        for (int k = 0; k < NUM_DEV_KINDS; ++k) j << (k ? "," : "") << quote(toString(static_cast<DevCard>(k))) << ":" << hands_[i].cards[k];
+        j << "},\"resources\":{";
         for (int r = 0; r < 5; ++r) {
             j << (r ? "," : "") << quote(toString(static_cast<ResourceType>(r))) << ":"
               << b.getResource(static_cast<ResourceType>(r));

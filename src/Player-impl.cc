@@ -9,7 +9,10 @@ std::optional<CommandType> commandTypeFromString(const std::string &name) {
         {"BUILD_ROAD", CommandType::BUILD_ROAD},         {"BUILD_RESIDENCE", CommandType::BUILD_RESIDENCE},
         {"IMPROVE", CommandType::IMPROVE},               {"PROPOSE_TRADE", CommandType::PROPOSE_TRADE},
         {"RESPOND_TRADE", CommandType::RESPOND_TRADE},   {"BANK_TRADE", CommandType::BANK_TRADE},
-        {"END_TURN", CommandType::END_TURN}};
+        {"BUY_DEV_CARD", CommandType::BUY_DEV_CARD},     {"PLAY_KNIGHT", CommandType::PLAY_KNIGHT},
+        {"PLAY_ROAD_BUILDING", CommandType::PLAY_ROAD_BUILDING},
+        {"PLAY_YEAR_OF_PLENTY", CommandType::PLAY_YEAR_OF_PLENTY},
+        {"PLAY_MONOPOLY", CommandType::PLAY_MONOPOLY}, {"END_TURN", CommandType::END_TURN}};
     for (const auto &[n, t] : NAMES) if (name == n) return t;
     return std::nullopt;
 }
@@ -26,6 +29,11 @@ Outcome apply(GameEngine &engine, const Command &c) {
         case CommandType::PROPOSE_TRADE: return engine.proposeTrade(c.colour, c.give, c.take);
         case CommandType::RESPOND_TRADE: return engine.respondTrade(c.accept);
         case CommandType::BANK_TRADE: return engine.bankTrade(c.give, c.take);
+        case CommandType::BUY_DEV_CARD: return engine.buyDevCard();
+        case CommandType::PLAY_KNIGHT: return engine.playKnight();
+        case CommandType::PLAY_ROAD_BUILDING: return engine.playRoadBuilding();
+        case CommandType::PLAY_YEAR_OF_PLENTY: return engine.playYearOfPlenty(c.give, c.take);
+        case CommandType::PLAY_MONOPOLY: return engine.playMonopoly(c.give);
         case CommandType::END_TURN: return engine.endTurn();
     }
     Outcome bad;

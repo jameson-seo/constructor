@@ -49,8 +49,17 @@ export enum class EventKind {
     TRADE_DECLINED,
     BANK_TRADED,       // colour gave `resources` (4 of one) to the bank for `requested` (1)
     TURN_ENDED,        // colour's turn ended; `other` is next
-    GAME_WON           // colour won
+    GAME_WON,          // colour won
+    DEV_BOUGHT,        // colour drew a development card (`number` cards left in the deck)
+    DEV_PLAYED,        // colour played card `number` (a DevCard); `resources` = what it gave or took
+    LONGEST_ROAD,      // colour now holds the longest road (`other` held it before, or "")
+    LARGEST_ARMY       // colour now holds the largest army (`other` held it before, or "")
 };
+
+// development cards (the UI gives them their campus names)
+export enum class DevCard { KNIGHT, VICTORY_POINT, ROAD_BUILDING, YEAR_OF_PLENTY, MONOPOLY };
+export const int NUM_DEV_KINDS = 5;
+export std::string toString(DevCard c);
 
 export struct Event {
     EventKind kind;
@@ -90,9 +99,24 @@ export class GameEngine {
     std::vector<std::string> victims_;
     std::optional<PendingTrade> pending;
 
+    // development cards, harbours and bonuses
+    struct DevHand { int cards[NUM_DEV_KINDS] = {0, 0, 0, 0, 0}; int fresh[NUM_DEV_KINDS] = {0, 0, 0, 0, 0}; int knights = 0; };
+    std::vector<DevHand> hands_;
+    std::vector<DevCard> deck_;
+    bool deckReady_ = false;
+    int longestHolder_ = -1;
+    int armyHolder_ = -1;
+    int freeRoads_ = 0;          // roads still free from a Road Building card
+    bool devPlayed_ = false;     // one card per turn
+    Phase afterGeese_ = Phase::ACTION; // where the game goes once the geese are settled
+
     void freshBuilders();
     Builder *byColour(const std::string &colour);
     Outcome checkWin(Outcome o);
+    void ensureDeck();
+    bool canPlay(DevCard c) const;
+    void refreshBonuses(Outcome &o);
+    Outcome afterBuild(Outcome o);
     std::string legalJson() const; // what the deciding builder may do right now
 
   public:
@@ -116,7 +140,12 @@ export class GameEngine {
     Outcome improveResidence(int vertex);
     Outcome proposeTrade(const std::string &colour, ResourceType give, ResourceType take);
     Outcome respondTrade(bool accept);
-    Outcome bankTrade(ResourceType give, ResourceType take); // 4:1 with the bank
+    Outcome bankTrade(ResourceType give, ResourceType take); // 4:1, or 3:1 / 2:1 with a harbour
+    Outcome buyDevCard();
+    Outcome playKnight();
+    Outcome playRoadBuilding();
+    Outcome playYearOfPlenty(ResourceType first, ResourceType second);
+    Outcome playMonopoly(ResourceType resource);
     Outcome endTurn();
     void reset();              // new game on the same tile layout
 
@@ -128,6 +157,17 @@ export class GameEngine {
     int builderCount() const { return static_cast<int>(builders_.size()); }
     Builder &builder(int i) { return *builders_[i]; }
     const Builder &builder(int i) const { return *builders_[i]; }
+    // points everyone can see (buildings + longest road + largest army), and the hidden extras
+    int publicPoints(int builder) const;
+    int totalPoints(int builder) const;
+    int devCardCount(int builder) const;
+    int longestRoadHolder() const { return longestHolder_; }
+    int largestArmyHolder() const { return armyHolder_; }
+    int freeRoads() const { return freeRoads_; }
+    bool canPlayDev(DevCard c) const { return canPlay(c); } // for the active builder, this turn
+    int devCardsHeld(int builder, DevCard c) const { return hands_[builder].cards[static_cast<int>(c)]; }
+    int knightsPlayed(int builder) const { return hands_[builder].knights; }
+    int devDeckRemaining() const { return deckReady_ ? static_cast<int>(deck_.size()) : 25; }
     int activeIndex() const;   // index of active()
     // index of the builder who must act next: the trade target while an offer is
     // pending, otherwise the active builder

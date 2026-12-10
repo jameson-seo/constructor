@@ -14,6 +14,7 @@ import <sstream>;
 import <iomanip>;
 import <utility>;
 import <map>;
+import <algorithm>;
 
 
 export const int NUM_TILES = 19, NUM_VERTICES = 54, NUM_EDGES = 72;
@@ -116,11 +117,22 @@ export const std::map<ResourceType, int> TOWER_COST = {
     {ResourceType::BRICK, 3}, {ResourceType::ENERGY, 2},
     {ResourceType::GLASS, 2}, {ResourceType::WIFI, 1}, {ResourceType::HEAT, 2}};
 
+// a harbour on the coast: builders with a residence on either end trade with the bank at `rate`:1.
+// resource < 0 means any resource (3:1); otherwise only that resource (2:1)
+export struct Port { int edge; int a; int b; int rate; int resource; };
+
+export const std::map<ResourceType, int> DEV_COST = {
+    {ResourceType::ENERGY, 1}, {ResourceType::GLASS, 1}, {ResourceType::HEAT, 1}};
+
 export class Board { 
     std::vector<std::unique_ptr<Tile>> tiles; // 19 tiles
     std::vector<std::unique_ptr<Vertex>> vertices; // 54 vertices
     std::vector<std::unique_ptr<Edge>> edges; // 72 edges
     int geeseTile = -1;
+    std::vector<Port> ports_;
+
+    void placePorts(const std::vector<ResourceType> &resources, const std::vector<int> &values);
+    int longestFrom(int vertex, std::vector<bool> &used, const Builder &b) const;
 
     bool hasAdjacentResidence(int vertexNum) const;
     bool hasOwnRoadAdjacent(int vertexNum, const Builder &b) const;
@@ -141,10 +153,11 @@ export class Board {
                 vertices.push_back(std::make_unique<Vertex>(v));
             for (int e = 0; e < NUM_EDGES; ++e)
                 edges.push_back(std::make_unique<Edge>(e));
+            placePorts(resources, values);
 
         }
 
-        BuildResult buildRoad(int edgeNum, Builder &b);
+        BuildResult buildRoad(int edgeNum, Builder &b, bool free = false);
         BuildResult buildResidence(int vertexNum, Builder &b, bool initial = false);
         BuildResult improveResidence(int vertexNum, Builder &b);
         void grantInitialResources(int vertexNum, Builder &b);
@@ -159,6 +172,13 @@ export class Board {
             return false;
         }
         std::string layoutString() const;
+
+        // ---- harbours and the longest road ----
+        const std::vector<Port> &ports() const { return ports_; }
+        // cards of `give` the bank wants from `b` for one card: 4, or 3 / 2 with a harbour
+        int bankRate(const Builder &b, ResourceType give) const;
+        // length of the longest unbroken chain of b's roads (an opponent's residence cuts it)
+        int longestRoad(const Builder &b) const;
 
         Payout distributeResources(int roll) {
             Payout gained;
@@ -381,13 +401,13 @@ bool Board::roadConnects(int edgeNum, const Builder &b) const {
     return false;
 }
 
-BuildResult Board::buildRoad(int edgeNum, Builder &b) {
+BuildResult Board::buildRoad(int edgeNum, Builder &b, bool free) {
     if (edgeNum < 0 || edgeNum >= NUM_EDGES || edges[edgeNum]->getRoad()
         || !roadConnects(edgeNum, b)) {
         return BuildResult::CANNOT_BUILD_HERE;
     }
-    if (!b.canAfford(ROAD_COST)) return BuildResult::NOT_ENOUGH_RESOURCES;
-    for (const auto &[type, amount] : ROAD_COST) b.loseResource(type, amount);
+    if (!free && !b.canAfford(ROAD_COST)) return BuildResult::NOT_ENOUGH_RESOURCES;
+    if (!free) for (const auto &[type, amount] : ROAD_COST) b.loseResource(type, amount);
     edges[edgeNum]->buildRoad(new Road{&b});
     b.addRoad(edgeNum);
     return BuildResult::OK;
@@ -457,3 +477,97 @@ void Board::grantInitialResources(int vertexNum, Builder &b) {
     }
 }
 
+
+// ---------------------------------------------------------------- harbours
+
+// nine harbours spread round the coast: the boundary edges in order, picked 3-4 apart.
+// Which resources get the 2:1 harbours depends on the tile layout, so each board differs
+// but a layout always gets the same harbours (saves do not need to store them).
+void Board::placePorts(const std::vector<ResourceType> &resources, const std::vector<int> &values) {
+    int tileCount[NUM_EDGES] = {0};
+    for (int t = 0; t < NUM_TILES; ++t)
+        for (int i = 0; i < 6; ++i) ++tileCount[TILE_EDGES[t][i]];
+    std::vector<int> boundary;
+    for (int e = 0; e < NUM_EDGES; ++e) if (tileCount[e] == 1) boundary.push_back(e);
+    if (boundary.empty()) return;
+
+    // walk the coast: from each boundary edge to the other one that shares an end vertex
+    std::vector<int> ring{boundary[0]};
+    std::vector<bool> seen(NUM_EDGES, false);
+    seen[boundary[0]] = true;
+    bool grew = true;
+    while (grew) {
+        grew = false;
+        int last = ring.back();
+        for (int e : boundary) {
+            if (seen[e]) continue;
+            bool touches = EDGE_VERTICES[e][0] == EDGE_VERTICES[last][0] || EDGE_VERTICES[e][0] == EDGE_VERTICES[last][1] ||
+                           EDGE_VERTICES[e][1] == EDGE_VERTICES[last][0] || EDGE_VERTICES[e][1] == EDGE_VERTICES[last][1];
+            if (!touches) continue;
+            seen[e] = true;
+            ring.push_back(e);
+            grew = true;
+            break;
+        }
+    }
+
+    int hash = 0;
+    for (int t = 0; t < NUM_TILES; ++t) hash += (static_cast<int>(resources[t]) + 1) * (values[t] + 3) * (t + 1);
+    const int n = static_cast<int>(ring.size());
+    const int SPOTS[9] = {0, 3, 7, 10, 14, 17, 21, 24, 27};
+    const bool GENERIC[9] = {true, false, true, false, false, true, false, true, false};
+    int specific = 0;
+    for (int p = 0; p < 9; ++p) {
+        int idx = SPOTS[p] * n / 30;
+        int e = ring[idx % n];
+        Port port{e, EDGE_VERTICES[e][0], EDGE_VERTICES[e][1], 3, -1};
+        if (!GENERIC[p]) {
+            port.rate = 2;
+            port.resource = (specific++ + (hash % 5)) % 5;
+        }
+        ports_.push_back(port);
+    }
+}
+
+int Board::bankRate(const Builder &b, ResourceType give) const {
+    int rate = 4;
+    for (const Port &p : ports_) {
+        bool mine = false;
+        for (int v : {p.a, p.b}) {
+            Residence *res = vertices[v]->getResidence();
+            if (res && res->getOwner() == &b) mine = true;
+        }
+        if (!mine) continue;
+        if (p.resource < 0) rate = std::min(rate, 3);
+        else if (p.resource == static_cast<int>(give)) rate = std::min(rate, 2);
+    }
+    return rate;
+}
+
+// depth-first over b's roads from `vertex`; `used` marks edges already on the path
+int Board::longestFrom(int vertex, std::vector<bool> &used, const Builder &b) const {
+    int best = 0;
+    for (int i = 0; i < 3; ++i) {
+        int e = VERTEX_EDGES[vertex][i];
+        if (e < 0 || used[e]) continue;
+        Road *road = edges[e]->getRoad();
+        if (!road || road->getOwner() != &b) continue;
+        int other = EDGE_VERTICES[e][0] == vertex ? EDGE_VERTICES[e][1] : EDGE_VERTICES[e][0];
+        used[e] = true;
+        Residence *res = vertices[other]->getResidence();
+        bool cut = res && res->getOwner() != &b; // an opponent's residence ends the chain
+        int len = 1 + (cut ? 0 : longestFrom(other, used, b));
+        used[e] = false;
+        best = std::max(best, len);
+    }
+    return best;
+}
+
+int Board::longestRoad(const Builder &b) const {
+    int best = 0;
+    for (int v = 0; v < NUM_VERTICES; ++v) {
+        std::vector<bool> used(NUM_EDGES, false);
+        best = std::max(best, longestFrom(v, used, b));
+    }
+    return best;
+}

@@ -290,7 +290,8 @@ void testBankTrade() {
     CHECK(e.bankTrade(ResourceType::BRICK, ResourceType::BRICK).error == Error::INVALID_ARGUMENT);
     CHECK(e.bankTrade(ResourceType::PARK, ResourceType::BRICK).error == Error::INVALID_ARGUMENT);
     CHECK(e.bankTrade(ResourceType::BRICK, ResourceType::HEAT).error == Error::INSUFFICIENT_RESOURCES); // only 1
-    e.builder(0).gainResource(ResourceType::BRICK, 3); // now 4
+    const int rate = e.board().bankRate(e.builder(0), ResourceType::BRICK); // 4 unless Blue sits on a harbour
+    e.builder(0).gainResource(ResourceType::BRICK, rate - 1); // now exactly the rate
     Outcome o = e.bankTrade(ResourceType::BRICK, ResourceType::HEAT);
     CHECK(o.ok());
     CHECK(has(o, EventKind::BANK_TRADED));
@@ -374,7 +375,7 @@ void testLegalAndParsing() {
     GameEngine setup = makeEngine();
     CHECK(setup.toJson().find("\"legal\":{\"vertices\":[0,1,2") != std::string::npos); // all 54 open
     GameEngine e = startedEngine();
-    CHECK(e.toJson().find("\"legal\":{\"roll\":true}") != std::string::npos);
+    CHECK(e.toJson().find("\"legal\":{\"roll\":true,") != std::string::npos);
     CHECK(e.toJson().find("\"awaiting\":\"Blue\"") != std::string::npos);
     e.roll(12);
     auto legalPart = [](const std::string &json) {   // just the "legal":{...} section
@@ -410,6 +411,206 @@ void testLegalAndParsing() {
     out << eventsToJson(o.events);
 }
 
+
+// ---------------------------------------------------------------- harbours, roads, cards
+
+// a started game (Blue to roll) whose hands are replaced: cards[who][kind] and knights played
+GameEngine withCards(const int cards[4][5], const int knights[4]) {
+    GameEngine base = startedEngine();
+    std::istringstream in{base.saveString()};
+    std::string line, out;
+    while (std::getline(in, line) && line.rfind("dev ", 0) != 0) out += line + "\n";
+    out += "dev 1 0\n";
+    for (int b = 0; b < 4; ++b) {
+        for (int k = 0; k < 5; ++k) out += std::to_string(cards[b][k]) + " ";
+        out += std::to_string(knights[b]) + "\n";
+    }
+    return GameEngine::fromSave(out);
+}
+GameEngine withKnight(int count = 1, int played = 0) {
+    int cards[4][5] = {{count, 0, 0, 0, 0}, {0}, {0}, {0}};
+    int knights[4] = {played, 0, 0, 0};
+    return withCards(cards, knights);
+}
+
+void testHarbours() {
+    GameEngine e = startedEngine();
+    const auto &ports = e.board().ports();
+    CHECK(ports.size() == 9);
+    int generic = 0, specific = 0;
+    for (const Port &p : ports) {
+        if (p.resource < 0) { ++generic; CHECK(p.rate == 3); }
+        else { ++specific; CHECK(p.rate == 2); }
+        // a harbour sits on a coastal edge: both ends exist and are joined by that edge
+        auto [a, b] = e.board().edgeEnds(p.edge);
+        CHECK((a == p.a && b == p.b) || (a == p.b && b == p.a));
+    }
+    CHECK(generic == 4 && specific == 5);
+
+    // a builder with no residence on a harbour pays 4; owning one end lowers the rate
+    GameEngine g = makeEngine();
+    Builder &blue = g.builder(0);
+    const Port &first = g.board().ports()[0]; // a 3:1 harbour
+    CHECK(g.board().bankRate(blue, ResourceType::BRICK) == 4);
+    g.board().loadResidence(first.a, blue, 'B');
+    CHECK(g.board().bankRate(blue, ResourceType::BRICK) == 3);
+    const Port *two = nullptr;
+    for (const Port &p : g.board().ports()) if (p.resource >= 0) { two = &p; break; }
+    CHECK(two != nullptr);
+    if (two) {
+        Builder &red = g.builder(1);
+        g.board().loadResidence(two->a, red, 'B');
+        CHECK(g.board().bankRate(red, static_cast<ResourceType>(two->resource)) == 2);
+        ResourceType other = static_cast<ResourceType>((two->resource + 1) % 5);
+        CHECK(g.board().bankRate(red, other) >= 3);
+    }
+    // the bank trade charges that rate
+    GameEngine h = startedEngine();
+    h.roll(5);
+    const Port &gp = h.board().ports()[0];
+    if (!h.board().getVertex(gp.a).getResidence() && !h.board().getVertex(gp.b).getResidence()) {
+        h.board().loadResidence(gp.a, h.builder(0), 'B');
+        h.builder(0).gainResource(ResourceType::BRICK, 3);
+        int before = res(h, 0, ResourceType::BRICK);
+        CHECK(h.bankTrade(ResourceType::BRICK, ResourceType::WIFI).ok());
+        CHECK(res(h, 0, ResourceType::BRICK) == before - 3);
+    }
+}
+
+void testLongestRoad() {
+    GameEngine e = startedEngine();
+    e.roll(5);
+    giveAll(e, 0, 10);
+    const int chain[5] = {13, 18, 22, 31, 35}; // five connected edges starting at Blue's basement on 7
+    for (int i = 0; i < 4; ++i) CHECK(e.buildRoad(chain[i]).ok());
+    CHECK(e.board().longestRoad(e.builder(0)) == 4);
+    CHECK(e.longestRoadHolder() == -1);
+    Outcome o = e.buildRoad(chain[4]);
+    CHECK(o.ok());
+    CHECK(e.board().longestRoad(e.builder(0)) == 5);
+    CHECK(find(o, EventKind::LONGEST_ROAD, "Blue") != nullptr);
+    CHECK(e.longestRoadHolder() == 0);
+    CHECK(e.publicPoints(0) == 4); // two basements + the road
+    // an opponent's residence in the middle cuts the chain, and the bonus goes away
+    e.board().loadResidence(14, e.builder(1), 'B');
+    Outcome quiet;
+    e.endTurn();
+    CHECK(e.board().longestRoad(e.builder(0)) < 5);
+    CHECK(e.toJson().find("\"longestRoad\":") != std::string::npos);
+}
+
+void testDevCardsBuyAndPlay() {
+    GameEngine e = startedEngine();
+    e.roll(5);
+    CHECK(e.buyDevCard().error == Error::INSUFFICIENT_RESOURCES);
+    giveAll(e, 0, 3);
+    Outcome o = e.buyDevCard();
+    CHECK(o.ok());
+    CHECK(find(o, EventKind::DEV_BOUGHT, "Blue") != nullptr);
+    CHECK(e.devCardCount(0) == 1);
+    // a card bought this turn cannot be played this turn
+    CHECK(!e.canPlayDev(DevCard::KNIGHT));
+    CHECK(e.devDeckRemaining() == 24);
+    CHECK(e.toJson().find("\"devDeck\":24") != std::string::npos);
+
+    // knight before the roll: geese move, then the turn goes back to rolling
+    GameEngine k = withKnight();
+    CHECK(k.phase() == Phase::ROLL);
+    CHECK(k.playKnight().ok());
+    CHECK(k.phase() == Phase::MOVE_GEESE);
+    CHECK(k.playKnight().error == Error::WRONG_PHASE);
+    int tile = k.board().getGeeseTile() == 0 ? 1 : 0;
+    Outcome m = k.moveGeese(tile);
+    CHECK(m.ok());
+    if (k.phase() == Phase::STEAL) CHECK(k.steal(k.victims()[0]).ok());
+    CHECK(k.phase() == Phase::ROLL);
+    CHECK(k.roll(5).ok());
+    CHECK(k.endTurn().ok());
+
+    // no card, no play
+    GameEngine none = startedEngine();
+    CHECK(none.playKnight().error == Error::INVALID_ARGUMENT);
+
+    // one card per turn
+    GameEngine two = withKnight(2);
+    CHECK(two.roll(5).ok());
+    CHECK(two.playKnight().ok());
+    CHECK(two.moveGeese(two.board().getGeeseTile() == 0 ? 1 : 0).ok());
+    if (two.phase() == Phase::STEAL) two.steal(two.victims()[0]);
+    CHECK(two.phase() == Phase::ACTION);
+    CHECK(two.playKnight().error == Error::WRONG_PHASE);
+}
+
+void testLargestArmy() {
+    GameEngine e = withKnight(1, 2); // two knights already played, third is in hand
+    CHECK(e.largestArmyHolder() == -1);
+    Outcome o = e.playKnight();
+    CHECK(find(o, EventKind::LARGEST_ARMY, "Blue") != nullptr);
+    CHECK(e.largestArmyHolder() == 0);
+    CHECK(e.knightsPlayed(0) == 3);
+    CHECK(e.publicPoints(0) == 4);
+}
+
+void testRoadBuildingYearMonopoly() {
+    // road building: two roads for nothing
+    int cards[4][5] = {{0, 0, 1, 1, 1}, {0}, {0}, {0}};
+    int knights[4] = {0, 0, 0, 0};
+    GameEngine e = withCards(cards, knights);
+    e.roll(5);
+    CHECK(e.freeRoads() == 0);
+    int heatBefore = res(e, 0, ResourceType::HEAT), wifiBefore = res(e, 0, ResourceType::WIFI);
+    CHECK(e.playRoadBuilding().ok());
+    CHECK(e.freeRoads() == 2);
+    CHECK(e.buildRoad(13).ok());
+    CHECK(e.buildRoad(18).ok());
+    CHECK(e.freeRoads() == 0);
+    CHECK(res(e, 0, ResourceType::HEAT) == heatBefore && res(e, 0, ResourceType::WIFI) == wifiBefore);
+    CHECK(e.buildRoad(22).error == Error::INSUFFICIENT_RESOURCES); // the third one costs
+
+    // year of plenty: any two cards, but only one play a turn
+    GameEngine y = withCards(cards, knights);
+    y.roll(5);
+    int glass = res(y, 0, ResourceType::GLASS);
+    Outcome o = y.playYearOfPlenty(ResourceType::GLASS, ResourceType::GLASS);
+    CHECK(o.ok());
+    CHECK(res(y, 0, ResourceType::GLASS) == glass + 2);
+    CHECK(y.playMonopoly(ResourceType::BRICK).error == Error::WRONG_PHASE);
+    CHECK(y.endTurn().ok());
+
+    // monopoly: everyone else's cards of that kind move to the player
+    GameEngine m = withCards(cards, knights);
+    m.roll(5);
+    m.builder(1).gainResource(ResourceType::WIFI, 3);
+    m.builder(2).gainResource(ResourceType::WIFI, 2);
+    int mine = res(m, 0, ResourceType::WIFI);
+    Outcome mo = m.playMonopoly(ResourceType::WIFI);
+    CHECK(mo.ok());
+    const Event *ev = find(mo, EventKind::DEV_PLAYED, "Blue");
+    CHECK(ev != nullptr);
+    CHECK(res(m, 1, ResourceType::WIFI) == 0 && res(m, 2, ResourceType::WIFI) == 0 && res(m, 3, ResourceType::WIFI) == 0);
+    CHECK(res(m, 0, ResourceType::WIFI) >= mine + 5);
+}
+
+void testHiddenPointsAndSave() {
+    int cards[4][5] = {{0, 8, 0, 0, 0}, {0}, {0}, {0}};
+    int knights[4] = {0, 0, 0, 0};
+    GameEngine e = withCards(cards, knights);
+    CHECK(e.publicPoints(0) == 2);
+    CHECK(e.totalPoints(0) == 10);
+    std::string json = e.toJson();
+    CHECK(json.find("\"hiddenPoints\":8") != std::string::npos);
+    // a game with cards survives a save and load
+    GameEngine again = GameEngine::fromSave(e.saveString());
+    CHECK(again.totalPoints(0) == 10);
+    CHECK(again.devCardsHeld(0, DevCard::VICTORY_POINT) == 8);
+    // old saves (no card section) still load
+    GameEngine plain = startedEngine();
+    std::string text = plain.saveString();
+    text = text.substr(0, text.find("dev "));
+    GameEngine old = GameEngine::fromSave(text);
+    CHECK(old.devCardCount(0) == 0);
+}
+
 } // namespace
 
 int main() {
@@ -429,6 +630,12 @@ int main() {
     testSaveLoad();
     testJson();
     testLegalAndParsing();
+    testHarbours();
+    testLongestRoad();
+    testDevCardsBuyAndPlay();
+    testLargestArmy();
+    testRoadBuildingYearMonopoly();
+    testHiddenPointsAndSave();
     std::cout << checks << " checks, " << failures << " failures" << std::endl;
     return failures == 0 ? 0 : 1;
 }
