@@ -109,6 +109,9 @@ export class GameEngine {
     int freeRoads_ = 0;          // roads still free from a Road Building card
     bool devPlayed_ = false;     // one card per turn
     Phase afterGeese_ = Phase::ACTION; // where the game goes once the geese are settled
+    int turnsPlayed_ = 0;        // finished turns since the game began (not saved)
+    int offersThisTurn_ = 0;     // trade offers made by the active builder this turn
+    int lastOffer_[4] = {-100, -100, -100, -100}; // turnsPlayed_ when each builder last offered a trade
 
     void freshBuilders();
     Builder *byColour(const std::string &colour);
@@ -164,6 +167,9 @@ export class GameEngine {
     int longestRoadHolder() const { return longestHolder_; }
     int largestArmyHolder() const { return armyHolder_; }
     int freeRoads() const { return freeRoads_; }
+    int offersThisTurn() const { return offersThisTurn_; }
+    // finished turns since `builder` last offered a trade (large if never)
+    int turnsSinceOffer(int builder) const { return turnsPlayed_ - lastOffer_[builder]; }
     bool canPlayDev(DevCard c) const { return canPlay(c); } // for the active builder, this turn
     int devCardsHeld(int builder, DevCard c) const { return hands_[builder].cards[static_cast<int>(c)]; }
     int knightsPlayed(int builder) const { return hands_[builder].knights; }
