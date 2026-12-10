@@ -14,7 +14,7 @@ import { addSave } from "./saves.js";
 import { initGameBackground } from "./game-bg.js";
 
 const $ = (id) => document.getElementById(id);
-const BOT_DELAY = { normal: 900, fast: 220 };
+const BOT_DELAY = { normal: 420, fast: 90 };
 
 let botLoopRunning = false;
 let shownWinFor = null;

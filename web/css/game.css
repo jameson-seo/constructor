@@ -276,4 +276,4 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .dice[data-team="Yellow"] { --tc: #ff9d4d; --tl: #17120b; }
 .dice[data-team] { background: var(--tc); }
 .dice[data-team] .dice-label { color: var(--tl); }
-.dice[data-team] .dice-total { background: #17120b; color: #fffaf0; border-color: #fffaf0; box-shadow: 2px 2px 0 rgb(23 18 11 / .6); }
+.dice[data-team] .dice-total { background: transparent; border: 0; box-shadow: none; rotate: 0deg; color: #fff; font-size: 2rem; text-shadow: -2px 0 #17120b, 2px 0 #17120b, 0 -2px #17120b, 0 2px #17120b, -2px -2px #17120b, 2px -2px #17120b, -2px 2px #17120b, 2px 2px #17120b, 3px 3px 0 #17120b; }
