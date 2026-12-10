@@ -117,7 +117,6 @@ export function buildBoard(host) {
   // the board sits on a thick isometric slab with a hard offset shadow
   const slab = (dx, dy, fill, extra = {}) => el("polygon", { points: pts([[-14 + dx, 172 + dy], [300 + dx, 6 + dy], [614 + dx, 172 + dy], [300 + dx, 338 + dy]]), fill, ...extra });
   const shadow = el("g", { class: "art-shadow" }, [
-    slab(16, 30, "#17120b"),
     slab(0, 22, "#a8791a", { stroke: "#17120b", "stroke-width": 3, "stroke-linejoin": "round" }),
     slab(0, 0, "#f6c82c", { stroke: "#17120b", "stroke-width": 3, "stroke-linejoin": "round" }),
     el("polygon", { points: pts([[16, 172], [300, 24], [584, 172], [300, 320]]), fill: "none", stroke: "#17120b", "stroke-width": 1.6, "stroke-dasharray": "2 7", "stroke-linecap": "round" }),
@@ -152,7 +151,6 @@ export function buildBoard(host) {
   const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   const seaPts = [[-96, 172], [300, -37], [696, 172], [300, 381]]; // the slab scaled about its centre, so the border is even
   const sea = el("g", { class: "art-sea" }, [
-    el("polygon", { points: pts(seaPts.map(([x, y]) => [x + 10, y + 20])), fill: "#17120b" }),
     el("polygon", { points: pts(seaPts), fill: "#7ec8e8", stroke: "#17120b", "stroke-width": 3, "stroke-linejoin": "round" }),
     el("polygon", { points: pts(seaPts.map(([x, y]) => [300 + (x - 300) * 0.93, 172 + (y - 172) * 0.93])), fill: "none", stroke: "#fff", "stroke-opacity": 0.6, "stroke-width": 2, "stroke-dasharray": "3 9", "stroke-linecap": "round" }),
   ]);
