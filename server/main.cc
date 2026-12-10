@@ -367,7 +367,16 @@ WebResponse handleCommand(const std::string &text) {
             if (ok) c.accept = a->b;
             break;
         }
+        case CommandType::PLAY_YEAR_OF_PLENTY:
+            ok = needResource(body, "give", c.give) && needResource(body, "take", c.take);
+            break;
+        case CommandType::PLAY_MONOPOLY:
+            ok = needResource(body, "give", c.give);
+            break;
         case CommandType::ROLL_FAIR:
+        case CommandType::BUY_DEV_CARD:
+        case CommandType::PLAY_KNIGHT:
+        case CommandType::PLAY_ROAD_BUILDING:
         case CommandType::END_TURN:
             break;
     }

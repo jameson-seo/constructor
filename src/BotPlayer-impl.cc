@@ -84,9 +84,71 @@ namespace {
         return c;
     }
 
+    // the road that reaches the best unclaimed corner
+    int bestRoad(const GameEngine &e, int selfIdx) {
+        const Board &board = e.board();
+        const Builder &me = e.builder(selfIdx);
+        return best(board.legalRoadEdges(me), [&](int eIdx) {
+            auto [a, b] = board.edgeEnds(eIdx);
+            int s = 0;
+            for (int v : {a, b}) {
+                bool mine = false;
+                for (auto [rv, type] : board.residencesOf(me)) mine = mine || rv == v;
+                if (mine) continue;
+                s = std::max(s, board.vertexPips(v) * (board.vertexFree(v) ? 2 : 1));
+            }
+            return s;
+        });
+    }
+
+    // before the roll the only useful card is a knight, and only to unblock our own tile
+    Command beforeRoll(const GameEngine &e, int selfIdx) {
+        const Board &board = e.board();
+        if (e.canPlayDev(DevCard::KNIGHT) && e.devCardsHeld(selfIdx, DevCard::KNIGHT) > 0 &&
+            board.tileWeight(board.getGeeseTile(), e.builder(selfIdx)) > 0) {
+            return make(CommandType::PLAY_KNIGHT);
+        }
+        return make(CommandType::ROLL_FAIR);
+    }
+
     Command act(const GameEngine &e, int selfIdx) {
         const Board &board = e.board();
         const Builder &me = e.builder(selfIdx);
+
+        // roads from a Road Building card are free: spend them
+        if (e.freeRoads() > 0) {
+            int edge = bestRoad(e, selfIdx);
+            if (edge >= 0) return make(CommandType::BUILD_ROAD, edge);
+        }
+        // development cards: play what helps, one per turn
+        if (e.canPlayDev(DevCard::KNIGHT) && e.devCardsHeld(selfIdx, DevCard::KNIGHT) > 0) return make(CommandType::PLAY_KNIGHT);
+        if (e.canPlayDev(DevCard::ROAD_BUILDING) && e.devCardsHeld(selfIdx, DevCard::ROAD_BUILDING) > 0 &&
+            !board.legalRoadEdges(me).empty() && board.roadCount(me) <= MAX_ROADS - 2) {
+            return make(CommandType::PLAY_ROAD_BUILDING);
+        }
+        if (e.canPlayDev(DevCard::YEAR_OF_PLENTY) && e.devCardsHeld(selfIdx, DevCard::YEAR_OF_PLENTY) > 0) {
+            // ask for the two cards we are shortest of for the next building
+            Command c = make(CommandType::PLAY_YEAR_OF_PLENTY);
+            std::vector<ResourceType> need;
+            for (const auto &[type, amount] : BASEMENT_COST) if (me.getResource(type) < amount) need.push_back(type);
+            for (const auto &[type, amount] : TOWER_COST) if (me.getResource(type) < amount) need.push_back(type);
+            if (need.empty()) need = {ResourceType::GLASS, ResourceType::HEAT};
+            c.give = need[0];
+            c.take = need.size() > 1 ? need[1] : need[0];
+            return c;
+        }
+        if (e.canPlayDev(DevCard::MONOPOLY) && e.devCardsHeld(selfIdx, DevCard::MONOPOLY) > 0) {
+            // take the resource the others hold the most of
+            Command c = make(CommandType::PLAY_MONOPOLY);
+            int mostHeld = -1;
+            for (int r = 0; r < 5; ++r) {
+                int held = 0;
+                for (int i = 0; i < e.builderCount(); ++i)
+                    if (i != selfIdx) held += e.builder(i).getResource(static_cast<ResourceType>(r));
+                if (held > mostHeld) { mostHeld = held; c.give = static_cast<ResourceType>(r); }
+            }
+            return c;
+        }
 
         // stuck without one resource type but holding a hoard of another: use the bank
         int most = 0, fewest = 0;
@@ -96,7 +158,7 @@ namespace {
             if (me.getResource(order[i]) > me.getResource(order[most])) most = i;
             if (me.getResource(order[i]) < me.getResource(order[fewest])) fewest = i;
         }
-        if (me.getResource(order[most]) >= 4 && me.getResource(order[fewest]) == 0) {
+        if (me.getResource(order[most]) >= board.bankRate(me, order[most]) && me.getResource(order[fewest]) == 0) {
             Command c = make(CommandType::BANK_TRADE);
             c.give = order[most];
             c.take = order[fewest];
@@ -121,19 +183,11 @@ namespace {
 
         // only extend the road network when there is nowhere left to build
         if (spots.empty() && me.canAfford(ROAD_COST) && board.roadCount(me) < MAX_ROADS) {
-            int edge = best(board.legalRoadEdges(me), [&](int eIdx) {
-                auto [a, b] = board.edgeEnds(eIdx);
-                int s = 0;
-                for (int v : {a, b}) {
-                    bool mine = false;
-                    for (auto [rv, type] : board.residencesOf(me)) mine = mine || rv == v;
-                    if (mine) continue;
-                    s = std::max(s, board.vertexPips(v) * (board.vertexFree(v) ? 2 : 1));
-                }
-                return s;
-            });
+            int edge = bestRoad(e, selfIdx);
             if (edge >= 0) return make(CommandType::BUILD_ROAD, edge);
         }
+        // nothing to build: a development card is the best use of spare cards
+        if (me.canAfford(DEV_COST) && e.devDeckRemaining() > 0) return make(CommandType::BUY_DEV_CARD);
         return make(CommandType::END_TURN);
     }
 }
@@ -143,7 +197,7 @@ BotPlayer::BotPlayer(int self) : self{self} {}
 Command BotPlayer::nextCommand(const GameEngine &e) {
     switch (e.phase()) {
         case Phase::SETUP: return placeBasement(e, e.builder(self));
-        case Phase::ROLL: return make(CommandType::ROLL_FAIR);
+        case Phase::ROLL: return beforeRoll(e, self);
         case Phase::MOVE_GEESE: return moveGeese(e, self);
         case Phase::STEAL: return steal(e);
         case Phase::ACTION: return act(e, self);

@@ -21,7 +21,12 @@ export enum class CommandType {
     IMPROVE,          // number = vertex
     PROPOSE_TRADE,    // colour = partner, give / take
     RESPOND_TRADE,    // accept
-    BANK_TRADE,       // give 4 of `give`, receive 1 of `take`
+    BANK_TRADE,       // give the bank rate of `give` (4, 3 or 2), receive 1 of `take`
+    BUY_DEV_CARD,
+    PLAY_KNIGHT,
+    PLAY_ROAD_BUILDING,
+    PLAY_YEAR_OF_PLENTY, // give = first resource, take = second
+    PLAY_MONOPOLY,       // give = the resource to take from everyone
     END_TURN
 };
 
