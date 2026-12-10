@@ -253,7 +253,7 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 /* ---------- new game: one short page ---------- */
 .dialog-new { width: min(30rem, 94vw); }
 .seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 14px; }
-.seat { display: grid; place-items: center; height: 74px; background: var(--c); border: 3px solid #17120b; box-shadow: 4px 4px 0 #17120b; font: 800 0.95rem var(--font); color: #17120b; text-transform: uppercase; letter-spacing: 0.06em; transition: transform 0.25s cubic-bezier(.3,1.5,.5,1), opacity 0.2s; }
+.seat { display: grid; place-content: center; gap: 2px; text-align: center; cursor: pointer; height: 74px; background: var(--c); border: 3px solid #17120b; box-shadow: 4px 4px 0 #17120b; font: 800 0.95rem var(--font); color: #17120b; text-transform: uppercase; letter-spacing: 0.06em; transition: transform 0.25s cubic-bezier(.3,1.5,.5,1), opacity 0.2s; }
 .seat.human { transform: translateY(-4px) rotate(-2deg); }
 .seat.bot { opacity: 0.55; background-image: repeating-linear-gradient(45deg, rgb(23 18 11 / .12) 0 6px, transparent 6px 12px); }
 .count-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; }
@@ -264,3 +264,7 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .seg button:hover { background: #fff3c4; }
 .seg button[aria-pressed="true"] { background: #ffd23f; transform: translateY(-3px); box-shadow: 0 4px 0 #17120b; position: relative; z-index: 1; }
 .seat-note { margin-top: 12px; min-height: 1.4em; }
+
+.seat b { font: 800 0.8rem var(--font); } .seat small { font: 700 0.65rem var(--font); opacity: 0.8; }
+.seat:disabled { cursor: default; }
+.seat:not(:disabled):hover { transform: translateY(-6px) rotate(-2deg); }

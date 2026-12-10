@@ -43,12 +43,12 @@ function patterns() {
   const defs = el("defs");
   const pat = (id, w, h, kids, rot = 0) =>
     defs.append(el("pattern", { id, width: w, height: h, patternUnits: "userSpaceOnUse", patternTransform: `rotate(${rot})` }, kids));
-  const ln = (x1, y1, x2, y2) => el("path", { d: `M${x1} ${y1}L${x2} ${y2}`, stroke: INKC, "stroke-opacity": 0.22, "stroke-width": 2 });
-  pat("gp-BRICK", 20, 12, [ln(0, 0, 20, 0), ln(10, 0, 10, 6), ln(0, 6, 20, 6), ln(0, 6, 0, 12), ln(20, 6, 20, 12)]);
-  pat("gp-ENERGY", 12, 12, [ln(0, 0, 0, 12)], 35);
-  pat("gp-GLASS", 14, 14, [el("circle", { cx: 7, cy: 7, r: 2.2, fill: INKC, "fill-opacity": 0.22 })]);
-  pat("gp-HEAT", 24, 10, [el("path", { d: "M0 5 q6 -6 12 0 t12 0", fill: "none", stroke: INKC, "stroke-opacity": 0.22, "stroke-width": 2 })]);
-  pat("gp-WIFI", 16, 16, [el("path", { d: "M0 8 h16 M8 0 v16", stroke: INKC, "stroke-opacity": 0.2, "stroke-width": 1.6 })], 45);
+  const ln = (x1, y1, x2, y2, c = INKC, o = 0.3, w = 2) => el("path", { d: `M${x1} ${y1}L${x2} ${y2}`, stroke: c, "stroke-opacity": o, "stroke-width": w, "stroke-linecap": "round" });
+  pat("gp-BRICK", 22, 14, [ln(0, 7, 22, 7, "#6e1f0c", 0.55, 1.6), ln(0, 0, 22, 0, "#6e1f0c", 0.55, 1.6), ln(11, 0, 11, 7, "#6e1f0c", 0.55, 1.6), ln(0, 7, 0, 14, "#6e1f0c", 0.55, 1.6), ln(22, 7, 22, 14, "#6e1f0c", 0.55, 1.6)]);
+  pat("gp-ENERGY", 12, 12, [ln(0, 0, 0, 12, "#d6f58a", 0.85, 3)], 35);
+  pat("gp-GLASS", 16, 16, [el("rect", { x: 1, y: 1, width: 14, height: 14, fill: "none", stroke: "#fff", "stroke-opacity": 0.7, "stroke-width": 1.6 }), ln(8, 1, 8, 15, "#fff", 0.5, 1.2), ln(1, 8, 15, 8, "#fff", 0.5, 1.2)]);
+  pat("gp-HEAT", 24, 10, [el("path", { d: "M0 5 q6 -6 12 0 t12 0", fill: "none", stroke: "#ffe0aa", "stroke-opacity": 0.9, "stroke-width": 2.2, "stroke-linecap": "round" })]);
+  pat("gp-WIFI", 20, 20, [el("circle", { cx: 10, cy: 10, r: 3, fill: "#e4d9ff", "fill-opacity": 0.9 }), el("circle", { cx: 10, cy: 10, r: 8.5, fill: "none", stroke: "#e4d9ff", "stroke-opacity": 0.7, "stroke-width": 1.5 })]);
   pat("gp-PARK", 13, 13, [el("circle", { cx: 3, cy: 3, r: 1.6, fill: "#fff", "fill-opacity": 0.45 }), el("circle", { cx: 9.5, cy: 9.5, r: 1.6, fill: "#fff", "fill-opacity": 0.45 })]);
   return defs;
 }

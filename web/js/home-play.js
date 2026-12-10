@@ -55,9 +55,9 @@ export function initPlay(root) {
   function honk() {
     const x = +goose.dataset.cx + at.x, y = +goose.dataset.cy + at.y;
     const b = el("g", { class: "honk", "pointer-events": "none" }, [
-      el("rect", { x: x - 6, y: y - 52, width: 62, height: 24, fill: "#fff", stroke: "#17120b", "stroke-width": 2.5 }),
+      el("rect", { x: x - 6, y: y - 52, width: 70, height: 24, fill: "#fff", stroke: "#17120b", "stroke-width": 2.5 }),
       el("path", { d: `M${x + 4} ${y - 28} l6 10 l6 -10`, fill: "#fff", stroke: "#17120b", "stroke-width": 2.5, "stroke-linejoin": "round" }),
-      el("text", { x: x + 25, y: y - 35, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#17120b" }, ["HONK!"]),
+      el("text", { x: x + 29, y: y - 35, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#17120b" }, ["CLOSED!"]),
     ]);
     floaters.append(b);
     setTimeout(() => b.remove(), 1500);

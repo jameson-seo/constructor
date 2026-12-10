@@ -100,7 +100,7 @@ const road = (a, b, colour, dark) =>
   ]);
 
 export function buildBoard(host) {
-  const svg = el("svg", { viewBox: "-100 -80 800 500", role: "img", "aria-label": "A floating building-site board with tiles, pieces and the Inspector", class: "art-board" });
+  const svg = el("svg", { viewBox: "-110 -70 830 490", role: "img", "aria-label": "A floating building-site board with tiles, pieces and the Inspector", class: "art-board" });
   svg.append(patterns());
 
   // centre every row horizontally
@@ -132,7 +132,7 @@ export function buildBoard(host) {
     return [v[0], v[1] - 0];
   };
   const pieces = el("g", { class: "pieces" });
-  const blue = ["#3f78e0", "#254a96"], red = ["#e0463a", "#8f251d"], white = ["#f4efe4", "#a8a090"], orange = ["#f19a2a", "#9c5e0c"];
+  const blue = ["#ff6b9d", "#b3315f"], red = ["#3b9be6", "#1f5e96"], white = ["#7a4fe0", "#47298f"], orange = ["#ff9d4d", "#b35a14"];
   pieces.append(
     road(at(2, 1, 4), at(2, 1, 5), ...blue), road(at(2, 3, 2), at(2, 3, 3), ...red),
     road(at(1, 1, 0), at(1, 1, 1), ...white), road(at(3, 1, 5), at(3, 1, 0), ...orange),
@@ -150,9 +150,9 @@ export function buildBoard(host) {
 
   // the sea around the island, with harbour buoys
   const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-  const seaPts = [[-74, 172], [300, -34], [674, 172], [300, 378]];
+  const seaPts = [[-96, 172], [300, -37], [696, 172], [300, 381]]; // the slab scaled about its centre, so the border is even
   const sea = el("g", { class: "art-sea" }, [
-    el("polygon", { points: pts(seaPts.map(([x, y]) => [x + 14, y + 30])), fill: "#17120b" }),
+    el("polygon", { points: pts(seaPts.map(([x, y]) => [x + 10, y + 20])), fill: "#17120b" }),
     el("polygon", { points: pts(seaPts), fill: "#7ec8e8", stroke: "#17120b", "stroke-width": 3, "stroke-linejoin": "round" }),
     el("polygon", { points: pts(seaPts.map(([x, y]) => [300 + (x - 300) * 0.93, 172 + (y - 172) * 0.93])), fill: "none", stroke: "#fff", "stroke-opacity": 0.6, "stroke-width": 2, "stroke-dasharray": "3 9", "stroke-linecap": "round" }),
   ]);
