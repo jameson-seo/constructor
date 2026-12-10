@@ -14,7 +14,7 @@ import { addSave } from "./saves.js";
 import { initGameBackground } from "./game-bg.js";
 
 const $ = (id) => document.getElementById(id);
-const BOT_DELAY = { normal: 420, fast: 90 };
+const BOT_DELAY = { normal: 900, fast: 220 };
 
 let botLoopRunning = false;
 let shownWinFor = null;
@@ -117,8 +117,10 @@ async function apply(data) {
   const me = pickMe({ ...data, humans: data.humans });
 
   const rolled = events.find((e) => e.kind === "ROLLED");
-  if (rolled) $("dice").dataset.team = rolled.colour;
-  await showDice($("dice"), rolled.number, fac(rolled.colour));
+  if (rolled) {
+    $("dice").dataset.team = rolled.colour;
+    await showDice($("dice"), rolled.number, fac(rolled.colour));
+  }
 
   const fresh = { vertices: new Set(), edges: new Set() };
   const log = [...prev.log];
@@ -162,13 +164,18 @@ function resync(data) {
 async function send(command) {
   if (store.get().busy) return;
   store.set({ busy: true });
-  const r = await api.command(command);
-  if (r.ok) await apply(r.data);
-  else {
-    toast(r.error.message);
-    resync(r.data);
+  try {
+    const r = await api.command(command);
+    if (r.ok) await apply(r.data);
+    else {
+      toast(r.error.message);
+      resync(r.data);
+    }
+  } catch (err) {
+    console.error(err); // never leave the board stuck on "Working…"
+  } finally {
+    store.set({ busy: false });
   }
-  store.set({ busy: false });
   runBots();
 }
 
@@ -192,6 +199,8 @@ async function runBots() {
       }
       await apply(r.data);
     }
+  } catch (err) {
+    console.error(err);
   } finally {
     botLoopRunning = false;
     store.set({ busy: false });
