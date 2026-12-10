@@ -22,6 +22,7 @@ bash compile.sh order.txt constructor   # module build order is in order.txt
 ## Tests
 ```bash
 bash tests/run.sh           # engine unit tests (engine + bot suites) + validates emitted JSON parses
+node tests/playthrough.mjs  # scripted human plays whole games over HTTP and must see every feature (needs a built server)
 bash tests/golden/run.sh    # CLI golden transcript; run after building src/constructor
 bash tests/golden/run.sh --update   # only when CLI output is changed on purpose
 ```
@@ -34,7 +35,7 @@ Source files must stay LF (see .gitattributes); CRLF breaks `compile.sh`.
 - `Game` (done): thin terminal driver over `GameEngine`; output unchanged from the course version (golden test).
 
 - `Player` / `Command` / `playBots` (done): commands are plain values applied with `apply(engine, cmd)`; `playBots` lets bots act until a human must decide. A human is just a `nullptr` player.
-- `BotPlayer` (done): deterministic heuristic bot (no RNG). 40 seeded bot-only games all finish, avg ~160 builder-turns. Bots use the bank (at harbour rates) and play development cards, but do not propose player trades yet.
+- `BotPlayer` (done): deterministic heuristic bot (no RNG). 40 seeded bot-only games all finish, avg ~160 builder-turns. Bots use the bank (at harbour rates), play development cards, and propose 1-for-1 trades to other builders (bots or humans): only when one card short of the next build and holding a spare, to a builder who would plausibly accept, never to someone at 8+ points, at most one offer a turn and once every 12 finished turns per bot (about 10 offers in a 125-turn game). Bots accept a trade only if it moves them towards a build.
 - Engine also has `bankTrade` (4 of one for 1 of another).
 
 - Server (done): `server/main.cc` (routes, JSON in/out, bots) + `server/web.cc` (cpp-httplib in its own plain TU: GCC can't mix `#include` of system headers with module header-unit imports). API in `docs/api.md`.
@@ -45,7 +46,7 @@ Source files must stay LF (see .gitattributes); CRLF breaks `compile.sh`.
 `web/`: main menu (light Memphis/neobrutalist poster scene built by `web/js/home-art.js`: isometric campus board on a slab, scattered geometric shapes, hard-shadow cards and nav chips, callouts, and a one-option-at-a-time menu rolled by arrows/wheel/keys/swipe), then the game: SVG board, panels, dialogs, bot pacing via `/api/bot-step`, save/load (`/api/save`, `/api/load`; saves live in localStorage and can be downloaded). Theme: Hallmark "Rim" for the game screen (dark, hairlines, square, gold accent). Animation skills are installed (gsap, motion); GSAP is not used and would need a vendored local file. Launch with `play.bat` / `play.sh` (builds on first run). Verified by hand in the browser; no automated browser tests yet.
 
 ## Remaining
-README demo GIF, bots proposing trades, Playwright tests, LICENSE (after agreeing with Muaaz).
+README demo GIF, Playwright tests, LICENSE (after agreeing with Muaaz).
 
 ## Conventions
 - Follow the `cpp-fullstack` skill for all backend and frontend work, including the **API/frontend sync rule**.

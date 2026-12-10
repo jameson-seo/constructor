@@ -444,6 +444,8 @@ Outcome GameEngine::proposeTrade(const std::string &colour, ResourceType give, R
     Outcome o;
     o.events.push_back(std::move(e));
     phase_ = Phase::TRADE_RESPONSE;
+    ++offersThisTurn_;
+    lastOffer_[activeIndex()] = turnsPlayed_;
     return o;
 }
 
@@ -576,6 +578,8 @@ Outcome GameEngine::endTurn() {
     for (auto &h : hands_) for (int k = 0; k < NUM_DEV_KINDS; ++k) h.fresh[k] = 0; // bought cards can be played from now on
     devPlayed_ = false;
     freeRoads_ = 0;
+    offersThisTurn_ = 0;
+    ++turnsPlayed_;
     curTurn = (curTurn + 1) % NUM_BUILDERS;
     e.other = active().getColour();
     phase_ = Phase::ROLL;

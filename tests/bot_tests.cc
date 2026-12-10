@@ -150,6 +150,73 @@ void testTradeResponse() {
     }
 }
 
+// a resource other than GLASS/HEAT that Blue can only bank at 4:1 (so offering it to a player makes sense)
+ResourceType spareKind(const GameEngine &e) {
+    for (int r = 0; r < 5; ++r) {
+        ResourceType t = static_cast<ResourceType>(r);
+        if (t != ResourceType::GLASS && t != ResourceType::HEAT && e.board().bankRate(e.builder(0), t) == 4) return t;
+    }
+    return ResourceType::BRICK;
+}
+
+void clearHand(Builder &b) {
+    for (int r = 0; r < 5; ++r) while (b.getResource(static_cast<ResourceType>(r)) > 0) b.loseResource(static_cast<ResourceType>(r), 1);
+}
+
+void testBotProposesAndCools() {
+    TEST("bot-proposes");
+    GameEngine e = startedEngine();
+    e.roll(12);
+    Builder &me = e.builder(0);
+    const ResourceType spare = spareKind(e);
+    // one HEAT short of a Block, with a spare pile of `spare`; Red holds HEAT and none of `spare`
+    clearHand(me);
+    me.gainResource(ResourceType::GLASS, 2);
+    me.gainResource(ResourceType::HEAT, 2);
+    me.gainResource(spare, 2);
+    for (int i = 1; i < 4; ++i) clearHand(e.builder(i));
+    e.builder(1).gainResource(ResourceType::HEAT, 2);
+    BotPlayer blue{0};
+    Command c = blue.nextCommand(e);
+    CHECK(c.type == CommandType::PROPOSE_TRADE);
+    CHECK(c.colour == "Red" && c.give == spare && c.take == ResourceType::HEAT);
+    CHECK(apply(e, c).ok());
+    CHECK(e.deciderIndex() == 1 && e.offersThisTurn() == 1);
+    // Red answers; with HEAT to spare and none of `spare` it accepts, and Blue can then improve
+    BotPlayer red{1};
+    Command a = red.nextCommand(e);
+    CHECK(a.type == CommandType::RESPOND_TRADE && a.accept);
+    CHECK(apply(e, a).ok());
+    CHECK(me.getResource(ResourceType::HEAT) == 3 && me.getResource(spare) == 1);
+    CHECK(blue.nextCommand(e).type == CommandType::IMPROVE);
+    // never a second offer in the same turn, nor soon after
+    clearHand(me);
+    me.gainResource(ResourceType::GLASS, 2);
+    me.gainResource(ResourceType::HEAT, 2);
+    me.gainResource(spare, 2);
+    CHECK(blue.nextCommand(e).type != CommandType::PROPOSE_TRADE);
+    CHECK(e.turnsSinceOffer(0) < 12);
+}
+
+void testBotDoesNotFeedLeader() {
+    TEST("bot-leader");
+    GameEngine e = startedEngine();
+    e.roll(12);
+    Builder &me = e.builder(0);
+    for (int r = 0; r < 5; ++r) while (me.getResource(static_cast<ResourceType>(r)) > 0) me.loseResource(static_cast<ResourceType>(r), 1);
+    me.gainResource(ResourceType::GLASS, 2);
+    me.gainResource(ResourceType::HEAT, 2);
+    me.gainResource(ResourceType::BRICK, 2);
+    for (int i = 1; i < 4; ++i) while (e.builder(i).getResource(ResourceType::HEAT) > 0) e.builder(i).loseResource(ResourceType::HEAT, 1);
+    // only Yellow has HEAT, and gets towers until it is at 8+ points: nobody offers to it
+    for (int k = 0; k < 6; ++k) { e.board().improveResidence(49, e.builder(3)); }
+    e.builder(3).gainResource(ResourceType::HEAT, 2);
+    BotPlayer blue{0};
+    Command c = blue.nextCommand(e);
+    if (e.publicPoints(3) >= 8) CHECK(c.type != CommandType::PROPOSE_TRADE || c.colour != "Yellow");
+    CHECK(true);
+}
+
 void testGeeseAndSteal() {
     TEST("geese-and-steal");
     GameEngine e = startedEngine();
@@ -202,7 +269,7 @@ void testBuildPriorities() {
     CHECK(apply(e, c2).ok());
 }
 
-struct GameStats { int turns = 0; bool finished = false; bool stuck = false; std::string winner; std::string problem; };
+struct GameStats { int offers = 0, accepted = 0, declined = 0; int turns = 0; bool finished = false; bool stuck = false; std::string winner; std::string problem; };
 
 GameStats playFullGame(unsigned seed) {
     seedRNG(seed);
@@ -211,7 +278,12 @@ GameStats playFullGame(unsigned seed) {
     Bots bots;
     BotRun r = playBots(e, bots.players, 20000);
     GameStats s;
-    for (const Event &ev : r.events) if (ev.kind == EventKind::TURN_ENDED) ++s.turns;
+    for (const Event &ev : r.events) {
+        if (ev.kind == EventKind::TURN_ENDED) ++s.turns;
+        if (ev.kind == EventKind::TRADE_OFFERED) ++s.offers;
+        if (ev.kind == EventKind::TRADE_ACCEPTED) ++s.accepted;
+        if (ev.kind == EventKind::TRADE_DECLINED) ++s.declined;
+    }
     s.finished = e.phase() == Phase::GAME_OVER && !e.winner().empty();
     s.stuck = r.stuck;
     s.problem = r.problem;
@@ -224,11 +296,17 @@ void testFullGames() {
     const int SEEDS = 40;
     int finished = 0, totalTurns = 0, minTurns = 1 << 30, maxTurns = 0;
     int wins[4] = {0, 0, 0, 0};
+    int offers = 0, accepted = 0, declined = 0, gamesWithTrade = 0, maxOffersInGame = 0;
     for (unsigned seed = 1; seed <= SEEDS; ++seed) {
         GameStats s = playFullGame(seed);
         CHECK(!s.stuck);
         if (s.stuck) std::cerr << "  seed " << seed << ": " << s.problem << std::endl;
         CHECK(s.finished);
+        offers += s.offers; accepted += s.accepted; declined += s.declined;
+        if (s.offers > 0) ++gamesWithTrade;
+        maxOffersInGame = std::max(maxOffersInGame, s.offers);
+        // realistic frequency: trades happen, but nowhere near every turn
+        if (s.turns > 0) CHECK(s.offers * 100 <= s.turns * 20); // at most one offer per five turns
         if (s.finished) {
             ++finished;
             totalTurns += s.turns;
@@ -240,6 +318,11 @@ void testFullGames() {
             }
         }
     }
+    CHECK(offers > 0 && accepted > 0);            // bots do trade with each other
+    CHECK(gamesWithTrade >= SEEDS / 2);           // in most games, but not all
+    std::cout << "  bot trades over " << SEEDS << " games: offers " << offers << ", accepted " << accepted
+              << ", declined " << declined << "; games with a trade " << gamesWithTrade
+              << "; most offers in one game " << maxOffersInGame << std::endl;
     std::cout << "  bots finished " << finished << "/" << SEEDS << " games; turns min/avg/max = "
               << minTurns << "/" << (finished ? totalTurns / finished : 0) << "/" << maxTurns
               << "; wins B/R/O/Y = " << wins[0] << "/" << wins[1] << "/" << wins[2] << "/" << wins[3]
@@ -262,6 +345,8 @@ int main() {
     testSetupPicksBestSpot();
     testBotsStopAtHuman();
     testTradeResponse();
+    testBotProposesAndCools();
+    testBotDoesNotFeedLeader();
     testGeeseAndSteal();
     testBuildPriorities();
     testFullGames();

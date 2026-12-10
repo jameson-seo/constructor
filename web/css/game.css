@@ -268,3 +268,12 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .seat b { font: 800 0.8rem var(--font); } .seat small { font: 700 0.65rem var(--font); opacity: 0.8; }
 .seat:disabled { cursor: default; }
 .seat:not(:disabled):hover { transform: translateY(-6px) rotate(-2deg); }
+
+/* the dice card takes the colour of whoever rolled */
+.dice[data-team="Blue"] { --tc: #ff6b9d; --tl: #17120b; }
+.dice[data-team="Red"] { --tc: #3b9be6; --tl: #17120b; }
+.dice[data-team="Orange"] { --tc: #7a4fe0; --tl: #fffaf0; }
+.dice[data-team="Yellow"] { --tc: #ff9d4d; --tl: #17120b; }
+.dice[data-team] { background: var(--tc); }
+.dice[data-team] .dice-label { color: var(--tl); }
+.dice[data-team] .dice-total { background: #17120b; color: #fffaf0; border-color: #fffaf0; box-shadow: 2px 2px 0 rgb(23 18 11 / .6); }

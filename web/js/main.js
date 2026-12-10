@@ -117,7 +117,8 @@ async function apply(data) {
   const me = pickMe({ ...data, humans: data.humans });
 
   const rolled = events.find((e) => e.kind === "ROLLED");
-  if (rolled) await showDice($("dice"), rolled.number, fac(rolled.colour));
+  if (rolled) $("dice").dataset.team = rolled.colour;
+  await showDice($("dice"), rolled.number, fac(rolled.colour));
 
   const fresh = { vertices: new Set(), edges: new Set() };
   const log = [...prev.log];

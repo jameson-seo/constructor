@@ -4,6 +4,7 @@ import Board;
 import Builder;
 import ResourceType;
 import <algorithm>;
+import <map>;
 import <string>;
 import <vector>;
 
@@ -74,13 +75,88 @@ namespace {
         return c;
     }
 
+    using Cost = std::map<ResourceType, int>;
+
+    // what the bot is saving up for, most wanted first: a cabin if there is room, then an upgrade, then a blueprint
+    std::vector<Cost> goals(const GameEngine &e, int selfIdx) {
+        const Board &board = e.board();
+        const Builder &me = e.builder(selfIdx);
+        std::vector<Cost> out;
+        if (!board.legalResidenceSpots(me, false).empty()) out.push_back(BASEMENT_COST);
+        bool house = false, tower = false;
+        for (auto [v, type] : board.residencesOf(me)) { house = house || type == 'B'; tower = tower || type == 'H'; }
+        if (tower) out.push_back(TOWER_COST);
+        if (house) out.push_back(HOUSE_COST);
+        if (e.devDeckRemaining() > 0) out.push_back(DEV_COST);
+        return out;
+    }
+
+    int need(const Cost &cost, ResourceType r) {
+        auto it = cost.find(r);
+        return it == cost.end() ? 0 : it->second;
+    }
+
+    // cards still missing for a goal
+    int missing(const Builder &me, const Cost &cost) {
+        int total = 0;
+        for (const auto &[type, amount] : cost) total += std::max(0, amount - me.getResource(type));
+        return total;
+    }
+
+    bool wouldAccept(const GameEngine &e, int meIdx, int proposer, ResourceType give, ResourceType take);
+
+    // Offer a swap when one card short of the next build and holding a spare of something else.
+    // Rare on purpose: at most one offer a turn, and not again for 12 finished turns (three rounds).
+    bool wantsToTrade(const GameEngine &e, int selfIdx, Command &out) {
+        if (e.offersThisTurn() > 0 || e.turnsSinceOffer(selfIdx) < 12) return false;
+        const Builder &me = e.builder(selfIdx);
+        for (const Cost &goal : goals(e, selfIdx)) {
+            if (missing(me, goal) != 1) continue;
+            ResourceType want = ResourceType::BRICK;
+            for (const auto &[type, amount] : goal) if (me.getResource(type) < amount) want = type;
+            // the biggest spare pile (more than the goal needs) is what we offer
+            int spare = 0;
+            ResourceType offer = want;
+            for (int r = 0; r < 5; ++r) {
+                ResourceType t = static_cast<ResourceType>(r);
+                if (t == want) continue;
+                int extra = me.getResource(t) - need(goal, t);
+                if (extra > spare) { spare = extra; offer = t; }
+            }
+            if (spare < 1) continue;
+            // ask the weakest builder who has the card and would plausibly say yes
+            int partner = -1;
+            for (int i = 0; i < e.builderCount(); ++i) {
+                if (i == selfIdx || e.builder(i).getResource(want) < 1 || !wouldAccept(e, i, selfIdx, offer, want)) continue;
+                if (partner < 0 || e.publicPoints(i) < e.publicPoints(partner)) partner = i;
+            }
+            if (partner < 0) continue;
+            out = make(CommandType::PROPOSE_TRADE);
+            out.colour = e.builder(partner).getColour();
+            out.give = offer;
+            out.take = want;
+            return true;
+        }
+        return false;
+    }
+
+    // would builder `me` accept receiving `give` for `take` from `proposer`?
+    // yes if it moves them towards a build and costs nothing they need
+    bool wouldAccept(const GameEngine &e, int meIdx, int proposer, ResourceType give, ResourceType take) {
+        const Builder &me = e.builder(meIdx);
+        if (e.publicPoints(proposer) >= 8) return false; // not feeding the leader
+        for (const Cost &goal : goals(e, meIdx)) {
+            if (me.getResource(give) < need(goal, give) && me.getResource(take) - need(goal, take) >= 1) return true;
+        }
+        // no plan in mind: swap a card we hold twice over for one we lack entirely
+        return me.getResource(give) == 0 && me.getResource(take) >= 2;
+    }
+
     Command respondToTrade(const GameEngine &e, int selfIdx) {
         Command c = make(CommandType::RESPOND_TRADE);
         auto offer = e.pendingTrade();
         if (!offer) return c;
-        const Builder &me = e.builder(selfIdx);
-        // I receive `give` and hand over `take`
-        c.accept = me.getResource(offer->give) == 0 && me.getResource(offer->take) >= 2;
+        c.accept = wouldAccept(e, selfIdx, e.activeIndex(), offer->give, offer->take);
         return c;
     }
 
@@ -186,6 +262,8 @@ namespace {
             int edge = bestRoad(e, selfIdx);
             if (edge >= 0) return make(CommandType::BUILD_ROAD, edge);
         }
+        Command offer;
+        if (wantsToTrade(e, selfIdx, offer)) return offer;
         // nothing to build: a development card is the best use of spare cards
         if (me.canAfford(DEV_COST) && e.devDeckRemaining() > 0) return make(CommandType::BUY_DEV_CARD);
         return make(CommandType::END_TURN);
