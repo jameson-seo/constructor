@@ -145,6 +145,10 @@ async function main() {
     check(s.tiles.length === 19 && s.builders.length === 4, "19 tiles, 4 builders");
     check(s.legal.vertices.length === 54, "all 54 vertices legal at the start");
     check(s.costs.bankRate === 4 && s.costs.road.HEAT === 1, "costs are included");
+    check(s.costs.devCard.GLASS === 1 && s.devDeck === 25, "development card cost and deck size");
+    check(s.ports.length === 9 && s.ports.filter((p) => p.rate === 2).length === 5, "nine harbours, five of them 2:1");
+    check(s.longestRoad === null && s.largestArmy === null, "no bonuses at the start");
+    check(s.builders[0].devCards.KNIGHT === 0 && s.builders[0].hiddenPoints === 0, "builders carry card counts");
     check(Array.isArray(r.json.events) && r.json.events.length === 0, "no events yet");
 
     r = await get("/api/state");
@@ -165,6 +169,10 @@ async function main() {
     check(r.status === 400 && r.json.error.code === "INVALID_LOCATION" && r.json.state, "illegal vertex is INVALID_LOCATION");
     r = await command({ type: "ROLL" });
     check(r.status === 400 && r.json.error.code === "WRONG_PHASE", "rolling during setup is WRONG_PHASE");
+    r = await command({ type: "BUY_DEV_CARD" });
+    check(r.status === 400 && r.json.error.code === "WRONG_PHASE", "buying a card during setup is WRONG_PHASE");
+    r = await command({ type: "PLAY_YEAR_OF_PLENTY", give: "GLASS" });
+    check(r.status === 400 && r.json.error.code === "BAD_REQUEST", "year of plenty needs two resources");
 
     r = await command({ type: "PLACE_BASEMENT", number: 7 });
     check(r.status === 200 && r.json.events[0].kind === "BUILT_RESIDENCE" && r.json.events[0].number === 7, "placing a basement emits BUILT_RESIDENCE");
