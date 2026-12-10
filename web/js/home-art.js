@@ -100,7 +100,7 @@ const road = (a, b, colour, dark) =>
   ]);
 
 export function buildBoard(host) {
-  const svg = el("svg", { viewBox: "-110 -70 830 490", role: "img", "aria-label": "A floating building-site board with tiles, pieces and the Inspector", class: "art-board" });
+  const svg = el("svg", { viewBox: "-24 -22 662 402", role: "img", "aria-label": "A floating building-site board with tiles, pieces and the Inspector", class: "art-board" });
   svg.append(patterns());
 
   // centre every row horizontally
