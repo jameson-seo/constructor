@@ -2,6 +2,7 @@
 // They only collect choices; main.js sends the resulting commands.
 
 import { RESOURCES, RESOURCE_NAMES, COLOURS, DEV, fac } from "./store.js";
+import { initTutorial } from "./tutorial.js";
 import { listSaves, deleteSave, downloadSave, parseSaveFile, formatSavedAt } from "./saves.js";
 
 const $ = (id) => document.getElementById(id);
@@ -21,7 +22,10 @@ function fillSelect(select, options, selected) {
 const resourceOptions = (hand, needCount) =>
   RESOURCES.map((r) => [r, hand ? `${RESOURCE_NAMES[r]} (you have ${hand[r]})` : RESOURCE_NAMES[r], hand && hand[r] < needCount]);
 
+let openTutorial = () => {};
+
 export function initDialogs(h) {
+  openTutorial = initTutorial();
   // close buttons
   document.querySelectorAll("dialog [data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
 
@@ -167,8 +171,7 @@ export function openLoad() {
 }
 
 export function openHelp() {
-  const d = $("help-dialog");
-  if (!d.open) d.showModal();
+  openTutorial();
 }
 
 export function openTrade(state, me) {

@@ -11,6 +11,7 @@ import { showDice, floatText, sleep } from "./animate.js";
 import { initDialogs, openCard, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
 import { initHome, setView, currentView, showHomeStatus } from "./home.js";
 import { addSave } from "./saves.js";
+import { initGameBackground } from "./game-bg.js";
 
 const $ = (id) => document.getElementById(id);
 const BOT_DELAY = { normal: 900, fast: 220 };
@@ -265,6 +266,7 @@ async function init() {
   const layout = computeLayout(t.data.topology, 60);
   store.set({ topology: t.data.topology, layout });
 
+  initGameBackground($("bg-shapes"));
   initDialogs({
     hasGame: () => Boolean(store.get().game),
     onStart: startGame,
