@@ -183,13 +183,15 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 /* build spots: small quiet dots that wake up on hover */
 .hotspot-v { cursor: pointer; }
 .hotspot-v .hs-hit { fill: transparent; }
-.hotspot-v .hs-dot { fill: #fffaf0; stroke: #ff3d8b; stroke-width: 2; animation: hs 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; transition: fill 0.12s; }
-@keyframes hs { 50% { transform: scale(1.35); } }
-.hotspot-v:hover .hs-dot, .hotspot-v:focus-visible .hs-dot { fill: #ff3d8b; animation: none; transform: scale(1.7); }
+.hotspot-v .hs-dot { fill: #ff3d8b; stroke: #17120b; stroke-width: 2.5; transform-box: fill-box; transform-origin: center; transition: fill 0.12s, transform 0.12s; }
+.hotspot-v .hs-ring { fill: none; stroke: #fffaf0; stroke-width: 2.5; transform-box: fill-box; transform-origin: center; animation: hs-ring 1.6s ease-out infinite; pointer-events: none; }
+@keyframes hs-ring { from { transform: scale(0.8); opacity: 1; } to { transform: scale(2.1); opacity: 0; } }
+.hotspot-v:hover .hs-dot, .hotspot-v:focus-visible .hs-dot { fill: #ffd23f; transform: scale(1.5); }
 .hotspot-v:focus-visible { outline: none; }
-.hotspot-e-show { stroke: #ff3d8b; stroke-linecap: round; opacity: 0.8; pointer-events: none; }
+.hotspot-e-show { stroke: #ff3d8b; stroke-linecap: round; opacity: 1; pointer-events: none; }
+.hotspot-e-under { stroke: #17120b; stroke-linecap: round; pointer-events: none; }
 .hotspot-e-hit { stroke: transparent; cursor: pointer; }
-.hotspot-e-hit:hover + .hotspot-e-show { opacity: 1; stroke-width: 7; }
+.hotspot-e-hit:hover ~ .hotspot-e-show { stroke: #ffd23f; }
 .geese { transition: transform 0.7s var(--ease-in-out); }
 .geese-bg { fill: #fff; stroke: #17120b; stroke-width: 2.4; }
 .geese-icon { color: #17120b; }
@@ -219,7 +221,7 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 }
 @media (prefers-reduced-motion: reduce) {
   body.game-enter * { animation: none !important; }
-  .player.turn, .hotspot-v .hs-dot { animation: none; }
+  .player.turn, .hotspot-v .hs-ring { animation: none; }
 }
 
 /* ---------- background shapes ---------- */
@@ -247,3 +249,18 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .toast.info { background: #ffd23f; color: #17120b; box-shadow: 5px 5px 0 #17120b; }
 .toast.info::before { content: "i"; background: #bfe0ff; }
 @keyframes toast-in { from { translate: -50% 40px; opacity: 0; } }
+
+/* ---------- new game: one short page ---------- */
+.dialog-new { width: min(30rem, 94vw); }
+.seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 14px; }
+.seat { display: grid; place-items: center; height: 74px; background: var(--c); border: 3px solid #17120b; box-shadow: 4px 4px 0 #17120b; font: 800 0.95rem var(--font); color: #17120b; text-transform: uppercase; letter-spacing: 0.06em; transition: transform 0.25s cubic-bezier(.3,1.5,.5,1), opacity 0.2s; }
+.seat.human { transform: translateY(-4px) rotate(-2deg); }
+.seat.bot { opacity: 0.55; background-image: repeating-linear-gradient(45deg, rgb(23 18 11 / .12) 0 6px, transparent 6px 12px); }
+.count-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; }
+.count-label { font: 800 0.8rem var(--font); text-transform: uppercase; letter-spacing: 0.08em; color: #17120b; }
+.seg { display: flex; }
+.seg button { width: 46px; height: 42px; margin-left: -3px; font: 800 1.1rem var(--mono); color: #17120b; background: #fff; border: 3px solid #17120b; cursor: pointer; transition: background 0.12s, transform 0.12s; }
+.seg button:first-child { margin-left: 0; }
+.seg button:hover { background: #fff3c4; }
+.seg button[aria-pressed="true"] { background: #ffd23f; transform: translateY(-3px); box-shadow: 0 4px 0 #17120b; position: relative; z-index: 1; }
+.seat-note { margin-top: 12px; min-height: 1.4em; }

@@ -43,18 +43,36 @@ const SLIDES = [
     ],
   },
   {
-    title: "1. Place your two starting cabins",
+    title: "What you build",
     art: svg(
-      `${hex(150, 50, 40, "ENERGY")}${hex(210, 80, 40, "GLASS")}${hex(150, 110, 40, "BRICK")}` +
-      `${token(138, 66, 9)}${token(224, 94, 5)}${token(138, 126, 8)}` +
-      `${dot(190, 50, "t-pulse")}${dot(110, 110, "t-pulse d2")}${dot(170, 80, "t-pulse d3")}` +
-      `${cabin(170, 80, "t-drop", C.you, 1.5)}` +
-      `${chip(170, 80, "ENERGY", "t-fly a")}${chip(170, 80, "GLASS", "t-fly b")}${chip(170, 80, "BRICK", "t-fly c")}` +
-      `${label(160, 182, "Click a glowing dot to build there", 11)}`,
+      `<rect x="14" y="14" width="292" height="162" rx="6" fill="${C.paper}" stroke="${C.ink}" stroke-width="3"/>` +
+      `<g class="t-pop d1"><rect x="34" y="52" width="40" height="11" rx="5" fill="${C.you}" stroke="${C.ink}" stroke-width="3" transform="rotate(-25 54 58) translate(0 -8)"/>${label(54, 98, "Road", 13)}${label(54, 114, "links spots", 10)}</g>` +
+      `<g class="t-pop d2">${cabin(120, 62, "", C.you, 2)}${label(120, 98, "Cabin", 13)}${label(120, 114, "1 pt, pays 1", 10)}</g>` +
+      `<g class="t-pop d3">${block(188, 60, "", C.you, 2)}${label(188, 98, "Block", 13)}${label(188, 114, "2 pts, pays 2", 10)}</g>` +
+      `<g class="t-pop d4">${tower(256, 58, "", C.you, 2)}${label(256, 98, "Tower", 13)}${label(256, 114, "3 pts, pays 3", 10)}</g>` +
+      `${arrow(142, 62, 166, 62, "t-pop d3")}${arrow(210, 62, 234, 62, "t-pop d4")}` +
+      `${label(160, 148, "Upgrade a Cabin into a Block, then a Tower", 11)}${label(160, 164, "Bigger buildings = more points and more cards per roll", 10)}`,
     ),
     points: [
-      "At the start, each firm places two cabins on corners (the glowing dots), taking turns.",
-      "Cabins can't be on neighbouring corners. Your second cabin pays you one card from every tile it touches, so pick one with good numbers.",
+      "Roads are the paths between building spots. They score nothing alone, but you can only build a Cabin on a spot your road touches, and 5 connected roads earn the Longest Road bonus.",
+      "A Cabin is worth 1 point and pays you 1 card whenever a tile next to it is rolled. Upgrade it to a Block (2 points, pays 2), then a Tower (3 points, pays 3).",
+      "More buildings means more points and more cards every turn: that is how you get ahead.",
+    ],
+  },
+  {
+    title: "Setup: place your first two cabins",
+    art: svg(
+      `${hex(116, 86, 44, "ENERGY")}${hex(182, 53.229598720796844, 44, "GLASS")}${hex(182.00000000000003, 118.77040127920316, 44, "BRICK")}` +
+      `${token(108, 94, 9)}${token(190, 59.229598720796844, 5)}${token(190.00000000000003, 112.77040127920316, 8)}` +
+      `${dot(160, 86, "t-pulse")}` +
+      `${cabin(160, 82, "t-drop", C.you, 1.6)}` +
+      `${chip(160, 86, "ENERGY", "t-fly a")}${chip(160, 86, "GLASS", "t-fly b")}${chip(160, 86, "BRICK", "t-fly c")}` +
+      `${label(160, 184, "A cabin on a corner touches up to 3 tiles", 11)}`,
+    ),
+    points: [
+      "Before the game starts, each firm places 2 cabins and a road beside each, taking turns. Click a glowing dot, then an edge next to it.",
+      "A cabin touches the tiles around its corner. Whenever one of those tiles' numbers is rolled, you get its material. Tiles with 6 and 8 come up most.",
+      "Your second cabin pays out at once: one card from each tile it touches. Pick a corner by good numbers and a mix of materials. Cabins must be two corners apart.",
     ],
   },
   {
@@ -74,12 +92,12 @@ const SLIDES = [
     art: svg(
       [["Road", { HEAT: 1, WIFI: 1 }, 42], ["Cabin", { BRICK: 1, ENERGY: 1, GLASS: 1, WIFI: 1 }, 121], ["Block", { GLASS: 2, HEAT: 3 }, 200], ["Tower", { BRICK: 3, ENERGY: 2, GLASS: 2, HEAT: 2, WIFI: 1 }, 279]]
         .map(([n, cost, x], i) => {
-          const piece = [`<rect x="${x - 14}" y="46" width="28" height="9" rx="4" fill="${C.you}" stroke="${C.ink}" stroke-width="2.5" transform="rotate(-30 ${x} 50)"/>`, cabin(x, 56, "", C.you, 1.5), block(x, 56, "", C.you, 1.3), tower(x, 56, "", C.you, 1.2)][i];
+          const piece = [`<rect x="${x - 14}" y="38" width="28" height="9" rx="4" fill="${C.you}" stroke="${C.ink}" stroke-width="2.5" transform="rotate(-30 ${x} 42)"/>`, cabin(x, 50, "", C.you, 1.5), block(x, 50, "", C.you, 1.3), tower(x, 50, "", C.you, 1.2)][i];
           const items = Object.entries(cost).map(([r, k], m) => {
             const cx = x - 20 + (m % 3) * 20, cy = 108 + Math.floor(m / 3) * 18;
-            return `<g><text x="${cx - 4}" y="${cy + 4}" text-anchor="end" font-weight="800" font-size="10" fill="${C.ink}">${k}</text><rect x="${cx - 2}" y="${cy - 7}" width="14" height="14" rx="2" fill="${RES[r]}" stroke="${C.ink}" stroke-width="1.6"/><use href="#icon-${r}" x="${cx}" y="${cy - 5}" width="10" height="10" color="${C.paper}"/></g>`;
+            return `<g><text x="${cx - 4}" y="${cy + 4}" text-anchor="end" font-weight="800" font-size="10" fill="${C.ink}">${k}</text><rect x="${cx - 2}" y="${cy - 7}" width="14" height="14" rx="2" fill="${RES[r]}" stroke="${C.ink}" stroke-width="1.6"/><use href="#icon-44" x="${cx}" y="${cy - 5}" width="10" height="10" color="${C.paper}"/></g>`;
           }).join("");
-          return `<g class="t-pop d${i + 1}"><rect x="${x - 37}" y="22" width="74" height="132" rx="5" fill="${C.paper}" stroke="${C.ink}" stroke-width="3"/>${piece}${label(x, 88, n, 12)}${items}</g>`;
+          return `<g class="t-pop d${i + 1}"><rect x="${x - 37}" y="22" width="74" height="132" rx="5" fill="${C.paper}" stroke="${C.ink}" stroke-width="3"/>${piece}${label(x, 90, n, 12)}${items}</g>`;
         }).join("") +
       `${label(160, 172, "Prices are always in the Costs panel", 10.5)}${label(160, 186, "Upgrade a Cabin to a Block, then a Tower", 10.5)}`,
     ),

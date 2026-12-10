@@ -100,7 +100,7 @@ const road = (a, b, colour, dark) =>
   ]);
 
 export function buildBoard(host) {
-  const svg = el("svg", { viewBox: "-20 -40 640 400", role: "img", "aria-label": "A floating building-site board with tiles, pieces and the Inspector", class: "art-board" });
+  const svg = el("svg", { viewBox: "-100 -80 800 500", role: "img", "aria-label": "A floating building-site board with tiles, pieces and the Inspector", class: "art-board" });
   svg.append(patterns());
 
   // centre every row horizontally
@@ -148,7 +148,24 @@ export function buildBoard(host) {
     ]),
   ]);
 
-  svg.append(shadow, board, pieces, geese);
+  // the sea around the island, with harbour buoys
+  const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  const seaPts = [[-74, 172], [300, -34], [674, 172], [300, 378]];
+  const sea = el("g", { class: "art-sea" }, [
+    el("polygon", { points: pts(seaPts.map(([x, y]) => [x + 14, y + 30])), fill: "#17120b" }),
+    el("polygon", { points: pts(seaPts), fill: "#7ec8e8", stroke: "#17120b", "stroke-width": 3, "stroke-linejoin": "round" }),
+    el("polygon", { points: pts(seaPts.map(([x, y]) => [300 + (x - 300) * 0.93, 172 + (y - 172) * 0.93])), fill: "none", stroke: "#fff", "stroke-opacity": 0.6, "stroke-width": 2, "stroke-dasharray": "3 9", "stroke-linecap": "round" }),
+  ]);
+  const slabPts = [[-14, 172], [300, 6], [614, 172], [300, 338]];
+  const buoys = el("g", { class: "art-buoys" });
+  [[0, 1, 0.3, "3:1"], [0, 1, 0.72, "2:1"], [1, 2, 0.28, "2:1"], [1, 2, 0.7, "3:1"], [2, 3, 0.5, "3:1"], [3, 0, 0.5, "2:1"]].forEach(([i, j, t, txt]) => {
+    const [x, y] = lerp(lerp(slabPts[i], slabPts[j], t), lerp(seaPts[i], seaPts[j], t), 0.55);
+    buoys.append(
+      el("circle", { cx: x, cy: y, r: 17, fill: "#fff4d6", stroke: "#17120b", "stroke-width": 3 }),
+      Object.assign(el("text", { x, y: y + 4.5, "text-anchor": "middle", "font-weight": 800, "font-size": 12, fill: "#17120b", "font-family": "system-ui,sans-serif" }), { textContent: txt }),
+    );
+  });
+  svg.append(sea, shadow, buoys, board, pieces, geese);
   host.replaceChildren(svg);
 }
 

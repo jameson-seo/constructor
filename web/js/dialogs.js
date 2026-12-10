@@ -29,22 +29,24 @@ export function initDialogs(h) {
   // close buttons
   document.querySelectorAll("dialog [data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
 
-  // ----- start -----
+  // ----- start: how many real players, the rest are computers -----
   const startForm = $("start-form");
-  const colourSelect = $("start-colour");
-  const syncColour = () => {
-    const mode = startForm.elements.mode.value;
-    colourSelect.disabled = mode === "hotseat4" || mode === "watch";
+  const seg = (id, onPick) => {
+    const box = $(id);
+    box.replaceChildren(...[0, 1, 2, 3, 4].map((n) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = String(n);
+      b.dataset.n = String(n);
+      b.addEventListener("click", () => onPick(n));
+      return b;
+    }));
   };
-  startForm.addEventListener("change", syncColour);
+  seg("seg-humans", (n) => setHumans(n));
+  seg("seg-bots", (n) => setHumans(4 - n)); // the two rows always add up to four
   startForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const data = new FormData(startForm);
-    const mode = data.get("mode");
-    const mine = COLOURS.indexOf(data.get("colour"));
-    const humans = { solo: [COLOURS[mine]], hotseat2: [COLOURS[mine], COLOURS[(mine + 2) % 4]], hotseat4: [...COLOURS], watch: [] }[mode];
-    const options = { humans, board: data.get("board") };
-    if (String(data.get("seed")).trim() !== "") options.seed = Number(data.get("seed"));
+    const options = { humans: COLOURS.slice(0, seatCount.humans), board: "random" };
     const err = $("start-error");
     err.hidden = true;
     $("start-submit").disabled = true;
@@ -123,12 +125,27 @@ export function initDialogs(h) {
   $("win-again").addEventListener("click", () => { $("win-dialog").close(); h.onNewGame(); });
 }
 
-/** @param mode "solo" | "hotseat2" | "hotseat4" | "watch" (preselects who plays) */
+const seatCount = { humans: 1 };
+const SEAT_COLOURS = { Blue: "#ff6b9d", Red: "#3b9be6", Orange: "#7a4fe0", Yellow: "#ff9d4d" };
+
+function setHumans(n) {
+  seatCount.humans = n;
+  document.querySelectorAll("#seg-humans button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.n) === n)));
+  document.querySelectorAll("#seg-bots button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.n) === 4 - n)));
+  $("seats").replaceChildren(...COLOURS.map((c, i) => {
+    const s = document.createElement("div");
+    s.className = `seat ${i < n ? "human" : "bot"}`;
+    s.style.setProperty("--c", SEAT_COLOURS[c]);
+    s.textContent = i < n ? (n === 1 ? "You" : `P${i + 1}`) : "Bot";
+    return s;
+  }));
+  $("seat-note").textContent = n === 0 ? "No real players: sit back and watch four bots play." : n === 1 ? "You play against three bots." : n === 4 ? "Four people share this screen, one turn at a time." : `${n} people share this screen and play against ${4 - n} bot${4 - n === 1 ? "" : "s"}.`;
+}
+
+/** @param mode "solo" | "hotseat2" | "hotseat4" | "watch" (preselects how many real players) */
 export function openStart(mode, replacesGame = false) {
   const d = $("start-dialog");
-  const form = $("start-form");
-  if (typeof mode === "string") form.elements.mode.value = mode;
-  form.dispatchEvent(new Event("change")); // refresh the colour picker for this mode
+  setHumans({ solo: 1, hotseat2: 2, hotseat4: 4, watch: 0 }[mode] ?? seatCount.humans);
   $("start-error").hidden = true;
   $("start-warning").hidden = !replacesGame;
   if (!d.open) d.showModal();
