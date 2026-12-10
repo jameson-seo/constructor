@@ -341,7 +341,6 @@ body[data-view="game"] .home { display: none; }
   border: 3px solid #17120b; box-shadow: 8px 8px 0 #17120b;
   background:
     linear-gradient(var(--bar) 0 14px, transparent 14px),
-    repeating-linear-gradient(0deg, transparent 0 31px, rgb(23 18 11 / 0.05) 31px 32px),
     #fffaf0;
   font-family: var(--font);
 }
@@ -395,3 +394,5 @@ body[data-view="game"] .home { display: none; }
 .home.zooming .home-board { scale: 2.5; transition: scale 0.75s cubic-bezier(0.65, 0, 0.35, 1); }
 .home.zooming .art-shadow { opacity: 0.3; transition: opacity 0.4s; }
 @media (prefers-reduced-motion: reduce) { body.game-enter * { animation: none !important; } .home.zooming .home-board { transition: none; } }
+
+.home > #home-bg { position: fixed; inset: 0; z-index: 1; }

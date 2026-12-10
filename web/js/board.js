@@ -260,7 +260,7 @@ export function renderBoard(svg, layout, state, ui) {
   for (const id of ui.hotspots.vertices) {
     const p = vById.get(id);
     const g = el("g", { class: "hotspot-v", role: "button", tabindex: 0, "aria-label": `Place here (spot ${id})` });
-    g.append(el("circle", { class: "hs-hit", cx: p.x, cy: p.y, r: 11 }), el("circle", { class: "hs-dot", cx: p.x, cy: p.y, r: 4.2 }));
+    g.append(el("circle", { class: "hs-hit", cx: p.x, cy: p.y, r: 12 }), el("circle", { class: "hs-ring", cx: p.x, cy: p.y, r: 6 }), el("circle", { class: "hs-dot", cx: p.x, cy: p.y, r: 6 }));
     activate(g, () => ui.onVertex(id));
     hot.append(g);
   }
@@ -269,7 +269,8 @@ export function renderBoard(svg, layout, state, ui) {
     const attrs = { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2 };
     const g = el("g", { role: "button", tabindex: 0, "aria-label": `Build a road here (road ${id})` });
     g.append(el("line", { ...attrs, class: "hotspot-e-hit", "stroke-width": 22 }));
-    g.append(el("line", { ...attrs, class: "hotspot-e-show", "stroke-width": 4, "stroke-dasharray": "1 9" }));
+    g.append(el("line", { ...attrs, class: "hotspot-e-under", "stroke-width": 9, "stroke-dasharray": "2 11" }));
+    g.append(el("line", { ...attrs, class: "hotspot-e-show", "stroke-width": 5, "stroke-dasharray": "2 11" }));
     activate(g, () => ui.onEdge(id));
     hot.append(g);
   }

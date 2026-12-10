@@ -31,6 +31,7 @@
   <section id="home-view" class="home" aria-label="Main menu">
     <h2 class="visually-hidden">Constructor</h2>
     <div class="home-backdrop" id="home-backdrop" aria-hidden="true"></div>
+    <div class="bg-shapes" id="home-bg" aria-hidden="true"></div>
         <header class="home-nav in-down">
       <p class="home-brand"><i aria-hidden="true"><svg><use href="#icon-GEESE"/></svg></i>Constructor</p>
       <button type="button" class="nav-btn" style="--c:#ffd23f" id="menu-load">Load game</button>
@@ -58,6 +59,8 @@
         <li class="card" data-kind="WIFI" style="--c:#7a58dd;--x:88%;--y:5%;--r:8deg;--k:30;--d:0.6s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-WIFI"/></svg><b>Power</b></li>
         <li class="card" data-kind="HEAT" style="--c:#f06d12;--x:90%;--y:56%;--r:-7deg;--k:38;--d:0.8s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-HEAT"/></svg><b>Timber</b></li>
         <li class="card" data-kind="ENERGY" style="--c:#6e9f24;--x:24%;--y:80%;--r:-5deg;--k:-18;--d:0.9s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-ENERGY"/></svg><b>Steel</b></li>
+        <li class="card" data-kind="GEESE" style="--c:#ff9d4d;--x:70%;--y:84%;--r:6deg;--k:26;--d:1s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-GEESE"/></svg><b>Inspector</b></li>
+        <li class="card" data-kind="PARK" style="--c:#18c9a8;--x:27%;--y:2%;--r:-8deg;--k:-30;--d:1.1s"><small class="count">0</small><svg aria-hidden="true"><use href="#icon-PARK"/></svg><b>Landmark</b></li>
       </ul>
     </div>
     <p id="home-status" class="home-status" role="alert" hidden></p>
@@ -116,32 +119,21 @@
   </main>
 
   <!-- start screen -->
-  <dialog id="start-dialog" class="dialog">
+  <dialog id="start-dialog" class="dialog dialog-new">
     <form method="dialog" id="start-form">
       <h2>New game</h2>
-      <p class="muted">Build cabins, roads and towers across the plot. First firm to 10 points tops out.</p>
-      <p id="start-warning" class="muted" hidden>Starting a new game replaces the one in progress. Save it first to keep it.</p>
-      <fieldset>
-        <legend>Who plays?</legend>
-        <label><input type="radio" name="mode" value="solo" checked> You vs 3 bots</label>
-        <label><input type="radio" name="mode" value="hotseat2"> Two humans (hot-seat) + 2 bots</label>
-        <label><input type="radio" name="mode" value="hotseat4"> Four humans (hot-seat)</label>
-        <label><input type="radio" name="mode" value="watch"> Watch 4 bots play</label>
-      </fieldset>
-      <label class="field">Your firm
-        <select name="colour" id="start-colour">
-          <option value="Blue">Cobalt</option><option value="Red">Crimson</option><option value="Orange">Amber</option><option value="Yellow">Gold</option>
-        </select>
-      </label>
-      <label class="field">Board
-        <select name="board">
-          <option value="random">Random layout</option>
-          <option value="classic">Classic layout (the course project)</option>
-        </select>
-      </label>
-      <label class="field">Seed (optional, replays the same game)
-        <input name="seed" type="number" min="0" step="1" placeholder="random">
-      </label>
+      <p class="muted">Four firms race to 10 points on a freshly shuffled plot.</p>
+      <p id="start-warning" class="muted" hidden>This replaces the game in progress. Save it first to keep it.</p>
+      <div class="seats" id="seats" aria-hidden="true"></div>
+      <div class="count-row">
+        <span class="count-label" id="humans-label">Real players</span>
+        <div class="seg" id="seg-humans" role="group" aria-labelledby="humans-label"></div>
+      </div>
+      <div class="count-row">
+        <span class="count-label" id="bots-label">Computer players</span>
+        <div class="seg" id="seg-bots" role="group" aria-labelledby="bots-label"></div>
+      </div>
+      <p class="seat-note muted" id="seat-note"></p>
       <p id="start-error" class="error-text" role="alert" hidden></p>
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" data-close>Cancel</button>
