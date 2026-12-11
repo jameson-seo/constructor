@@ -88,7 +88,7 @@ function render(s) {
     openTrade: () => openTrade(game.state, me),
     openBank: () => openBank(game.state, me),
     playCard: (kind) => {
-      if (kind === "YEAR_OF_PLENTY" || kind === "MONOPOLY") openCard(kind);
+      if (kind === "YEAR_OF_PLENTY" || kind === "MONOPOLY") openCard(kind, game.state.builders.find((b) => b.colour === me).resources);
       else send({ type: kind === "KNIGHT" ? "PLAY_KNIGHT" : "PLAY_ROAD_BUILDING" });
     },
     newGame: () => openStart("solo", true),
