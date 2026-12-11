@@ -400,7 +400,14 @@ async function init() {
         onHelp: openHelp,
     });
     // keep the side columns above the action bar however tall it gets (it wraps on narrow windows)
-    new ResizeObserver(() => document.documentElement.style.setProperty("--bar-h", `${Math.ceil($("actionbar").getBoundingClientRect().height)}px`)).observe($("actionbar"));
+    // It only ever grows (until the window is resized), so the board never zooms in and out as the bar changes between turns.
+    let barMax = 64;
+    const fitBar = () => {
+        barMax = Math.max(barMax, Math.ceil($("actionbar").getBoundingClientRect().height));
+        document.documentElement.style.setProperty("--bar-h", `${barMax}px`);
+    };
+    new ResizeObserver(fitBar).observe($("actionbar"));
+    window.addEventListener("resize", () => { barMax = 64; fitBar(); });
     $("home-brand").addEventListener("click", () => $("about-dialog").showModal());
     $("new-game-btn").addEventListener("click", () => openStart("solo", true));
     $("menu-btn").addEventListener("click", () => setView("home"));
