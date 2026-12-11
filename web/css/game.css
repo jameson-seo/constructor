@@ -451,10 +451,10 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 /* stats: a small "i" bottom-left; hover, focus or tap shows buildings, blueprints and trades */
 .stats { position: absolute; z-index: 25; left: 14px; bottom: 16px; }
 .stats-btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; font: italic 800 1.15rem Georgia, serif; color: #17120b; background: #d6dde6; border: 3px solid #17120b; border-radius: 50%; box-shadow: 3px 3px 0 #17120b; cursor: pointer; transition: transform .15s var(--ease-out), box-shadow .15s; }
-.stats:hover .stats-btn, .stats:focus-within .stats-btn { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #17120b; background: #fffaf0; }
+.stats:not(.dismissed):hover .stats-btn, .stats.open .stats-btn, .stats-btn:focus-visible { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #17120b; background: #fffaf0; }
 .stats-btn:focus-visible { outline: 3px solid #3b82d6; outline-offset: 3px; }
 .stats-pop { position: absolute; left: 0; bottom: 46px; width: 262px; padding: 10px 12px 12px; background: #e9edf2; color: #17120b; border: 3px solid #17120b; box-shadow: 5px 5px 0 #17120b; opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .15s, transform .15s, visibility 0s .15s; pointer-events: none; }
-.stats:hover .stats-pop, .stats:focus-within .stats-pop { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; pointer-events: auto; }
+.stats:not(.dismissed):hover .stats-pop, .stats.open .stats-pop, .stats-btn:focus-visible + .stats-pop { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; pointer-events: auto; }
 .stats-pop h2 { margin: 0 0 8px; font: 800 .72rem var(--font); text-transform: uppercase; letter-spacing: .12em; }
 .stats-pop .build-card { --rc: #fffaf0; }
 .stats-lines { list-style: none; margin: 10px 0 0; padding: 8px 0 0; border-top: 3px dashed rgb(23 18 11 / .3); display: grid; gap: 4px; }

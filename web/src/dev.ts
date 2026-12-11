@@ -72,7 +72,7 @@ export const scenarios: Scenario[] = [
   { id: "big-numbers", title: "Two-digit counts and points", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL, resources: { BRICK: 19, ENERGY: 19, GLASS: 19, HEAT: 19, WIFI: 19 }, mutate: (s) => { for (const b of s.builders) { b.points = 9; b.hiddenPoints = 1; } } }) }) },
   { id: "towers", title: "A built-up board with towers", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL, mutate: (s) => { s.vertices.filter((v) => v.owner).forEach((v, i) => { v.type = i % 3 === 0 ? "T" : i % 3 === 1 ? "H" : "B"; }); } }) }) },
   { id: "long-log", title: "Log full of long lines", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL }), log: longLog() }) },
-  { id: "stats-open", title: "Stats pop-up open", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL }), after: () => document.querySelector<HTMLElement>(".stats-btn")?.focus() }) },
+  { id: "stats-open", title: "Stats pop-up open", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL }), after: () => document.querySelector<HTMLElement>(".stats-btn")?.click() }) },
   { id: "menu-open", title: "Game menu open", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL }), after: () => document.getElementById("hud-menu-btn")?.click() }) },
   { id: "win-bot", title: "A bot wins", build: (f) => ({ state: f.end, humans: [ME] }) },
   { id: "win-you", title: "You win", build: (f) => ({ state: { ...structuredClone(f.end), winner: ME }, humans: [ME] }) },
