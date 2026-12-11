@@ -5,7 +5,7 @@ import { api } from "./api.js";
 import { computeLayout } from "./geometry.js";
 import { store, RESOURCES, DEV, fac } from "./store.js";
 import { renderBoard } from "./board.js";
-import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderBank, describeEvent } from "./panels.js";
+import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderToken, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
 import { showDice, floatText, sleep } from "./animate.js";
 import { initDialogs, showDiscard, openCard, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
@@ -71,7 +71,7 @@ function render(s) {
   renderHand($("hand"), $("hand-title"), game, me);
   renderCosts($("costs"), game.state.costs);
   renderLog($("log"), s.log);
-  renderBank($("bank"), game, me, { canAct: canAct(s), onTrade: ({ give, take }) => send({ type: "BANK_TRADE", give, take }) });
+  renderToken($("token"), game, s.lastRoll ?? null);
   renderBoard($("board"), s.layout, game.state, {
     hotspots: hotspotsFor(s),
     fresh: s.fresh,
@@ -137,7 +137,7 @@ async function apply(data) {
   }
   const game = { state: data.state, humans: data.humans, seed: data.seed, board: data.board };
   const freeRoad = data.state.legal?.freeRoads > 0 && data.humans.includes(data.state.awaiting);
-  store.set({ game, log, fresh, mode: freeRoad ? "road" : null });
+  store.set({ game, log, fresh, mode: freeRoad ? "road" : null, lastRoll: rolled ? rolled.number : prev.lastRoll ?? null });
 
   for (const ev of events) {
     if (ev.kind !== "GAINED") continue;
@@ -232,7 +232,7 @@ async function startGame(options) {
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
   });
-  $("dice").hidden = true;
+  $("dice").hidden = true; store.set({ lastRoll: null });
   setView("game", { zoom: true });
   runBots();
   return null;
@@ -252,7 +252,7 @@ async function loadGame(entry) {
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
   });
-  $("dice").hidden = true;
+  $("dice").hidden = true; store.set({ lastRoll: null });
   setView("game", { zoom: true });
   runBots();
   return null;
