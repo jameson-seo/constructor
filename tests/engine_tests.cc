@@ -6,6 +6,7 @@ import ResourceType;
 import RNG;
 import Player;
 import <iostream>;
+import <map>;
 import <fstream>;
 import <sstream>;
 import <string>;
@@ -201,6 +202,60 @@ void testDiscardOnSeven() {
     CHECK(lost != nullptr);
     CHECK(e.builder(1).totalResources() == before - before / 2);
     CHECK(find(o, EventKind::LOST_TO_GEESE, "Blue") == nullptr); // only 2 cards
+}
+
+void testChooseDiscards() {
+    GameEngine e = startedEngine();
+    e.setChooseDiscards(true);
+    giveAll(e, 1, 4); // Red: 22 cards, owes 11
+    giveAll(e, 2, 3); // Orange: 17 cards, owes 8
+    const int red = e.builder(1).totalResources(), orange = e.builder(2).totalResources();
+    Outcome o = e.roll(7);
+    CHECK(o.ok());
+    CHECK(e.phase() == Phase::DISCARD);
+    CHECK(!has(o, EventKind::LOST_TO_GEESE)); // nothing is taken at random
+    CHECK(e.discardOwed(1) == red / 2 && e.discardOwed(2) == orange / 2 && e.discardOwed(0) == 0);
+    CHECK(e.deciderIndex() == 1); // Red first, then Orange
+    CHECK(e.moveGeese(0).error == Error::WRONG_PHASE);
+    CHECK(e.endTurn().error == Error::WRONG_PHASE);
+    std::map<ResourceType, int> bad{{ResourceType::BRICK, 1}};
+    CHECK(e.discard(bad).error == Error::INVALID_ARGUMENT);              // too few
+    std::map<ResourceType, int> neg{{ResourceType::BRICK, -1}, {ResourceType::GLASS, 12}};
+    CHECK(e.discard(neg).error == Error::INVALID_ARGUMENT);              // negative amount
+    std::map<ResourceType, int> over{{ResourceType::BRICK, red / 2}};
+    CHECK(e.discard(over).error == Error::INSUFFICIENT_RESOURCES);       // Red holds fewer than that of one kind
+    CHECK(e.builder(1).totalResources() == red);                         // rejected commands change nothing
+
+    // Red drops 5 + 4 + 2 of its stock (each kind has at least that many)
+    int have[5];
+    for (int r = 0; r < 5; ++r) have[r] = e.builder(1).getResource(static_cast<ResourceType>(r));
+    std::map<ResourceType, int> mine;
+    int left = red / 2;
+    for (int r = 0; r < 5 && left > 0; ++r) { int n = std::min(have[r], left); mine[static_cast<ResourceType>(r)] = n; left -= n; }
+    Outcome d = e.discard(mine);
+    CHECK(d.ok());
+    CHECK(e.builder(1).totalResources() == red - red / 2);
+    const Event *lost = find(d, EventKind::LOST_TO_GEESE, "Red");
+    CHECK(lost && lost->number == red / 2);
+    CHECK(e.phase() == Phase::DISCARD && e.deciderIndex() == 2);
+    CHECK(e.discard(mine).error == Error::INSUFFICIENT_RESOURCES || e.discard(mine).error == Error::INVALID_ARGUMENT); // not Red's turn to drop again
+
+    std::map<ResourceType, int> theirs;
+    int need = e.discardOwed(2);
+    for (int r = 0; r < 5 && need > 0; ++r) { int n = std::min(e.builder(2).getResource(static_cast<ResourceType>(r)), need); theirs[static_cast<ResourceType>(r)] = n; need -= n; }
+    CHECK(e.discard(theirs).ok());
+    CHECK(e.phase() == Phase::MOVE_GEESE && e.deciderIndex() == 0); // back to the roller to move the Inspector
+
+    // nobody over the limit: straight to the Inspector
+    GameEngine f = startedEngine();
+    f.setChooseDiscards(true);
+    f.roll(7);
+    CHECK(f.phase() == Phase::MOVE_GEESE);
+    // the default (CLI) still takes random cards with no choice
+    GameEngine g = startedEngine();
+    giveAll(g, 1, 4);
+    g.roll(7);
+    CHECK(g.phase() == Phase::MOVE_GEESE);
 }
 
 void testBuilding() {
@@ -621,6 +676,7 @@ int main() {
     testGeese();
     testGeeseBlocksPayout();
     testDiscardOnSeven();
+    testChooseDiscards();
     testBuilding();
     testWinning();
     testTrade();

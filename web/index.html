@@ -92,6 +92,7 @@
 
     <div class="hud-top">
       <button id="hud-menu-btn" class="hud-chip" type="button" aria-expanded="false" aria-controls="hud-menu">Menu</button>
+      <button id="rules-btn" class="hud-chip" type="button">Rules</button>
       <div id="turn-banner" class="turn-pill" aria-live="polite"></div>
       <div id="hud-menu" class="hud-menu" hidden>
         <label class="speed">Bot speed
@@ -131,6 +132,10 @@
       <div class="count-row">
         <span class="count-label" id="bots-label">Computer players</span>
         <div class="seg" id="seg-bots" role="group" aria-labelledby="bots-label"></div>
+      </div>
+      <div class="count-row" id="level-row">
+        <span class="count-label" id="level-label">Computer skill</span>
+        <div class="seg seg-level" id="seg-level" role="group" aria-labelledby="level-label"></div>
       </div>
       <p class="seat-note muted" id="seat-note"></p>
       <p id="start-error" class="error-text" role="alert" hidden></p>
@@ -199,6 +204,57 @@
         <button type="submit" class="btn btn-primary">Trade</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- a 7 was rolled: choose which cards to drop -->
+  <dialog id="discard-dialog" class="dialog">
+    <form method="dialog" id="discard-form">
+      <h2 id="discard-title">Drop cards</h2>
+      <p class="muted" id="discard-text"></p>
+      <div id="discard-grid" class="discard-grid"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="discard-auto">Suggest</button>
+        <button type="submit" class="btn btn-primary" id="discard-go" disabled>Drop cards</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- rules reminder -->
+  <dialog id="rules-dialog" class="dialog dialog-wide">
+    <h2>Rules</h2>
+    <div class="rules">
+      <section><h3>Goal</h3><p>Be the first firm to reach <b>10 points</b>.</p></section>
+      <section><h3>Points</h3><ul>
+        <li><b>Cabin 1</b>, <b>Block 2</b>, <b>Tower 3</b></li>
+        <li><b>+2 Longest road</b>: 5 or more roads in one unbroken line, longer than anyone else's. A rival's building on your road cuts it.</li>
+        <li><b>+2 Largest army</b>: play 3 or more Inspector blueprints, more than anyone else.</li>
+        <li><b>+1 Landmark</b> blueprints are hidden points. Nobody sees them until the win.</li>
+      </ul></section>
+      <section><h3>Your turn</h3><ol>
+        <li><b>Roll.</b> Every firm with a building touching a tile with that number collects its material: a Cabin pays 1 card, a Block 2, a Tower 3.</li>
+        <li><b>Build and trade</b> in any order: roads, cabins, upgrades, blueprints, trades.</li>
+        <li><b>End turn.</b> The Costs panel lists the price of everything.</li>
+      </ol></section>
+      <section><h3>Building</h3><ul>
+        <li>A new cabin must touch one of your roads and sit at least two steps from every other building, yours included.</li>
+        <li>Upgrade a Cabin to a Block, then to a Tower.</li>
+        <li>Roads must connect to your own roads or buildings.</li>
+      </ul></section>
+      <section><h3>Trading</h3><ul>
+        <li><b>Other firms:</b> offer 1 card for 1 card. They can say no.</li>
+        <li><b>The bank:</b> 4 of one material for 1 of another. A building on a harbour lowers that rate to 3:1 (any material) or 2:1 (the one shown).</li>
+      </ul></section>
+      <section><h3>Rolling a 7</h3><ul>
+        <li>Nobody collects anything.</li>
+        <li>Anyone holding <b>10 or more cards drops half</b> (rounded down). You choose which.</li>
+        <li>The roller moves the <b>Inspector</b> onto a tile, which shuts it down, then steals 1 random card from a firm touching it.</li>
+      </ul></section>
+      <section><h3>Blueprints</h3><ul>
+        <li>Buy one for its cost (see the Costs panel). You can play one blueprint per turn, but not on the turn you bought it. Landmarks never need playing.</li>
+        <li><b>Inspector</b> moves the Inspector and steals. <b>Fast-track</b> gives 2 free roads. <b>Stockpile</b> takes any 2 cards from the bank. <b>Corner</b> takes every card of one material from the other firms.</li>
+      </ul></section>
+    </div>
+    <div class="dialog-actions"><button type="button" class="btn btn-primary" data-close>Got it</button></div>
   </dialog>
 
   <!-- pick materials for Stockpile / Corner -->

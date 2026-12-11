@@ -51,6 +51,7 @@ export function renderBanner(container, game, me) {
   const action = {
     SETUP: "place a cabin",
     ROLL: "roll the dice",
+    DISCARD: "drop half your cards",
     MOVE_GEESE: "move the Inspector",
     STEAL: "choose who to steal from",
     ACTION: "build, trade or end the turn",

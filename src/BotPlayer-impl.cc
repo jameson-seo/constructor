@@ -29,7 +29,7 @@ namespace {
         return bestV;
     }
 
-    Command placeBasement(const GameEngine &e, const Builder &me) {
+    Command placeBasement(const GameEngine &e, const Builder &me, Difficulty lvl) {
         const Board &board = e.board();
         // resource types my existing residences already touch
         bool have[5] = {false, false, false, false, false};
@@ -39,13 +39,20 @@ namespace {
         int v = best(board.legalResidenceSpots(me, true), [&](int vertex) {
             int bonus = 0;
             for (ResourceType r : board.vertexResources(vertex))
-                if (!have[static_cast<int>(r)]) bonus += 2;
+                if (!have[static_cast<int>(r)] && lvl != Difficulty::EASY) bonus += 2;
             return board.vertexPips(vertex) + bonus;
         });
         return make(CommandType::PLACE_BASEMENT, v);
     }
 
-    Command moveGeese(const GameEngine &e, int selfIdx) {
+    int leader(const GameEngine &e, int selfIdx) {
+        int lead = -1;
+        for (int i = 0; i < e.builderCount(); ++i)
+            if (i != selfIdx && (lead < 0 || e.publicPoints(i) > e.publicPoints(lead))) lead = i;
+        return lead;
+    }
+
+    Command moveGeese(const GameEngine &e, int selfIdx, Difficulty lvl) {
         const Board &board = e.board();
         const Builder &me = e.builder(selfIdx);
         int bestTile = -1, bestScore = 0;
@@ -54,20 +61,24 @@ namespace {
             int opp = 0;
             for (int i = 0; i < e.builderCount(); ++i)
                 if (i != selfIdx) opp += board.tileWeight(t, e.builder(i));
-            int score = (opp - 2 * board.tileWeight(t, me)) * board.tilePips(t);
+            int mine = lvl == Difficulty::EASY ? 0 : 2 * board.tileWeight(t, me);
+            int hit = lvl == Difficulty::HARD ? 3 * board.tileWeight(t, e.builder(leader(e, selfIdx))) : 0;
+            int score = (opp + hit - mine) * board.tilePips(t);
             if (bestTile < 0 || score > bestScore) { bestTile = t; bestScore = score; }
         }
         return make(CommandType::MOVE_GEESE, bestTile);
     }
 
-    Command steal(const GameEngine &e) {
+    Command steal(const GameEngine &e, Difficulty lvl) {
         Command c = make(CommandType::STEAL);
+        if (lvl == Difficulty::EASY && !e.victims().empty()) { c.colour = e.victims().front(); return c; }
         int most = -1;
         for (const std::string &colour : e.victims()) {
             for (int i = 0; i < e.builderCount(); ++i) {
                 if (e.builder(i).getColour() != colour) continue;
-                if (e.builder(i).totalResources() > most) {
-                    most = e.builder(i).totalResources();
+                int score = e.builder(i).totalResources() + (lvl == Difficulty::HARD ? 100 * e.publicPoints(i) : 0);
+                if (score > most) {
+                    most = score;
                     c.colour = colour;
                 }
             }
@@ -103,11 +114,12 @@ namespace {
         return total;
     }
 
-    bool wouldAccept(const GameEngine &e, int meIdx, int proposer, ResourceType give, ResourceType take);
+    bool wouldAccept(const GameEngine &e, int meIdx, int proposer, ResourceType give, ResourceType take, Difficulty lvl);
 
     // Offer a swap when one card short of the next build and holding a spare of something else.
     // Rare on purpose: at most one offer a turn, and not again for 12 finished turns (three rounds).
-    bool wantsToTrade(const GameEngine &e, int selfIdx, Command &out) {
+    bool wantsToTrade(const GameEngine &e, int selfIdx, Command &out, Difficulty lvl) {
+        if (lvl == Difficulty::EASY) return false;
         if (e.offersThisTurn() > 0 || e.turnsSinceOffer(selfIdx) < 12) return false;
         const Builder &me = e.builder(selfIdx);
         for (const Cost &goal : goals(e, selfIdx)) {
@@ -127,7 +139,7 @@ namespace {
             // ask the weakest builder who has the card and would plausibly say yes
             int partner = -1;
             for (int i = 0; i < e.builderCount(); ++i) {
-                if (i == selfIdx || e.builder(i).getResource(want) < 1 || !wouldAccept(e, i, selfIdx, offer, want)) continue;
+                if (i == selfIdx || e.builder(i).getResource(want) < 1 || !wouldAccept(e, i, selfIdx, offer, want, lvl)) continue;
                 if (partner < 0 || e.publicPoints(i) < e.publicPoints(partner)) partner = i;
             }
             if (partner < 0) continue;
@@ -142,9 +154,10 @@ namespace {
 
     // would builder `me` accept receiving `give` for `take` from `proposer`?
     // yes if it moves them towards a build and costs nothing they need
-    bool wouldAccept(const GameEngine &e, int meIdx, int proposer, ResourceType give, ResourceType take) {
+    bool wouldAccept(const GameEngine &e, int meIdx, int proposer, ResourceType give, ResourceType take, Difficulty lvl) {
         const Builder &me = e.builder(meIdx);
-        if (e.publicPoints(proposer) >= 8) return false; // not feeding the leader
+        if (lvl == Difficulty::EASY) return me.getResource(take) >= 1; // takes any deal it can pay
+        if (e.publicPoints(proposer) >= (lvl == Difficulty::HARD ? 6 : 8)) return false; // not feeding the leader
         for (const Cost &goal : goals(e, meIdx)) {
             if (me.getResource(give) < need(goal, give) && me.getResource(take) - need(goal, take) >= 1) return true;
         }
@@ -152,11 +165,11 @@ namespace {
         return me.getResource(give) == 0 && me.getResource(take) >= 2;
     }
 
-    Command respondToTrade(const GameEngine &e, int selfIdx) {
+    Command respondToTrade(const GameEngine &e, int selfIdx, Difficulty lvl) {
         Command c = make(CommandType::RESPOND_TRADE);
         auto offer = e.pendingTrade();
         if (!offer) return c;
-        c.accept = wouldAccept(e, selfIdx, e.activeIndex(), offer->give, offer->take);
+        c.accept = wouldAccept(e, selfIdx, e.activeIndex(), offer->give, offer->take, lvl);
         return c;
     }
 
@@ -177,19 +190,45 @@ namespace {
         });
     }
 
+    // after a 7: drop the cards that matter least. Cards the next build needs go last; of the rest, drop from the biggest pile.
+    Command discard(const GameEngine &e, int selfIdx) {
+        const Builder &me = e.builder(selfIdx);
+        Command c = make(CommandType::DISCARD);
+        int owed = e.discardOwed(selfIdx);
+        const std::vector<Cost> wants = goals(e, selfIdx);
+        int held[5];
+        for (int r = 0; r < 5; ++r) held[r] = me.getResource(static_cast<ResourceType>(r));
+        for (int k = 0; k < owed; ++k) {
+            int pick = -1;
+            double worst = -1e9;
+            for (int r = 0; r < 5; ++r) {
+                if (held[r] <= 0) continue;
+                ResourceType t = static_cast<ResourceType>(r);
+                int needed = wants.empty() ? 0 : need(wants.front(), t);
+                // surplus beyond the first goal counts most; ties go to the larger pile
+                double score = (held[r] - needed) * 10 + held[r];
+                if (score > worst) { worst = score; pick = r; }
+            }
+            --held[pick];
+            c.cards[static_cast<ResourceType>(pick)] += 1;
+        }
+        return c;
+    }
+
     // before the roll the only useful card is a knight, and only to unblock our own tile
-    Command beforeRoll(const GameEngine &e, int selfIdx) {
+    Command beforeRoll(const GameEngine &e, int selfIdx, Difficulty lvl) {
         const Board &board = e.board();
-        if (e.canPlayDev(DevCard::KNIGHT) && e.devCardsHeld(selfIdx, DevCard::KNIGHT) > 0 &&
+        if (lvl != Difficulty::EASY && e.canPlayDev(DevCard::KNIGHT) && e.devCardsHeld(selfIdx, DevCard::KNIGHT) > 0 &&
             board.tileWeight(board.getGeeseTile(), e.builder(selfIdx)) > 0) {
             return make(CommandType::PLAY_KNIGHT);
         }
         return make(CommandType::ROLL_FAIR);
     }
 
-    Command act(const GameEngine &e, int selfIdx) {
+    Command act(const GameEngine &e, int selfIdx, Difficulty lvl) {
         const Board &board = e.board();
         const Builder &me = e.builder(selfIdx);
+        const bool cards = lvl != Difficulty::EASY; // easy bots ignore blueprints
 
         // roads from a Road Building card are free: spend them
         if (e.freeRoads() > 0) {
@@ -197,12 +236,12 @@ namespace {
             if (edge >= 0) return make(CommandType::BUILD_ROAD, edge);
         }
         // development cards: play what helps, one per turn
-        if (e.canPlayDev(DevCard::KNIGHT) && e.devCardsHeld(selfIdx, DevCard::KNIGHT) > 0) return make(CommandType::PLAY_KNIGHT);
-        if (e.canPlayDev(DevCard::ROAD_BUILDING) && e.devCardsHeld(selfIdx, DevCard::ROAD_BUILDING) > 0 &&
+        if (cards && e.canPlayDev(DevCard::KNIGHT) && e.devCardsHeld(selfIdx, DevCard::KNIGHT) > 0) return make(CommandType::PLAY_KNIGHT);
+        if (cards && e.canPlayDev(DevCard::ROAD_BUILDING) && e.devCardsHeld(selfIdx, DevCard::ROAD_BUILDING) > 0 &&
             !board.legalRoadEdges(me).empty() && board.roadCount(me) <= MAX_ROADS - 2) {
             return make(CommandType::PLAY_ROAD_BUILDING);
         }
-        if (e.canPlayDev(DevCard::YEAR_OF_PLENTY) && e.devCardsHeld(selfIdx, DevCard::YEAR_OF_PLENTY) > 0) {
+        if (cards && e.canPlayDev(DevCard::YEAR_OF_PLENTY) && e.devCardsHeld(selfIdx, DevCard::YEAR_OF_PLENTY) > 0) {
             // ask for the two cards we are shortest of for the next building
             Command c = make(CommandType::PLAY_YEAR_OF_PLENTY);
             std::vector<ResourceType> need;
@@ -213,7 +252,7 @@ namespace {
             c.take = need.size() > 1 ? need[1] : need[0];
             return c;
         }
-        if (e.canPlayDev(DevCard::MONOPOLY) && e.devCardsHeld(selfIdx, DevCard::MONOPOLY) > 0) {
+        if (cards && e.canPlayDev(DevCard::MONOPOLY) && e.devCardsHeld(selfIdx, DevCard::MONOPOLY) > 0) {
             // take the resource the others hold the most of
             Command c = make(CommandType::PLAY_MONOPOLY);
             int mostHeld = -1;
@@ -234,7 +273,7 @@ namespace {
             if (me.getResource(order[i]) > me.getResource(order[most])) most = i;
             if (me.getResource(order[i]) < me.getResource(order[fewest])) fewest = i;
         }
-        if (me.getResource(order[most]) >= board.bankRate(me, order[most]) && me.getResource(order[fewest]) == 0) {
+        if (cards && me.getResource(order[most]) >= board.bankRate(me, order[most]) && me.getResource(order[fewest]) == 0) {
             Command c = make(CommandType::BANK_TRADE);
             c.give = order[most];
             c.take = order[fewest];
@@ -263,23 +302,24 @@ namespace {
             if (edge >= 0) return make(CommandType::BUILD_ROAD, edge);
         }
         Command offer;
-        if (wantsToTrade(e, selfIdx, offer)) return offer;
+        if (wantsToTrade(e, selfIdx, offer, lvl)) return offer;
         // nothing to build: a development card is the best use of spare cards
-        if (me.canAfford(DEV_COST) && e.devDeckRemaining() > 0) return make(CommandType::BUY_DEV_CARD);
+        if (cards && me.canAfford(DEV_COST) && e.devDeckRemaining() > 0) return make(CommandType::BUY_DEV_CARD);
         return make(CommandType::END_TURN);
     }
 }
 
-BotPlayer::BotPlayer(int self) : self{self} {}
+BotPlayer::BotPlayer(int self, Difficulty level) : self{self}, level{level} {}
 
 Command BotPlayer::nextCommand(const GameEngine &e) {
     switch (e.phase()) {
-        case Phase::SETUP: return placeBasement(e, e.builder(self));
-        case Phase::ROLL: return beforeRoll(e, self);
-        case Phase::MOVE_GEESE: return moveGeese(e, self);
-        case Phase::STEAL: return steal(e);
-        case Phase::ACTION: return act(e, self);
-        case Phase::TRADE_RESPONSE: return respondToTrade(e, self);
+        case Phase::SETUP: return placeBasement(e, e.builder(self), level);
+        case Phase::ROLL: return beforeRoll(e, self, level);
+        case Phase::DISCARD: return discard(e, self);
+        case Phase::MOVE_GEESE: return moveGeese(e, self, level);
+        case Phase::STEAL: return steal(e, level);
+        case Phase::ACTION: return act(e, self, level);
+        case Phase::TRADE_RESPONSE: return respondToTrade(e, self, level);
         case Phase::GAME_OVER: break;
     }
     return make(CommandType::END_TURN);

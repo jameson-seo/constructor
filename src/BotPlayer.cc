@@ -12,9 +12,16 @@ export module BotPlayer;
 import GameEngine;
 import Player;
 
+// EASY never buys or plays blueprints, never trades with the bank or proposes trades, takes any offer,
+// picks starting spots by dice odds alone and the Inspector's tile / victim carelessly.
+// NORMAL is the original bot. HARD also hits the leader: it sends the Inspector at them, steals from them,
+// and refuses trades with anyone at 6+ points.
+export enum class Difficulty { EASY, NORMAL, HARD };
+
 export class BotPlayer : public Player {
     int self; // builder index this bot plays
+    Difficulty level;
   public:
-    explicit BotPlayer(int self);
+    explicit BotPlayer(int self, Difficulty level = Difficulty::NORMAL);
     Command nextCommand(const GameEngine &engine) override;
 };

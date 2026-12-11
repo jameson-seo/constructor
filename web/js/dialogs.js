@@ -44,10 +44,24 @@ export function initDialogs(h) {
     }));
   };
   seg("seg-humans", (n) => setHumans(n));
+  $("seg-level").replaceChildren(...LEVELS.map(([key, label, tip]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.dataset.level = key;
+    b.title = tip;
+    b.addEventListener("click", () => setLevel(key));
+    return b;
+  }));
+  setLevel(level);
+  $("discard-form").addEventListener("submit", (e) => { e.preventDefault(); discardSubmit(h.onDiscard); });
+  $("discard-dialog").addEventListener("cancel", (e) => e.preventDefault()); // a 7 cannot be ignored
+  $("discard-auto").addEventListener("click", discardSuggest);
   seg("seg-bots", (n) => setHumans(4 - n)); // the two rows always add up to four
   startForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const options = { humans: chosen().sort().map((i) => COLOURS[i]), board: "random" };
+    const options = { humans: chosen().sort().map((i) => COLOURS[i]), board: "random", difficulty: level };
+    try { localStorage.setItem("constructor.level", level); } catch { /* private window */ }
     const err = $("start-error");
     err.hidden = true;
     $("start-submit").disabled = true;
@@ -126,6 +140,70 @@ export function initDialogs(h) {
   $("win-again").addEventListener("click", () => { $("win-dialog").close(); h.onNewGame(); });
 }
 
+const LEVELS = [
+  ["easy", "Easy", "Computers skip blueprints and the bank, take any trade and play carelessly"],
+  ["normal", "Normal", "A solid all-round computer"],
+  ["hard", "Hard", "Computers go after whoever is winning"],
+];
+let level = (() => { try { const v = localStorage.getItem("constructor.level"); return LEVELS.some(([k]) => k === v) ? v : "normal"; } catch { return "normal"; } })();
+function setLevel(key) {
+  level = key;
+  document.querySelectorAll("#seg-level button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.level === key)));
+}
+
+// ----- a 7: pick which cards to drop -----
+const drop = { owed: 0, hand: {}, take: {} };
+function dropCount() { return Object.values(drop.take).reduce((a, b) => a + b, 0); }
+function renderDrop() {
+  const picked = dropCount();
+  $("discard-text").textContent = picked < drop.owed ? `Choose ${drop.owed - picked} more` : picked === drop.owed ? "Ready. Press Drop cards." : "Too many chosen.";
+  $("discard-go").disabled = picked !== drop.owed;
+  $("discard-grid").replaceChildren(...RESOURCES.map((r) => {
+    const row = el("div", "discard-row");
+    row.dataset.res = r;
+    const info = el("div", "discard-info");
+    info.append(resIcon(r), el("b", "", RESOURCE_NAMES[r]), el("small", "", `you have ${drop.hand[r]}`));
+    const minus = el("button", "btn discard-step", "−"), plus = el("button", "btn discard-step", "+");
+    minus.type = plus.type = "button";
+    minus.disabled = !drop.take[r];
+    plus.disabled = drop.take[r] >= drop.hand[r] || picked >= drop.owed;
+    minus.setAttribute("aria-label", `Keep one more ${RESOURCE_NAMES[r]}`);
+    plus.setAttribute("aria-label", `Drop one ${RESOURCE_NAMES[r]}`);
+    minus.addEventListener("click", () => { drop.take[r]--; renderDrop(); });
+    plus.addEventListener("click", () => { drop.take[r]++; renderDrop(); });
+    const left = drop.hand[r] - drop.take[r];
+    const out = el("div", "discard-amount");
+    out.append(el("span", "discard-drop", drop.take[r] ? `−${drop.take[r]}` : ""), el("b", "", `keep ${left}`));
+    row.append(info, minus, out, plus);
+    return row;
+  }));
+}
+function discardSuggest() {
+  // drop from the biggest piles first
+  drop.take = Object.fromEntries(RESOURCES.map((r) => [r, 0]));
+  const left = { ...drop.hand };
+  for (let k = 0; k < drop.owed; k++) {
+    const r = RESOURCES.slice().sort((a, b) => left[b] - left[a])[0];
+    left[r]--; drop.take[r]++;
+  }
+  renderDrop();
+}
+export function showDiscard(state) {
+  const who = state.builders.find((b) => b.colour === state.awaiting);
+  drop.owed = state.legal.discard;
+  drop.hand = { ...who.resources };
+  drop.take = Object.fromEntries(RESOURCES.map((r) => [r, 0]));
+  $("discard-title").textContent = `${fac(who.colour)}: a 7! Drop ${drop.owed} cards`;
+  renderDrop();
+  if (!$("discard-dialog").open) $("discard-dialog").showModal();
+}
+async function discardSubmit(onDiscard) {
+  if (dropCount() !== drop.owed) return;
+  const cards = Object.fromEntries(Object.entries(drop.take).filter(([, n]) => n > 0));
+  $("discard-dialog").close();
+  await onDiscard(cards);
+}
+
 const seatCount = { humans: 1, picks: [3, 2, 1, 0] }; // picks: most recent last; the last N are the real players
 const chosen = () => seatCount.picks.slice(seatCount.humans === 0 ? 4 : -seatCount.humans);
 const SEAT_NAMES = { Blue: "Cobalt", Red: "Crimson", Orange: "Amber", Yellow: "Gold" };
@@ -148,6 +226,7 @@ function setHumans(n) {
     s.addEventListener("click", () => { seatCount.picks = [...seatCount.picks.filter((p) => p !== i), i]; setHumans(seatCount.humans); });
     return s;
   }));
+  $("level-row").hidden = n === 4;
   $("seat-note").textContent = n === 0 ? "No real players: sit back and watch four bots play." : n === 1 ? "You play against three bots. Tap a firm to choose your colour." : n === 4 ? "Four people share this screen, one turn at a time." : `${n} people share this screen and play against ${4 - n} bot${4 - n === 1 ? "" : "s"}. Tap firms to change who plays.`;
 }
 
@@ -155,6 +234,7 @@ function setHumans(n) {
 export function openStart(mode, replacesGame = false) {
   const d = $("start-dialog");
   setHumans({ solo: 1, hotseat2: 2, hotseat4: 4, watch: 0 }[mode] ?? seatCount.humans);
+  setLevel(level);
   $("start-error").hidden = true;
   $("start-warning").hidden = !replacesGame;
   if (!d.open) d.showModal();

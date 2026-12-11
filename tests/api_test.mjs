@@ -55,6 +55,11 @@ function humanMove(state) {
       return { type: "PLACE_BASEMENT", number: legal.vertices[0] };
     case "ROLL":
       return { type: "ROLL" };
+    case "DISCARD": {
+      const cards = {}, left = { ...me.resources };
+      for (let k = 0; k < legal.discard; k++) { const r = Object.keys(left).sort((a, b) => left[b] - left[a])[0]; left[r]--; cards[r] = (cards[r] ?? 0) + 1; }
+      return { type: "DISCARD", ...cards };
+    }
     case "MOVE_GEESE":
       return { type: "MOVE_GEESE", number: legal.tiles[0] };
     case "STEAL":
@@ -132,6 +137,14 @@ async function main() {
     check(r.status === 400, "unknown board rejected");
     r = await post("/api/new-game", { seed: -3 });
     check(r.status === 400, "negative seed rejected");
+    r = await post("/api/new-game", { difficulty: "brutal" });
+    check(r.status === 400, "unknown difficulty rejected");
+    for (const d of ["easy", "normal", "hard"]) {
+      r = await post("/api/new-game", { humans: ["Blue"], difficulty: d, seed: 3 });
+      check(r.status === 200 && r.json.difficulty === d, "new game at difficulty " + d);
+    }
+    r = await post("/api/new-game", { humans: ["Blue"], seed: 3 });
+    check(r.json.difficulty === "normal", "difficulty defaults to normal");
     r = await call("POST", "/api/new-game", "{nope", true);
     check(r.status === 400, "malformed JSON rejected");
 

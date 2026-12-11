@@ -12,7 +12,7 @@ std::optional<CommandType> commandTypeFromString(const std::string &name) {
         {"BUY_DEV_CARD", CommandType::BUY_DEV_CARD},     {"PLAY_KNIGHT", CommandType::PLAY_KNIGHT},
         {"PLAY_ROAD_BUILDING", CommandType::PLAY_ROAD_BUILDING},
         {"PLAY_YEAR_OF_PLENTY", CommandType::PLAY_YEAR_OF_PLENTY},
-        {"PLAY_MONOPOLY", CommandType::PLAY_MONOPOLY}, {"END_TURN", CommandType::END_TURN}};
+        {"PLAY_MONOPOLY", CommandType::PLAY_MONOPOLY}, {"DISCARD", CommandType::DISCARD}, {"END_TURN", CommandType::END_TURN}};
     for (const auto &[n, t] : NAMES) if (name == n) return t;
     return std::nullopt;
 }
@@ -34,6 +34,7 @@ Outcome apply(GameEngine &engine, const Command &c) {
         case CommandType::PLAY_ROAD_BUILDING: return engine.playRoadBuilding();
         case CommandType::PLAY_YEAR_OF_PLENTY: return engine.playYearOfPlenty(c.give, c.take);
         case CommandType::PLAY_MONOPOLY: return engine.playMonopoly(c.give);
+        case CommandType::DISCARD: return engine.discard(c.cards);
         case CommandType::END_TURN: return engine.endTurn();
     }
     Outcome bad;

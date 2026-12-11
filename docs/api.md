@@ -21,12 +21,13 @@ code in the same change; run `node tests/api_test.mjs` to verify.
 `{"ok":true}`
 
 ### `POST /api/new-game`
-Body (all optional): `{"humans":["Blue"], "board":"random"|"classic", "seed":123}`
+Body (all optional): `{"humans":["Blue"], "board":"random"|"classic", "seed":123, "difficulty":"easy"|"normal"|"hard"}`
+(`difficulty` sets every bot; default `normal`. `easy` skips blueprints and the bank, takes any trade and plays carelessly; `hard` also hits the leader.)
 - `humans`: colours controlled by people (default `["Blue"]`); the rest are bots. `[]` = bots only, two or more = hot-seat.
 - `board`: `random` (default) or the course project's campus layout `classic`.
 - `seed`: reproducible game (board + dice + steals). Random if omitted.
 
-Response: `{"ok":true,"events":[],"state":{...},"humans":[...],"seed":N,"board":"..."}`.
+Response: `{"ok":true,"events":[],"state":{...},"humans":[...],"seed":N,"board":"...","difficulty":"normal"}`.
 Errors: `400 BAD_REQUEST`.
 
 ### `GET /api/topology`
@@ -37,10 +38,10 @@ top/bottom edges are horizontal and whose left/right corners (`midL`, `midR`) ar
 The UI derives screen positions from this (see `web/js/geometry.js`).
 
 ### `GET /api/state`
-`{"ok":true,"state":{...},"humans":[...],"seed":N,"board":"..."}`. `404 NO_GAME` before a game exists.
+`{"ok":true,"state":{...},"humans":[...],"seed":N,"board":"...","difficulty":"normal"}`. `404 NO_GAME` before a game exists.
 
 ### `GET /api/save`
-The running game as a save: `{"ok":true,"save":"<engine text>","humans":[...],"seed":N,"board":"..."}`.
+The running game as a save: `{"ok":true,"save":"<engine text>","humans":[...],"seed":N,"board":"...","difficulty":"normal"}`.
 The save holds resources, roads, residences, the board and the geese; it resumes at the start of a turn
 (an unfinished turn goes to the next builder). `404 NO_GAME`, `409 SETUP_NOT_FINISHED` (not saveable while
 starting basements are still being placed).
@@ -58,6 +59,7 @@ Body: `{"type":"...", ...fields}`
 |---|---|---|
 | `PLACE_BASEMENT` | `number` (vertex) | SETUP |
 | `ROLL` | none (fair dice, server-side RNG) | ROLL |
+| `DISCARD` | one integer field per material, e.g. `{"type":"DISCARD","BRICK":2,"GLASS":3}`; the total must equal `legal.discard` | DISCARD |
 | `MOVE_GEESE` | `number` (tile) | MOVE_GEESE |
 | `STEAL` | `colour` (a victim) | STEAL |
 | `BUILD_ROAD` | `number` (edge) | ACTION |
@@ -86,7 +88,7 @@ Errors: `409 NOT_BOT_TURN`, `409 GAME_OVER`, `404 NO_GAME`, `500 BOT_ERROR` (a b
 
 ## `state`
 ```
-phase          SETUP | ROLL | MOVE_GEESE | STEAL | ACTION | TRADE_RESPONSE | GAME_OVER
+phase          SETUP | ROLL | DISCARD | MOVE_GEESE | STEAL | ACTION | TRADE_RESPONSE | GAME_OVER
 currentBuilder colour whose turn it is (the placing builder during SETUP)
 awaiting       colour that must act next (the trade target during TRADE_RESPONSE)
 turn           0-3, index of the turn owner
@@ -110,7 +112,7 @@ costs          {road, basement, house, tower, devCard, bankRate}  (bankRate is t
 Only the human's own hand should be shown in full; the UI should show opponents' card *counts*.
 
 `legal` by phase:
-- SETUP `{vertices:[..]}`  ROLL `{roll:true, play:[KNIGHT?]}`  MOVE_GEESE `{tiles:[..]}`  STEAL `{victims:[..]}`
+- SETUP `{vertices:[..]}`  ROLL `{roll:true, play:[KNIGHT?]}`  DISCARD `{discard:N}` (cards the deciding builder must drop after a 7; builders with 10+ cards drop half, rounded down, one builder at a time)  MOVE_GEESE `{tiles:[..]}`  STEAL `{victims:[..]}`
 - ACTION `{residences:[..], roads:[..], improve:[..], bank:[RESOURCE..], tradePartners:[colour..], bankRates:{RESOURCE:n}, devBuy:bool, play:[card..], freeRoads:n, endTurn:true}`
   (`residences`/`roads`/`improve` are empty when the builder cannot afford them)
 - TRADE_RESPONSE `{respond:true}`   GAME_OVER `{}`

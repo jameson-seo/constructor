@@ -28,8 +28,8 @@ export function isSave(x) {
 }
 
 /** @returns the new entry, or null if the browser refused to store it */
-export function addSave({ save, humans, seed, board, summary }) {
-  const entry = { id: Date.now().toString(36), savedAt: new Date().toISOString(), summary, save, humans, seed, board };
+export function addSave({ save, humans, seed, board, difficulty, summary }) {
+  const entry = { id: Date.now().toString(36), savedAt: new Date().toISOString(), summary, save, humans, seed, board, difficulty };
   try {
     localStorage.setItem(KEY, JSON.stringify([entry, ...listSaves()].slice(0, MAX_SAVES)));
     return entry;
