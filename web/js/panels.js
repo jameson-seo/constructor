@@ -135,6 +135,83 @@ function renderPlans(container, builder) {
   container.append(row);
 }
 
+// ----- decorative building site: a tower rises one floor per point of whoever leads; the crane keeps working -----
+const SITE_TEAM = { Blue: "#ff6b9d", Red: "#3b9be6", Orange: "#7a4fe0", Yellow: "#ff9d4d" };
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs = {}, kids = []) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  n.append(...kids);
+  return n;
+}
+export function renderSite(container, state) {
+  const leader = [...state.builders].sort((a, b) => b.points - a.points)[0];
+  const floors = Math.min(10, leader?.points ?? 0);
+  const colour = SITE_TEAM[leader?.colour] ?? "#ffd23f";
+  if (!container.firstChild) {
+    const ink = { stroke: "#17120b", "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" };
+    const svg = svgEl("svg", { viewBox: "0 0 250 205", class: "site-svg" });
+    // ground and a stack of planks
+    svg.append(
+      svgEl("rect", { x: 4, y: 188, width: 242, height: 12, fill: "#8a6a3b", ...ink }),
+      svgEl("path", { d: "M10 194 h40 M70 194 h30 M130 194 h20 M190 194 h40", stroke: "#17120b", "stroke-width": 2, opacity: 0.35 }),
+      svgEl("rect", { x: 196, y: 176, width: 40, height: 12, fill: "#ffd23f", ...ink }),
+      svgEl("rect", { x: 200, y: 164, width: 32, height: 12, fill: "#ff9d4d", ...ink }),
+    );
+    // scaffold beside the tower
+    const scaf = svgEl("g", { stroke: "#17120b", "stroke-width": 2, fill: "none", opacity: 0.55 });
+    for (let y = 188; y > 38; y -= 30) scaf.append(svgEl("path", { d: `M104 ${y} h8 M104 ${y} l8 -30 M112 ${y} l-8 -30` }));
+    scaf.append(svgEl("path", { d: "M104 188 V38 M112 188 V38" }));
+    svg.append(scaf);
+    // tower floors go here
+    svg.append(svgEl("g", { class: "site-floors" }));
+    svg.append(svgEl("g", { class: "site-flag" }));
+    // crane: mast, then the swaying jib with a bobbing hook and load
+    const mast = svgEl("g", {});
+    mast.append(svgEl("rect", { x: 44, y: 28, width: 14, height: 160, fill: "#ffd23f", ...ink }));
+    for (let y = 40; y < 180; y += 20) mast.append(svgEl("path", { d: `M44 ${y} L58 ${y + 20} M58 ${y} L44 ${y + 20}`, stroke: "#17120b", "stroke-width": 2 }));
+    svg.append(mast, svgEl("rect", { x: 36, y: 178, width: 30, height: 10, fill: "#17120b" }));
+    const jib = svgEl("g", { class: "site-jib" });
+    jib.append(
+      svgEl("rect", { x: 14, y: 20, width: 190, height: 9, fill: "#ffd23f", ...ink }),
+      svgEl("path", { d: "M51 20 L51 6 L130 20 M51 6 L22 20", fill: "none", ...ink, "stroke-width": 2 }),
+      svgEl("rect", { x: 8, y: 14, width: 18, height: 20, fill: "#17120b" }),
+      svgEl("rect", { x: 56, y: 8, width: 16, height: 12, fill: "#fffaf0", ...ink }),
+    );
+    const hook = svgEl("g", { class: "site-hook" });
+    hook.append(
+      svgEl("path", { d: "M170 29 V70", stroke: "#17120b", "stroke-width": 2 }),
+      svgEl("rect", { x: 158, y: 70, width: 24, height: 16, fill: "#18c9a8", ...ink }),
+    );
+    jib.append(hook);
+    svg.append(jib);
+    container.append(svg);
+    container.floorCount = 0;
+  }
+  const g = container.querySelector(".site-floors");
+  const before = container.floorCount;
+  g.replaceChildren();
+  for (let i = 0; i < floors; i++) {
+    const y = 188 - 15 * (i + 1);
+    const f = svgEl("g", { class: i >= before ? "site-floor pop" : "site-floor" });
+    f.append(
+      svgEl("rect", { x: 118, y, width: 58, height: 15, fill: colour, stroke: "#17120b", "stroke-width": 3, "stroke-linejoin": "round" }),
+      svgEl("rect", { x: 126, y: y + 4, width: 9, height: 7, fill: "#fffaf0", stroke: "#17120b", "stroke-width": 1.5 }),
+      svgEl("rect", { x: 144, y: y + 4, width: 9, height: 7, fill: "#fffaf0", stroke: "#17120b", "stroke-width": 1.5 }),
+      svgEl("rect", { x: 160, y: y + 4, width: 9, height: 7, fill: "#fffaf0", stroke: "#17120b", "stroke-width": 1.5 }),
+    );
+    g.append(f);
+  }
+  container.floorCount = floors;
+  // a flag flies from the top once a firm has reached 10
+  const flag = container.querySelector(".site-flag");
+  flag.replaceChildren();
+  if (floors >= 10) {
+    const top = 188 - 15 * floors;
+    flag.append(svgEl("path", { d: `M147 ${top} V${top - 26}`, stroke: "#17120b", "stroke-width": 3 }), svgEl("path", { class: "site-flag-cloth", d: `M147 ${top - 26} h18 l-4 6 l4 6 h-18 z`, fill: colour, stroke: "#17120b", "stroke-width": 2.5, "stroke-linejoin": "round" }));
+  }
+}
+
 export function renderCosts(container, costs) {
   container.replaceChildren();
   const rows = [
