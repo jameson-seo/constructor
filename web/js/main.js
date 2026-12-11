@@ -15,6 +15,8 @@ import { initHome, setView, currentView, showHomeStatus } from "./home.js";
 import { addSave } from "./saves.js";
 import { initGameBackground } from "./game-bg.js";
 const BOT_DELAY = { normal: 900, fast: 220 };
+// ?dev=<scenario> shows a prepared screen without a server (see dev.ts and web/dev.html)
+const DEV_ID = new URLSearchParams(location.search).get("dev");
 let botLoopRunning = false;
 let shownWinFor = null;
 let toastTimer;
@@ -249,6 +251,8 @@ function resync(data) {
 }
 // ------------------------------------------------------------------ commands
 async function send(command) {
+    if (DEV_ID)
+        return;
     if (store.get().busy)
         return;
     store.set({ busy: true });
@@ -272,7 +276,7 @@ async function send(command) {
 }
 /** play the bots one move at a time until a human has to decide */
 async function runBots() {
-    if (botLoopRunning)
+    if (DEV_ID || botLoopRunning)
         return;
     botLoopRunning = true;
     try {
@@ -365,7 +369,9 @@ function closeHudMenu() {
 }
 async function init() {
     setView("home");
-    const t = await api.topology();
+    const dev = DEV_ID ? await import("./dev.js") : null;
+    const fixture = dev ? await dev.loadFixture() : null;
+    const t = fixture ? { ok: true, status: 200, data: { topology: fixture.topology } } : await api.topology();
     if (!t.ok) {
         showHomeStatus(t.error.message, () => location.reload());
         return;
@@ -393,6 +399,8 @@ async function init() {
         onLoad: openLoad,
         onHelp: openHelp,
     });
+    // keep the side columns above the action bar however tall it gets (it wraps on narrow windows)
+    new ResizeObserver(() => document.documentElement.style.setProperty("--bar-h", `${Math.ceil($("actionbar").getBoundingClientRect().height)}px`)).observe($("actionbar"));
     $("home-brand").addEventListener("click", () => $("about-dialog").showModal());
     $("new-game-btn").addEventListener("click", () => openStart("solo", true));
     $("menu-btn").addEventListener("click", () => setView("home"));
@@ -433,6 +441,12 @@ async function init() {
             store.set({ mode: null });
     });
     store.subscribe(render);
+    if (dev && fixture) {
+        await dev.runScenario(DEV_ID, fixture);
+        const problems = dev.runChecks();
+        parent.postMessage({ type: "dev-result", id: DEV_ID, width: innerWidth, height: innerHeight, problems }, "*");
+        return;
+    }
     // a game may already be running on the server (page reload): offer to continue it
     const s = await api.state();
     if (s.ok) {
