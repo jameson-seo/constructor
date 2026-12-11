@@ -135,6 +135,32 @@ function renderPlans(container, builder) {
   container.append(row);
 }
 
+// "Next build": for each thing you could build, ready now or exactly which cards you still lack
+export function renderNeeds(container, game, me) {
+  const panel = container.closest("section");
+  const b = me && game.state.builders.find((x) => x.colour === me);
+  panel.hidden = !b || game.state.phase === "SETUP" || game.state.phase === "GAME_OVER";
+  container.replaceChildren();
+  if (panel.hidden) return;
+  const mine = game.state.vertices.filter((v) => v.owner === me);
+  const costs = game.state.costs;
+  const rows = [["Road", costs.road], ["Cabin", costs.basement]];
+  if (mine.some((v) => v.type === "B")) rows.push(["Block", costs.house]);
+  if (mine.some((v) => v.type === "H")) rows.push(["Tower", costs.tower]);
+  rows.push(["Blueprint", costs.devCard]);
+  for (const [label, cost] of rows) {
+    const short = RESOURCES.filter((r) => (cost[r] ?? 0) > b.resources[r]);
+    const row = h("div", { class: `need-row ${short.length ? "short" : "ready"}` }, [h("span", { class: "what", text: label })]);
+    if (!short.length) row.append(h("span", { class: "need-ok", text: "Ready" }));
+    else {
+      const items = h("span", { class: "items" }, [h("small", { text: "need" })]);
+      for (const r of short) items.append(h("span", { class: "item" }, [String(cost[r] - b.resources[r]), resIcon(r)]));
+      row.append(items);
+    }
+    container.append(row);
+  }
+}
+
 export function renderCosts(container, costs) {
   container.replaceChildren();
   const rows = [

@@ -5,7 +5,7 @@ import { api } from "./api.js";
 import { computeLayout } from "./geometry.js";
 import { store, RESOURCES, DEV, fac } from "./store.js";
 import { renderBoard } from "./board.js";
-import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, describeEvent } from "./panels.js";
+import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderNeeds, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
 import { showDice, floatText, sleep } from "./animate.js";
 import { initDialogs, showDiscard, openCard, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
@@ -71,6 +71,7 @@ function render(s) {
   renderHand($("hand"), $("hand-title"), game, me);
   renderCosts($("costs"), game.state.costs);
   renderLog($("log"), s.log);
+  renderNeeds($("needs"), game, me);
   renderBoard($("board"), s.layout, game.state, {
     hotspots: hotspotsFor(s),
     fresh: s.fresh,
