@@ -86,7 +86,7 @@ export function renderActionBar(bar, ctx) {
   const legal = state.legal;
   switch (state.phase) {
     case "SETUP":
-      bar.append(prompt("Click a pink dot to place your cabin. The second one earns starting cards."));
+      bar.append(prompt("Click a glowing dot to place your cabin. The second one earns starting cards."));
       break;
     case "ROLL":
       bar.append(prompt("Your turn starts here: roll the dice."));
@@ -94,7 +94,7 @@ export function renderActionBar(bar, ctx) {
       bar.append(button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
       break;
     case "MOVE_GEESE":
-      bar.append(prompt("A 7! Click any pink-outlined tile to send the Inspector there and shut it down."));
+      bar.append(prompt("A 7! Click any glowing tile to send the Inspector there and shut it down."));
       break;
     case "STEAL":
       bar.append(prompt("Pick a firm to steal one random card from:"));

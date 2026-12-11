@@ -341,3 +341,11 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .tile.selectable .tile-hex { animation: tile-pulse 1.1s ease-in-out infinite; }
 @keyframes tile-pulse { 50% { stroke-width: 7; } }
 @media (prefers-reduced-motion: reduce) { .btn-roll, .tile.selectable .tile-hex { animation: none; } }
+
+/* call-outs wear the colour of the firm you play (--team / --team-ink are set from main.js) */
+.hint-prompt, .hint-fast { background: var(--team, #ff6b9d) !important; color: var(--team-ink, #17120b) !important; }
+.btn-fast { background: var(--team, #ff6b9d) !important; color: var(--team-ink, #17120b) !important; animation: team-pulse 1s ease-in-out infinite; }
+.btn-roll { animation: team-pulse 1s ease-in-out infinite; }
+.turn-pill.must-act { background: var(--team, #ff6b9d); color: var(--team-ink, #17120b); }
+@keyframes team-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--team, #ff6b9d) 55%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .btn-fast, .btn-roll { animation: none; } }
