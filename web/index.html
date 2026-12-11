@@ -191,6 +191,7 @@
     <form method="dialog" id="bank-form">
       <h2>Trade with the bank</h2>
       <p class="muted" id="bank-rate-text"></p>
+      <div class="rate-chips" id="bank-rates"></div>
       <label class="field">You give <select id="bank-give"></select></label>
       <label class="field">You get (1 of) <select id="bank-take"></select></label>
       <div class="dialog-actions">
@@ -217,8 +218,8 @@
   <!-- answer a trade offer (hot-seat) -->
   <dialog id="respond-dialog" class="dialog">
     <form method="dialog" id="respond-form">
-      <h2>Trade offer</h2>
-      <p id="respond-text"></p>
+      <h2 id="respond-title">Trade offer</h2>
+      <div id="respond-body"></div>
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" id="respond-decline">Decline</button>
         <button type="button" class="btn btn-primary" id="respond-accept">Accept</button>
@@ -229,6 +230,8 @@
   <!-- game over -->
   <dialog id="win-dialog" class="dialog">
     <form method="dialog">
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+      <p class="win-kicker" id="win-kicker">Topped out!</p>
       <h2 id="win-title">Game over</h2>
       <div id="win-scores" class="win-scores"></div>
       <div class="dialog-actions">

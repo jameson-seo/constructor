@@ -131,7 +131,8 @@ async function apply(data) {
     if (text) log.push({ text, colour: ev.kind === "GAME_WON" ? null : ev.colour });
   }
   const game = { state: data.state, humans: data.humans, seed: data.seed, board: data.board };
-  store.set({ game, log, fresh, mode: null });
+  const freeRoad = data.state.legal?.freeRoads > 0 && data.humans.includes(data.state.awaiting);
+  store.set({ game, log, fresh, mode: freeRoad ? "road" : null });
 
   for (const ev of events) {
     if (ev.kind !== "GAINED") continue;

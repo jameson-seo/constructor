@@ -277,3 +277,58 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .dice[data-team] { background: var(--tc); }
 .dice[data-team] .dice-label { color: var(--tl); }
 .dice[data-team] .dice-total { background: transparent; border: 0; box-shadow: none; rotate: 0deg; color: #fff; font-size: 2rem; text-shadow: -2px 0 #17120b, 2px 0 #17120b, 0 -2px #17120b, 0 2px #17120b, -2px -2px #17120b, 2px -2px #17120b, -2px 2px #17120b, 2px 2px #17120b, 3px 3px 0 #17120b; }
+
+/* ----- trade offer: what you give and get, what it does for you, and your hand ----- */
+.trade-swap { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 10px; }
+.swap-arrow { font: 800 1.6rem var(--mono); color: #17120b; }
+.tcard { display: grid; justify-items: center; gap: 2px; width: 8.2rem; padding: 10px 6px 8px; background: var(--rc, #fff); border: 3px solid #17120b; box-shadow: 4px 4px 0 #17120b; color: #17120b; }
+.tcard.get { outline: 3px solid #18c9a8; outline-offset: 3px; } .tcard.give { outline: 3px solid #ff6b6b; outline-offset: 3px; }
+.tcard svg { width: 2rem; height: 2rem; }
+.tcard-kind { font: 800 0.62rem var(--font); text-transform: uppercase; letter-spacing: 0.1em; }
+.tcard b { font-size: 0.95rem; }
+.tcard-have { font: 700 0.72rem var(--mono); } .tcard-have strong { font-size: 1rem; } .tcard-have i { font-style: normal; }
+.tcard[data-res="BRICK"], .hand-chip[data-res="BRICK"] { --rc: #f6a98d; } .tcard[data-res="ENERGY"], .hand-chip[data-res="ENERGY"] { --rc: #c8e57e; } .tcard[data-res="GLASS"], .hand-chip[data-res="GLASS"] { --rc: #b6dbf5; }
+.tcard[data-res="HEAT"], .hand-chip[data-res="HEAT"] { --rc: #ffc58a; } .tcard[data-res="WIFI"], .hand-chip[data-res="WIFI"] { --rc: #cfc2f7; }
+.verdict { margin: 12px 0 6px; padding: 6px 12px; width: fit-content; font: 800 0.95rem var(--font); border: 3px solid #17120b; box-shadow: 3px 3px 0 #17120b; }
+.verdict.good { background: #b9f0e3; } .verdict.bad { background: #ffb3b3; } .verdict.even { background: #ffe58a; }
+.trade-notes { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.trade-notes li { padding: 3px 8px 3px 26px; position: relative; font-size: 0.9rem; font-weight: 600; border-left: 4px solid; background: #fffaf0; }
+.trade-notes li::before { position: absolute; left: 7px; font-weight: 800; }
+.trade-notes li.good { border-color: #18c9a8; } .trade-notes li.good::before { content: "+"; color: #0d8a73; }
+.trade-notes li.bad { border-color: #ff6b6b; } .trade-notes li.bad::before { content: "!"; color: #d3202f; }
+.hand-row { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding-top: 10px; border-top: 3px dashed rgb(23 18 11 / .35); }
+.hand-row small { font: 800 0.62rem var(--font); text-transform: uppercase; letter-spacing: 0.1em; margin-right: 4px; }
+.hand-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; background: var(--rc); border: 2.5px solid #17120b; opacity: 0.6; }
+.hand-chip.hl { opacity: 1; box-shadow: 3px 3px 0 #17120b; }
+.hand-chip svg { width: 1rem; height: 1rem; } .hand-chip b { font: 800 1rem var(--mono); }
+
+/* ----- harbour rates and Fast-track: colour so they cannot be missed ----- */
+.rate-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.rate-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; font: 800 0.85rem var(--mono); border: 2.5px solid #17120b; background: #e8e2d4; }
+.rate-chip svg { width: 1rem; height: 1rem; }
+.rate-chip.r3 { background: #bfe0ff; } .rate-chip.r2 { background: #b9f0e3; box-shadow: 3px 3px 0 #17120b; transform: translateY(-2px); }
+.btn-harbour { background: #b9f0e3 !important; }
+.rate-badge { display: inline-block; margin-left: 4px; padding: 0 6px; font: 800 0.78rem var(--mono); border: 2px solid #17120b; background: #fff; color: #17120b; }
+.rate-badge.r2 { background: #18c9a8; } .rate-badge.r3 { background: #7ec8e8; }
+.btn-fast { background: #ff6b9d !important; animation: fast-pulse 1s ease-in-out infinite; }
+@keyframes fast-pulse { 50% { box-shadow: 0 0 0 5px rgb(255 61 139 / .45); } }
+.hint-fast { background: #ff6b9d; color: #17120b; padding: 4px 10px; border: 3px solid #17120b; box-shadow: 3px 3px 0 #17120b; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .btn-fast { animation: none; } }
+
+/* ----- win page ----- */
+#win-dialog { --bar: var(--win, #ffd23f); width: min(34rem, 94vw); overflow: hidden; }
+#win-dialog::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 14px; background: repeating-linear-gradient(45deg, #17120b 0 12px, var(--win, #ffd23f) 12px 24px); }
+.win-kicker { margin: 4px 0 0; font: 800 0.8rem var(--font); text-transform: uppercase; letter-spacing: 0.14em; }
+#win-title { font-size: 2.4rem; line-height: 1; margin: 4px 0 14px; padding: 6px 14px; width: fit-content; background: var(--win, #ffd23f); border: 3px solid #17120b; box-shadow: 5px 5px 0 #17120b; rotate: -1.5deg; }
+.win-scores { display: grid; gap: 10px; }
+.win-card { padding: 8px 12px; background: #fffaf0; border: 3px solid #17120b; border-left: 14px solid var(--c); box-shadow: 4px 4px 0 #17120b; }
+.win-card.winner { background: color-mix(in srgb, var(--c) 28%, #fffaf0); }
+.win-head { display: flex; align-items: baseline; gap: 10px; }
+.win-place { font: 800 0.7rem var(--mono); padding: 1px 6px; background: #17120b; color: #fffaf0; }
+.win-head strong { flex: 1; font-size: 1.05rem; } .win-total { font: 800 1.3rem var(--mono); }
+.win-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.win-chip { padding: 2px 8px; font-size: 0.82rem; font-weight: 600; background: #fff; border: 2px solid #17120b; } .win-chip b { font-family: var(--mono); color: #0d8a73; }
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.confetti i { position: absolute; top: -14px; left: var(--x); width: var(--s); height: calc(var(--s) * 1.5); border: 1.5px solid #17120b; animation: confetti-fall var(--t) ease-in var(--d) infinite; }
+@keyframes confetti-fall { to { transform: translate(var(--dx), 760px) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
