@@ -16,3 +16,4 @@ Thumbs.db
 .claude/vendor/
 web/_candidates/
 tmp_cand/
+node_modules/

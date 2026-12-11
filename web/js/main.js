@@ -1,10 +1,10 @@
 // Entry point: loads the board shape, resumes or starts a game, sends the human's
 // commands to the server, and replays bot moves one step at a time so they animate.
-
 import { api } from "./api.js";
 import { computeLayout } from "./geometry.js";
 import { store, RESOURCES, DEV, fac } from "./store.js";
 import { renderBoard } from "./board.js";
+import { $ } from "./dom.js";
 import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderBuilds, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
 import { showDice, floatText, sleep } from "./animate.js";
@@ -12,338 +12,350 @@ import { initDialogs, showDiscard, openCard, openStart, openTrade, openBank, ope
 import { initHome, setView, currentView, showHomeStatus } from "./home.js";
 import { addSave } from "./saves.js";
 import { initGameBackground } from "./game-bg.js";
-
-const $ = (id) => document.getElementById(id);
 const BOT_DELAY = { normal: 900, fast: 220 };
-
 let botLoopRunning = false;
 let shownWinFor = null;
-
+let toastTimer;
 // ------------------------------------------------------------------ helpers
-
 function toast(message, kind = "error") {
-  const t = $("toast");
-  t.textContent = message;
-  t.className = `toast ${kind === "info" ? "info" : ""}`;
-  t.hidden = false;
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (t.hidden = true), 4500);
+    const t = $("toast");
+    t.textContent = message;
+    t.className = `toast ${kind === "info" ? "info" : ""}`;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.hidden = true), 4500);
 }
-
 const humansOf = () => store.get().game?.humans ?? [];
-
 /** whose hand the sidebar shows: the human currently acting, else the first human */
 function pickMe(game) {
-  if (!game) return null;
-  return game.humans.includes(game.state.awaiting) ? game.state.awaiting : game.humans[0] ?? null;
+    if (!game)
+        return null;
+    return game.humans.includes(game.state.awaiting) ? game.state.awaiting : game.humans[0] ?? null;
 }
-
 function canAct(s) {
-  const g = s.game;
-  return Boolean(g) && !s.busy && g.state.phase !== "GAME_OVER" && g.humans.includes(g.state.awaiting);
+    const g = s.game;
+    return Boolean(g) && !s.busy && g.state.phase !== "GAME_OVER" && g.humans.includes(g.state.awaiting);
 }
-
 // ------------------------------------------------------------------- render
-
 function hotspotsFor(s) {
-  const none = { vertices: [], edges: [], tiles: [] };
-  if (!canAct(s)) return none;
-  const { phase, legal } = s.game.state;
-  if (phase === "SETUP") return { ...none, vertices: legal.vertices };
-  if (phase === "MOVE_GEESE") return { ...none, tiles: legal.tiles };
-  if (phase === "ACTION") {
-    if (s.mode === "basement") return { ...none, vertices: legal.residences };
-    if (s.mode === "upgrade") return { ...none, vertices: legal.improve };
-    if (s.mode === "road") return { ...none, edges: legal.roads };
-  }
-  return none;
+    const none = { vertices: [], edges: [], tiles: [] };
+    if (!canAct(s))
+        return none;
+    const { phase, legal } = s.game.state;
+    if (phase === "SETUP")
+        return { ...none, vertices: legal.vertices ?? [] };
+    if (phase === "MOVE_GEESE")
+        return { ...none, tiles: legal.tiles ?? [] };
+    if (phase === "ACTION") {
+        if (s.mode === "basement")
+            return { ...none, vertices: legal.residences ?? [] };
+        if (s.mode === "upgrade")
+            return { ...none, vertices: legal.improve ?? [] };
+        if (s.mode === "road")
+            return { ...none, edges: legal.roads ?? [] };
+    }
+    return none;
 }
-
 function render(s) {
-  const game = s.game;
-  if (!game || !s.layout) return;
-  const me = pickMe(game);
-  const TEAM = { Blue: ["#ff6b9d", "#17120b"], Red: ["#3b9be6", "#17120b"], Orange: ["#7a4fe0", "#fffaf0"], Yellow: ["#ff9d4d", "#17120b"] }[me] ?? ["#18c9a8", "#17120b"];
-  document.documentElement.style.setProperty("--team", TEAM[0]); // Roll / End turn take the colour of the firm you play
-  document.documentElement.style.setProperty("--team-ink", TEAM[1]);
-  renderBanner($("turn-banner"), game, me);
-  renderPlayers($("players"), game, me);
-  renderHand($("hand"), $("hand-title"), game, me);
-  renderCosts($("costs"), game.state.costs);
-  renderLog($("log"), s.log);
-  renderBuilds($("builds"), game, me);
-  renderBoard($("board"), s.layout, game.state, {
-    hotspots: hotspotsFor(s),
-    fresh: s.fresh,
-    onVertex: onVertex,
-    onEdge: (id) => send({ type: "BUILD_ROAD", number: id }),
-    onTile: (id) => send({ type: "MOVE_GEESE", number: id }),
-  });
-  renderActionBar($("actionbar"), {
-    game,
-    canAct: canAct(s),
-    busy: s.busy,
-    mode: s.mode,
-    setMode: (mode) => store.set({ mode }),
-    command: send,
-    openTrade: () => openTrade(game.state, me),
-    openBank: () => openBank(game.state, me),
-    playCard: (kind) => {
-      if (kind === "YEAR_OF_PLENTY" || kind === "MONOPOLY") openCard(kind, game.state.builders.find((b) => b.colour === me).resources);
-      else send({ type: kind === "KNIGHT" ? "PLAY_KNIGHT" : "PLAY_ROAD_BUILDING" });
-    },
-    newGame: () => openStart("solo", true),
-  });
-
-  // a hot-seat trade offer waiting for a human answer
-  const { state } = game;
-  if (state.phase === "TRADE_RESPONSE" && canAct(s) && !isOpen("respond-dialog")) showRespond(state);
-  if (state.phase === "DISCARD" && canAct(s) && !isOpen("discard-dialog")) showDiscard(state);
-  if (state.phase === "GAME_OVER" && shownWinFor !== `${game.seed}:${state.winner}`) {
-    shownWinFor = `${game.seed}:${state.winner}`;
-    showWin(game);
-  }
+    const game = s.game;
+    if (!game || !s.layout)
+        return;
+    const me = pickMe(game);
+    const TEAMS = { Blue: ["#ff6b9d", "#17120b"], Red: ["#3b9be6", "#17120b"], Orange: ["#7a4fe0", "#fffaf0"], Yellow: ["#ff9d4d", "#17120b"] };
+    const TEAM = (me ? TEAMS[me] : undefined) ?? ["#18c9a8", "#17120b"];
+    document.documentElement.style.setProperty("--team", TEAM[0]); // Roll / End turn take the colour of the firm you play
+    document.documentElement.style.setProperty("--team-ink", TEAM[1]);
+    renderBanner($("turn-banner"), game, me);
+    renderPlayers($("players"), game, me);
+    renderHand($("hand"), $("hand-title"), game, me);
+    renderCosts($("costs"), game.state.costs);
+    renderLog($("log"), s.log);
+    renderBuilds($("builds"), game, me);
+    renderBoard($("board"), s.layout, game.state, {
+        hotspots: hotspotsFor(s),
+        fresh: s.fresh,
+        onVertex: onVertex,
+        onEdge: (id) => send({ type: "BUILD_ROAD", number: id }),
+        onTile: (id) => send({ type: "MOVE_GEESE", number: id }),
+    });
+    renderActionBar($("actionbar"), {
+        game,
+        canAct: canAct(s),
+        busy: s.busy,
+        mode: s.mode,
+        setMode: (mode) => store.set({ mode }),
+        command: send,
+        openTrade: () => openTrade(game.state, me),
+        openBank: () => openBank(game.state, me),
+        playCard: (kind) => {
+            if (kind === "YEAR_OF_PLENTY" || kind === "MONOPOLY")
+                openCard(kind, game.state.builders.find((b) => b.colour === me).resources);
+            else
+                send({ type: kind === "KNIGHT" ? "PLAY_KNIGHT" : "PLAY_ROAD_BUILDING" });
+        },
+        newGame: () => openStart("solo", true),
+    });
+    // a hot-seat trade offer waiting for a human answer
+    const { state } = game;
+    if (state.phase === "TRADE_RESPONSE" && canAct(s) && !isOpen("respond-dialog"))
+        showRespond(state);
+    if (state.phase === "DISCARD" && canAct(s) && !isOpen("discard-dialog"))
+        showDiscard(state);
+    if (state.phase === "GAME_OVER" && shownWinFor !== `${game.seed}:${state.winner}`) {
+        shownWinFor = `${game.seed}:${state.winner}`;
+        showWin(game);
+    }
 }
-
 function onVertex(id) {
-  const s = store.get();
-  const { phase } = s.game.state;
-  if (phase === "SETUP") return send({ type: "PLACE_BASEMENT", number: id });
-  if (s.mode === "upgrade") return send({ type: "IMPROVE", number: id });
-  return send({ type: "BUILD_RESIDENCE", number: id });
+    const s = store.get();
+    const { phase } = s.game.state;
+    if (phase === "SETUP")
+        return void send({ type: "PLACE_BASEMENT", number: id });
+    if (s.mode === "upgrade")
+        return void send({ type: "IMPROVE", number: id });
+    return void send({ type: "BUILD_RESIDENCE", number: id });
 }
-
 // ------------------------------------------------------ applying server data
-
 /** Show the effects of a successful response, then adopt its state. */
 async function apply(data) {
-  const prev = store.get();
-  const events = data.events ?? [];
-  const me = pickMe({ ...data, humans: data.humans });
-
-  const rolled = events.find((e) => e.kind === "ROLLED");
-  if (rolled) {
-    $("dice").dataset.team = rolled.colour;
-    await showDice($("dice"), rolled.number, fac(rolled.colour));
-  }
-
-  const fresh = { vertices: new Set(), edges: new Set() };
-  const log = [...prev.log];
-  for (const ev of events) {
-    if (ev.kind === "BUILT_RESIDENCE" || ev.kind === "IMPROVED") fresh.vertices.add(ev.number);
-    if (ev.kind === "BUILT_ROAD") fresh.edges.add(ev.number);
-    const text = describeEvent(ev, data.state, me);
-    if (text) log.push({ text, colour: ev.kind === "GAME_WON" ? null : ev.colour });
-  }
-  const game = { state: data.state, humans: data.humans, seed: data.seed, board: data.board };
-  const freeRoad = data.state.legal?.freeRoads > 0 && data.humans.includes(data.state.awaiting);
-  store.set({ game, log, fresh, mode: freeRoad ? "road" : null });
-
-  for (const ev of events) {
-    if (ev.kind !== "GAINED") continue;
-    const target =
-      ev.colour === me
-        ? null // per-card floats below
-        : document.querySelector(`.player[data-colour="${ev.colour}"]`);
-    if (ev.colour === me) {
-      for (const r of RESOURCES) if (ev.resources[r]) floatText(document.querySelector(`.res-card[data-res="${r}"]`), `+${ev.resources[r]}`);
-    } else {
-      floatText(target, "+" + Object.values(ev.resources).reduce((a, b) => a + b, 0));
+    const prev = store.get();
+    const events = data.events ?? [];
+    const me = pickMe({ ...data, humans: data.humans });
+    const rolled = events.find((e) => e.kind === "ROLLED");
+    if (rolled) {
+        $("dice").dataset.team = rolled.colour;
+        await showDice($("dice"), rolled.number, fac(rolled.colour));
     }
-  }
-  if (events.some((e) => e.kind === "DEV_BOUGHT" && e.colour === me)) {
-    const before = prev.game?.state.builders.find((b) => b.colour === me)?.devCards ?? {};
-    const now = data.state.builders.find((b) => b.colour === me)?.devCards ?? {};
-    const kind = Object.keys(now).find((k) => (now[k] ?? 0) > (before[k] ?? 0));
-    if (kind) toast(kind === "VICTORY_POINT" ? `You drew ${DEV[kind].name}: a hidden point. Nobody sees it until you win.` : `You drew ${DEV[kind].name}. It shows up as a button in the action bar from your next turn.`, "info");
-  }
-  if (events.some((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED")) {
-    const t = events.find((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED");
-    // only when the trade involved you: bot-to-bot trades just go in the log
-    if (me && (t.colour === me || t.other === me)) toast(`${fac(t.other)} ${t.kind === "TRADE_ACCEPTED" ? "accepted" : "declined"} the trade.`, "info");
-  }
+    const fresh = { vertices: new Set(), edges: new Set() };
+    const log = [...prev.log];
+    for (const ev of events) {
+        if (ev.kind === "BUILT_RESIDENCE" || ev.kind === "IMPROVED")
+            fresh.vertices.add(ev.number);
+        if (ev.kind === "BUILT_ROAD")
+            fresh.edges.add(ev.number);
+        const text = describeEvent(ev, data.state, me);
+        if (text)
+            log.push({ text, colour: ev.kind === "GAME_WON" ? null : ev.colour });
+    }
+    const game = { state: data.state, humans: data.humans, seed: data.seed, board: data.board };
+    const freeRoad = (data.state.legal?.freeRoads ?? 0) > 0 && data.humans.includes(data.state.awaiting);
+    store.set({ game, log, fresh, mode: freeRoad ? "road" : null });
+    for (const ev of events) {
+        if (ev.kind !== "GAINED")
+            continue;
+        const target = ev.colour === me
+            ? null // per-card floats below
+            : document.querySelector(`.player[data-colour="${ev.colour}"]`);
+        if (ev.colour === me) {
+            for (const r of RESOURCES)
+                if (ev.resources[r])
+                    floatText(document.querySelector(`.res-card[data-res="${r}"]`), `+${ev.resources[r]}`);
+        }
+        else {
+            floatText(target, "+" + Object.values(ev.resources).reduce((a, b) => a + b, 0));
+        }
+    }
+    if (events.some((e) => e.kind === "DEV_BOUGHT" && e.colour === me)) {
+        const before = prev.game?.state.builders.find((b) => b.colour === me)?.devCards ?? {};
+        const now = data.state.builders.find((b) => b.colour === me)?.devCards ?? {};
+        const kind = Object.keys(now).find((k) => (now[k] ?? 0) > (before[k] ?? 0));
+        if (kind)
+            toast(kind === "VICTORY_POINT" ? `You drew ${DEV[kind].name}: a hidden point. Nobody sees it until you win.` : `You drew ${DEV[kind].name}. It shows up as a button in the action bar from your next turn.`, "info");
+    }
+    if (events.some((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED")) {
+        const t = events.find((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED");
+        // only when the trade involved you: bot-to-bot trades just go in the log
+        if (me && (t.colour === me || t.other === me))
+            toast(`${fac(t.other)} ${t.kind === "TRADE_ACCEPTED" ? "accepted" : "declined"} the trade.`, "info");
+    }
 }
-
 /** adopt the state from an error response so the UI never drifts from the server */
 function resync(data) {
-  if (data?.state) {
-    const g = store.get().game;
-    store.set({ game: { ...g, state: data.state }, mode: null });
-  }
-}
-
-// ------------------------------------------------------------------ commands
-
-async function send(command) {
-  if (store.get().busy) return;
-  store.set({ busy: true });
-  try {
-    const r = await api.command(command);
-    if (r.ok) await apply(r.data);
-    else {
-      toast(r.error.message);
-      resync(r.data);
+    if (data?.state) {
+        const g = store.get().game;
+        store.set({ game: { ...g, state: data.state }, mode: null });
     }
-  } catch (err) {
-    console.error(err); // never leave the board stuck on "Working…"
-  } finally {
-    store.set({ busy: false });
-  }
-  runBots();
 }
-
+// ------------------------------------------------------------------ commands
+async function send(command) {
+    if (store.get().busy)
+        return;
+    store.set({ busy: true });
+    try {
+        const r = await api.command(command);
+        if (r.ok)
+            await apply(r.data);
+        else {
+            toast(r.error.message);
+            resync(r.data);
+        }
+    }
+    catch (err) {
+        console.error(err); // never leave the board stuck on "Working…"
+    }
+    finally {
+        store.set({ busy: false });
+    }
+    runBots();
+}
 /** play the bots one move at a time until a human has to decide */
 async function runBots() {
-  if (botLoopRunning) return;
-  botLoopRunning = true;
-  try {
-    for (;;) {
-      const s = store.get();
-      const g = s.game;
-      if (currentView() !== "game") break; // paused: the menu is open
-      if (!g || g.state.phase === "GAME_OVER" || g.humans.includes(g.state.awaiting)) break;
-      store.set({ busy: true });
-      await sleep(BOT_DELAY[s.speed]);
-      const r = await api.botStep();
-      if (!r.ok) {
-        toast(r.error.message);
-        resync(r.data);
-        break;
-      }
-      await apply(r.data);
+    if (botLoopRunning)
+        return;
+    botLoopRunning = true;
+    try {
+        for (;;) {
+            const s = store.get();
+            const g = s.game;
+            if (currentView() !== "game")
+                break; // paused: the menu is open
+            if (!g || g.state.phase === "GAME_OVER" || g.humans.includes(g.state.awaiting))
+                break;
+            store.set({ busy: true });
+            await sleep(BOT_DELAY[s.speed]);
+            const r = await api.botStep();
+            if (!r.ok) {
+                toast(r.error.message);
+                resync(r.data);
+                break;
+            }
+            await apply(r.data);
+        }
     }
-  } catch (err) {
-    console.error(err);
-  } finally {
-    botLoopRunning = false;
-    store.set({ busy: false });
-  }
+    catch (err) {
+        console.error(err);
+    }
+    finally {
+        botLoopRunning = false;
+        store.set({ busy: false });
+    }
 }
-
 async function startGame(options) {
-  store.set({ busy: true });
-  const r = await api.newGame(options);
-  store.set({ busy: false });
-  if (!r.ok) return r.error.message;
-  shownWinFor = null;
-  const d = r.data;
-  store.set({
-    game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
-    log: [{ text: `New game on the ${d.board} board (seed ${d.seed}).`, colour: null }],
-    fresh: { vertices: new Set(), edges: new Set() },
-    mode: null,
-  });
-  $("dice").hidden = true;
-  setView("game", { zoom: true });
-  runBots();
-  return null;
+    store.set({ busy: true });
+    const r = await api.newGame(options);
+    store.set({ busy: false });
+    if (!r.ok)
+        return r.error.message;
+    shownWinFor = null;
+    const d = r.data;
+    store.set({
+        game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
+        log: [{ text: `New game on the ${d.board} board (seed ${d.seed}).`, colour: null }],
+        fresh: { vertices: new Set(), edges: new Set() },
+        mode: null,
+    });
+    $("dice").hidden = true;
+    setView("game", { zoom: true });
+    runBots();
+    return null;
 }
-
 /** adopt a save (from this browser or a file); returns an error message or null */
 async function loadGame(entry) {
-  store.set({ busy: true });
-  const r = await api.load({ save: entry.save, humans: entry.humans, seed: entry.seed, board: entry.board, difficulty: entry.difficulty });
-  store.set({ busy: false });
-  if (!r.ok) return r.error.message;
-  shownWinFor = null;
-  const d = r.data;
-  store.set({
-    game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
-    log: [{ text: `Loaded a saved game (seed ${d.seed}).`, colour: null }],
-    fresh: { vertices: new Set(), edges: new Set() },
-    mode: null,
-  });
-  $("dice").hidden = true;
-  setView("game", { zoom: true });
-  runBots();
-  return null;
-}
-
-async function saveGame() {
-  const r = await api.save();
-  if (!r.ok) return toast(r.error.message);
-  const g = store.get().game;
-  const leader = [...g.state.builders].sort((a, b) => b.points - a.points)[0];
-  const entry = addSave({
-    ...r.data,
-    summary: `${fac(leader.colour)} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}`,
-  });
-  if (entry) toast("Game saved. Find it under Load game.", "info");
-  else toast("Your browser would not store the save. Allow site storage and try again.");
-}
-
-// ---------------------------------------------------------------------- init
-
-function closeHudMenu() {
-  $("hud-menu").hidden = true;
-  $("hud-menu-btn").setAttribute("aria-expanded", "false");
-}
-
-async function init() {
-  setView("home");
-  const t = await api.topology();
-  if (!t.ok) {
-    showHomeStatus(t.error.message, () => location.reload());
-    return;
-  }
-  const layout = computeLayout(t.data.topology, 60);
-  store.set({ topology: t.data.topology, layout });
-
-  initGameBackground($("bg-shapes"));
-  initDialogs({
-    hasGame: () => Boolean(store.get().game),
-    onStart: startGame,
-    onLoad: loadGame,
-    onNewGame: () => openStart("solo", true),
-    onTrade: ({ colour, give, take }) => send({ type: "PROPOSE_TRADE", colour, give, take }),
-    onBank: ({ give, take }) => send({ type: "BANK_TRADE", give, take }),
-    onCard: (kind, first, second) =>
-      send(kind === "MONOPOLY" ? { type: "PLAY_MONOPOLY", give: first } : { type: "PLAY_YEAR_OF_PLENTY", give: first, take: second }),
-    onRespond: (accept) => send({ type: "RESPOND_TRADE", accept }),
-    onDiscard: (cards) => send({ type: "DISCARD", ...cards }),
-  });
-  initHome({
-    onContinue: () => {
-      setView("game", { zoom: true });
-      runBots();
-    },
-    onNew: (mode) => openStart(mode, Boolean(store.get().game)),
-    onLoad: openLoad,
-    onHelp: openHelp,
-  });
-  $("new-game-btn").addEventListener("click", () => openStart("solo", true));
-  $("menu-btn").addEventListener("click", () => setView("home"));
-  $("rules-btn").addEventListener("click", () => $("rules-dialog").showModal());
-  $("save-btn").addEventListener("click", () => { closeHudMenu(); saveGame(); });
-  $("help-btn").addEventListener("click", () => { closeHudMenu(); openHelp(); });
-  $("new-game-btn").addEventListener("click", closeHudMenu);
-  $("menu-btn").addEventListener("click", closeHudMenu);
-  const menuBtn = $("hud-menu-btn");
-  menuBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const open = $("hud-menu").hidden;
-    $("hud-menu").hidden = !open;
-    menuBtn.setAttribute("aria-expanded", String(open));
-  });
-  document.addEventListener("click", (e) => { if (!e.target.closest(".hud-top")) closeHudMenu(); });
-  $("hud-menu").addEventListener("keydown", (e) => { if (e.key === "Escape") { closeHudMenu(); menuBtn.focus(); } });
-  $("speed-select").addEventListener("change", (e) => store.set({ speed: e.target.value }));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && store.get().mode) store.set({ mode: null });
-  });
-  store.subscribe(render);
-
-  // a game may already be running on the server (page reload): offer to continue it
-  const s = await api.state();
-  if (s.ok) {
-    const d = s.data;
+    store.set({ busy: true });
+    const r = await api.load({ save: entry.save, humans: entry.humans, seed: entry.seed, board: entry.board, difficulty: entry.difficulty });
+    store.set({ busy: false });
+    if (!r.ok)
+        return r.error.message;
+    shownWinFor = null;
+    const d = r.data;
     store.set({
-      game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
-      log: [{ text: `Resumed game (seed ${d.seed}).`, colour: null }],
+        game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
+        log: [{ text: `Loaded a saved game (seed ${d.seed}).`, colour: null }],
+        fresh: { vertices: new Set(), edges: new Set() },
+        mode: null,
     });
-  } else if (s.error.code !== "NO_GAME") {
-    toast(s.error.message);
-  }
+    $("dice").hidden = true;
+    setView("game", { zoom: true });
+    runBots();
+    return null;
 }
-
+async function saveGame() {
+    const r = await api.save();
+    if (!r.ok)
+        return toast(r.error.message);
+    const g = store.get().game;
+    const leader = [...g.state.builders].sort((a, b) => b.points - a.points)[0];
+    const entry = addSave({
+        ...r.data,
+        summary: `${fac(leader.colour)} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}`,
+    });
+    if (entry)
+        toast("Game saved. Find it under Load game.", "info");
+    else
+        toast("Your browser would not store the save. Allow site storage and try again.");
+}
+// ---------------------------------------------------------------------- init
+function closeHudMenu() {
+    $("hud-menu").hidden = true;
+    $("hud-menu-btn").setAttribute("aria-expanded", "false");
+}
+async function init() {
+    setView("home");
+    const t = await api.topology();
+    if (!t.ok) {
+        showHomeStatus(t.error.message, () => location.reload());
+        return;
+    }
+    const layout = computeLayout(t.data.topology, 60);
+    store.set({ topology: t.data.topology, layout });
+    initGameBackground($("bg-shapes"));
+    initDialogs({
+        hasGame: () => Boolean(store.get().game),
+        onStart: startGame,
+        onLoad: loadGame,
+        onNewGame: () => openStart("solo", true),
+        onTrade: ({ colour, give, take }) => send({ type: "PROPOSE_TRADE", colour, give, take }),
+        onBank: ({ give, take }) => send({ type: "BANK_TRADE", give, take }),
+        onCard: (kind, first, second) => send(kind === "MONOPOLY" ? { type: "PLAY_MONOPOLY", give: first } : { type: "PLAY_YEAR_OF_PLENTY", give: first, take: second }),
+        onRespond: (accept) => send({ type: "RESPOND_TRADE", accept }),
+        onDiscard: (cards) => send({ type: "DISCARD", ...cards }),
+    });
+    initHome({
+        onContinue: () => {
+            setView("game", { zoom: true });
+            runBots();
+        },
+        onNew: (mode) => openStart(mode, Boolean(store.get().game)),
+        onLoad: openLoad,
+        onHelp: openHelp,
+    });
+    $("new-game-btn").addEventListener("click", () => openStart("solo", true));
+    $("menu-btn").addEventListener("click", () => setView("home"));
+    $("rules-btn").addEventListener("click", () => $("rules-dialog").showModal());
+    $("save-btn").addEventListener("click", () => { closeHudMenu(); saveGame(); });
+    $("help-btn").addEventListener("click", () => { closeHudMenu(); openHelp(); });
+    $("new-game-btn").addEventListener("click", closeHudMenu);
+    $("menu-btn").addEventListener("click", closeHudMenu);
+    const menuBtn = $("hud-menu-btn");
+    menuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = $("hud-menu").hidden;
+        $("hud-menu").hidden = !open;
+        menuBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".hud-top"))
+        closeHudMenu(); });
+    $("hud-menu").addEventListener("keydown", (e) => { if (e.key === "Escape") {
+        closeHudMenu();
+        menuBtn.focus();
+    } });
+    $("speed-select").addEventListener("change", (e) => store.set({ speed: e.target.value }));
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && store.get().mode)
+            store.set({ mode: null });
+    });
+    store.subscribe(render);
+    // a game may already be running on the server (page reload): offer to continue it
+    const s = await api.state();
+    if (s.ok) {
+        const d = s.data;
+        store.set({
+            game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
+            log: [{ text: `Resumed game (seed ${d.seed}).`, colour: null }],
+        });
+    }
+    else if (s.error.code !== "NO_GAME") {
+        toast(s.error.message);
+    }
+}
 init();

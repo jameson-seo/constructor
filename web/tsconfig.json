@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "allowJs": true,
+    "checkJs": false,
+    "rootDir": "src",
+    "outDir": "js",
+    "skipLibCheck": true,
+    "newLine": "lf",
+    "noEmitOnError": false
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "constructor-web",
+  "private": true,
+  "description": "Dev tooling only: compiles web/src (TypeScript + JavaScript) to web/js. The game itself has no runtime dependencies.",
+  "scripts": {
+    "build": "tsc -p web/tsconfig.json",
+    "check": "tsc -p web/tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}
