@@ -55,8 +55,8 @@ function patterns() {
   return defs;
 }
 
-function drawTile(tile: LayoutTile, info: Tile, size: number, selectable: boolean, onTile: (id: number) => void): SVGElement {
-  const g = el("g", { class: `tile ${info.resource}${selectable ? " selectable" : ""}`, "data-tile": tile.id });
+function drawTile(tile: LayoutTile, info: Tile, size: number, selectable: boolean, onTile: (id: number) => void, blocked: boolean): SVGElement {
+  const g = el("g", { class: `tile ${info.resource}${selectable ? " selectable" : ""}${blocked ? " blocked" : ""}`, "data-tile": tile.id });
   g.append(el("polygon", { class: "tile-side", points: hex(tile.cx, tile.cy, size, 0.98, DEPTH) }));
   g.append(el("polygon", { class: "tile-hex", points: hex(tile.cx, tile.cy, size, 0.98) }));
   g.append(el("polygon", { class: "tile-tex", points: hex(tile.cx, tile.cy, size, 0.98), fill: `url(#gp-${info.resource})` }));
@@ -208,7 +208,7 @@ export function renderBoard(svg: SVGSVGElement, layout: Layout, state: GameState
   // lower tiles are drawn later so their thickness never gets covered
   [...tiles].sort((a, b) => a.cy - b.cy).forEach((t) => {
     const info = state.tiles[t.id]!;
-    base.append(drawTile(t, info, size, selectableTiles.has(t.id), ui.onTile));
+    base.append(drawTile(t, info, size, selectableTiles.has(t.id), ui.onTile, state.geese === t.id));
   });
 
   // harbours on the sea: a dock to each end of the coast edge, with the rate on a buoy

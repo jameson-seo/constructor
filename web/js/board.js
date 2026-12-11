@@ -45,8 +45,8 @@ function patterns() {
     pat("gp-PARK", 13, 13, [el("circle", { cx: 3, cy: 3, r: 1.6, fill: "#fff", "fill-opacity": 0.45 }), el("circle", { cx: 9.5, cy: 9.5, r: 1.6, fill: "#fff", "fill-opacity": 0.45 })]);
     return defs;
 }
-function drawTile(tile, info, size, selectable, onTile) {
-    const g = el("g", { class: `tile ${info.resource}${selectable ? " selectable" : ""}`, "data-tile": tile.id });
+function drawTile(tile, info, size, selectable, onTile, blocked) {
+    const g = el("g", { class: `tile ${info.resource}${selectable ? " selectable" : ""}${blocked ? " blocked" : ""}`, "data-tile": tile.id });
     g.append(el("polygon", { class: "tile-side", points: hex(tile.cx, tile.cy, size, 0.98, DEPTH) }));
     g.append(el("polygon", { class: "tile-hex", points: hex(tile.cx, tile.cy, size, 0.98) }));
     g.append(el("polygon", { class: "tile-tex", points: hex(tile.cx, tile.cy, size, 0.98), fill: `url(#gp-${info.resource})` }));
@@ -179,7 +179,7 @@ export function renderBoard(svg, layout, state, ui) {
     // lower tiles are drawn later so their thickness never gets covered
     [...tiles].sort((a, b) => a.cy - b.cy).forEach((t) => {
         const info = state.tiles[t.id];
-        base.append(drawTile(t, info, size, selectableTiles.has(t.id), ui.onTile));
+        base.append(drawTile(t, info, size, selectableTiles.has(t.id), ui.onTile, state.geese === t.id));
     });
     // harbours on the sea: a dock to each end of the coast edge, with the rate on a buoy
     for (const port of state.ports ?? []) {
