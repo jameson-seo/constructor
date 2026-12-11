@@ -393,15 +393,14 @@ async function init() {
         closeHudMenu();
         menuBtn.focus();
     } });
-    const soundBtn = $("sound-toggle");
-    const paintSound = () => {
-        soundBtn.setAttribute("aria-pressed", String(isMuted()));
-        soundBtn.setAttribute("aria-label", isMuted() ? "Sound muted" : "Sound on");
-        soundBtn.title = isMuted() ? "Sound muted (click to turn on)" : "Sound on (click to mute)";
-        soundBtn.querySelector("use").setAttribute("href", isMuted() ? "#icon-MUTED" : "#icon-SOUND");
-    };
+    const soundBtns = document.querySelectorAll("[data-sound]");
+    const paintSound = () => soundBtns.forEach((b) => b.setAttribute("aria-checked", String((b.dataset.sound === "off") === isMuted())));
     paintSound();
-    soundBtn.addEventListener("click", () => { setMuted(!isMuted()); paintSound(); sfx.click(); });
+    soundBtns.forEach((b) => b.addEventListener("click", () => {
+        setMuted(b.dataset.sound === "off");
+        paintSound();
+        sfx.click();
+    }));
     const speedBtns = document.querySelectorAll("[data-speed]");
     speedBtns.forEach((b) => b.addEventListener("click", () => {
         store.set({ speed: b.dataset.speed });

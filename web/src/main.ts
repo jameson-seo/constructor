@@ -372,15 +372,14 @@ async function init(): Promise<void> {
   });
   document.addEventListener("click", (e) => { if (!(e.target as Element).closest(".hud-top")) closeHudMenu(); });
   $("hud-menu").addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Escape") { closeHudMenu(); menuBtn.focus(); } });
-  const soundBtn = $("sound-toggle");
-  const paintSound = (): void => {
-    soundBtn.setAttribute("aria-pressed", String(isMuted()));
-    soundBtn.setAttribute("aria-label", isMuted() ? "Sound muted" : "Sound on");
-    soundBtn.title = isMuted() ? "Sound muted (click to turn on)" : "Sound on (click to mute)";
-    soundBtn.querySelector("use")!.setAttribute("href", isMuted() ? "#icon-MUTED" : "#icon-SOUND");
-  };
+  const soundBtns = document.querySelectorAll<HTMLButtonElement>("[data-sound]");
+  const paintSound = (): void => soundBtns.forEach((b) => b.setAttribute("aria-checked", String((b.dataset.sound === "off") === isMuted())));
   paintSound();
-  soundBtn.addEventListener("click", () => { setMuted(!isMuted()); paintSound(); sfx.click(); });
+  soundBtns.forEach((b) => b.addEventListener("click", () => {
+    setMuted(b.dataset.sound === "off");
+    paintSound();
+    sfx.click();
+  }));
   const speedBtns = document.querySelectorAll<HTMLButtonElement>("[data-speed]");
   speedBtns.forEach((b) => b.addEventListener("click", () => {
     store.set({ speed: b.dataset.speed as "normal" | "fast" });
