@@ -135,45 +135,48 @@ function renderPlans(container, builder) {
   container.append(row);
 }
 
-// Bank panel: pick what to give and what to get, then trade. Rates come from the server (harbours lower them).
-const bankSel = { give: null, take: null };
-export function renderBank(container, game, me, { canAct, onTrade }) {
-  const panel = container.closest("section");
-  const builder = me && game.state.builders.find((b) => b.colour === me);
-  panel.hidden = !builder || game.state.phase === "SETUP";
-  container.replaceChildren();
-  if (panel.hidden) return;
-  const legal = game.state.legal ?? {};
-  const rates = legal.bankRates ?? Object.fromEntries(RESOURCES.map((r) => [r, 4]));
-  const live = canAct && game.state.phase === "ACTION" && (legal.bank ?? []).length > 0;
-  const canGive = (r) => live && builder.resources[r] >= rates[r];
-  if (!canGive(bankSel.give)) bankSel.give = null;
-  if (bankSel.take === bankSel.give) bankSel.take = null;
-  const row = (title, pick, isOn, isDisabled, showRate) => {
-    const line = h("div", { class: "bank-row" }, [h("p", { class: "bank-title", text: title })]);
-    const chips = h("div", { class: "bank-chips" });
-    for (const r of RESOURCES) {
-      const chip = h("button", { type: "button", class: `bank-chip${isOn(r) ? " on" : ""}${showRate && rates[r] < 4 ? " good" : ""}`, style: `--res:var(--r-${r.toLowerCase()})`, title: RESOURCE_NAMES[r] }, [
-        resIcon(r),
-        h("b", { text: showRate ? `${rates[r]}:1` : "" }),
-        h("small", { text: showRate ? `have ${builder.resources[r]}` : "" }),
-      ]);
-      if (isDisabled(r)) chip.disabled = true;
-      chip.addEventListener("click", () => { pick(r); renderBank(container, game, me, { canAct, onTrade }); });
-      chips.append(chip);
-    }
-    line.append(chips);
-    return line;
+// Bottom-left filler: a slowly spinning 3D token of whatever the last roll paid out (several materials take turns).
+let tokenKey = "", tokenTimer = 0;
+const TOKEN_COLOUR = { GEESE: "#3a3226" };
+function tokenFor(res) {
+  const wrap = h("div", { class: "token-pop", style: `--tok:${TOKEN_COLOUR[res] ?? `var(--r-${res.toLowerCase()})`}` });
+  const coin = h("div", { class: "token" });
+  const layers = 14;
+  for (let i = 0; i < layers; i++) {
+    const svg = resIcon(res);
+    const front = i === layers - 1;
+    svg.setAttribute("style", `transform:translateZ(${(i - layers / 2) * 1.7}px);color:color-mix(in srgb, var(--tok) ${front ? 100 : 62}%, #17120b)`);
+    if (front) svg.classList.add("tk-front");
+    coin.append(svg);
+  }
+  wrap.append(coin);
+  return wrap;
+}
+export function renderToken(container, game, roll) {
+  let list, label;
+  if (roll == null) { list = ["GLASS"]; label = "Waiting for the first roll"; }
+  else if (roll === 7) { list = ["GEESE"]; label = "Rolled 7: the Inspector moves"; }
+  else {
+    const { tiles, geese } = game.state;
+    list = [...new Set(tiles.filter((t) => t.value === roll && t.id !== geese).map((t) => t.resource))];
+    label = list.length ? `Rolled ${roll}` : `Rolled ${roll}: nothing to collect`;
+    if (!list.length) list = ["GEESE"];
+  }
+  const key = `${roll}|${list.join()}`;
+  if (key === tokenKey && container.firstChild) return; // never restart the spin on a plain re-render
+  tokenKey = key;
+  clearInterval(tokenTimer);
+  let i = 0;
+  const caption = h("p", { class: "token-label" });
+  const stage = h("div", { class: "token-stage" });
+  const show = () => {
+    const res = list[i % list.length];
+    stage.replaceChildren(tokenFor(res));
+    caption.textContent = roll == null || res === "GEESE" ? label : `${label} · ${RESOURCE_NAMES[res]}`;
   };
-  container.append(
-    row("Give", (r) => { bankSel.give = r; if (bankSel.take === r) bankSel.take = null; }, (r) => bankSel.give === r, (r) => !canGive(r), true),
-    row("Get 1", (r) => { bankSel.take = r; }, (r) => bankSel.take === r, (r) => !live || r === bankSel.give, false),
-  );
-  const ready = bankSel.give && bankSel.take;
-  const go = h("button", { type: "button", class: "btn btn-primary bank-go", text: ready ? `Trade ${rates[bankSel.give]} ${RESOURCE_NAMES[bankSel.give]} for 1 ${RESOURCE_NAMES[bankSel.take]}` : live ? "Pick a material to give and one to get" : "Trade on your turn, once you've rolled" });
-  go.disabled = !ready;
-  go.addEventListener("click", () => { const t = { give: bankSel.give, take: bankSel.take }; bankSel.give = bankSel.take = null; onTrade(t); });
-  container.append(go);
+  show();
+  container.replaceChildren(stage, caption);
+  if (list.length > 1) tokenTimer = setInterval(() => { i++; show(); }, 3200);
 }
 
 export function renderCosts(container, costs) {
