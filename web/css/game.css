@@ -371,18 +371,25 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .rules h3 { margin: 10px 0 4px; font: 800 0.8rem var(--font); text-transform: uppercase; letter-spacing: 0.1em; }
 .rules p, .rules li { font-size: 0.92rem; line-height: 1.4; } .rules ul, .rules ol { margin: 0; padding-left: 1.2rem; }
 
-/* your pieces */
+/* bank: fills the rest of the left column like the log does on the right */
 .hud-left .panel:nth-child(3) { --c: #ff9d4d; }
-.panel-pieces { flex: none; }
-.pieces { display: grid; gap: 7px; }
-.piece-row { display: grid; grid-template-columns: 3rem 1fr auto; align-items: center; gap: 6px; font-size: .74rem; font-weight: 800; }
-.piece-boxes { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; min-height: 14px; }
-.piece-boxes i { width: 11px; height: 11px; border: 2px solid #17120b; box-sizing: content-box; box-shadow: inset 0 -3px 0 rgb(23 18 11 / .2); }
-.piece-boxes small { font: 800 .6rem var(--mono); }
-.piece-n { font: 700 .68rem var(--mono); white-space: nowrap; } .piece-n b { font-size: .8rem; }
-@media (max-width: 760px) { .panel-pieces { display: none; } }
-@media (max-height: 480px) { .panel-pieces { display: none; } }
-@media (max-height: 700px) { .hud-left { gap: 12px; } .panel-pieces { padding-top: 20px; padding-bottom: 8px; } .pieces { gap: 4px; } }
+.panel-bank { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.panel-bank[hidden] { display: none; }
+.bank { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.bank-title { margin: 0 0 4px; font: 800 .7rem var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+.bank-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.bank-chip { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0 3px; background: color-mix(in srgb, var(--res) 35%, #fffaf0); border: 2px solid #17120b; font: inherit; color: #17120b; cursor: pointer; min-width: 0; }
+.bank-chip svg { width: 18px; height: 18px; }
+.bank-chip b { font: 800 .68rem var(--mono); min-height: .9em; }
+.bank-chip small { font: 700 .56rem var(--mono); min-height: .9em; opacity: .75; }
+.bank-chip.good b { background: #ffd23f; padding: 0 3px; }
+.bank-chip:disabled { opacity: .35; cursor: not-allowed; }
+.bank-chip.on { background: var(--res); box-shadow: 3px 3px 0 #17120b; transform: translate(-1px, -1px); }
+.bank-go { width: 100%; font-size: .78rem; padding: 7px 4px; white-space: normal; line-height: 1.2; }
+.bank-go:disabled { opacity: .55; }
+@media (max-width: 760px) { .panel-bank { display: none; } }
+@media (max-height: 480px) { .panel-bank { display: none; } }
+@media (max-height: 700px) { .hud-left { gap: 12px; } .panel-bank { padding-top: 20px; padding-bottom: 8px; } .bank-chip small { display: none; } }
 /* new game from inside a game: the board pops back in and a small tag says so */
 body.game-restart .board-wrap { animation: restart-pop .55s var(--ease-out, ease-out) both; }
 @keyframes restart-pop { from { opacity: 0; transform: scale(.93); } to { opacity: 1; transform: none; } }
