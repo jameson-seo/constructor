@@ -164,7 +164,8 @@ async function apply(data) {
   }
   if (events.some((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED")) {
     const t = events.find((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED");
-    toast(`${fac(t.other)} ${t.kind === "TRADE_ACCEPTED" ? "accepted" : "declined"} the trade.`, "info");
+    // only when the trade involved you: bot-to-bot trades just go in the log
+    if (me && (t.colour === me || t.other === me)) toast(`${fac(t.other)} ${t.kind === "TRADE_ACCEPTED" ? "accepted" : "declined"} the trade.`, "info");
   }
 }
 
