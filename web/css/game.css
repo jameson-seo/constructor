@@ -371,21 +371,18 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .rules h3 { margin: 10px 0 4px; font: 800 0.8rem var(--font); text-transform: uppercase; letter-spacing: 0.1em; }
 .rules p, .rules li { font-size: 0.92rem; line-height: 1.4; } .rules ul, .rules ol { margin: 0; padding-left: 1.2rem; }
 
-/* race to 10 */
+/* your pieces */
 .hud-left .panel:nth-child(3) { --c: #ff9d4d; }
-.panel-race { flex: none; }
-.race { display: grid; gap: 5px; }
-.race-row { display: grid; grid-template-columns: 3.6rem 1fr auto; align-items: center; gap: 6px; font-size: .74rem; font-weight: 800; }
-.race-name { border-left: 6px solid; padding-left: 5px; overflow: hidden; text-overflow: ellipsis; }
-.race-row.mine .race-name { text-decoration: underline; text-underline-offset: 3px; }
-.race-track { display: flex; align-items: center; gap: 2px; }
-.race-track i { flex: 1; height: 12px; border: 2px solid #17120b; background: #fffaf0; transition: background .3s; }
-.race-track i.on { box-shadow: inset 0 -3px 0 rgb(23 18 11 / .2); }
-.race-flag { font: 800 .6rem var(--mono); background: #17120b; color: #ffd23f; padding: 1px 3px; margin-left: 2px; }
-.race-tags { display: inline-flex; gap: 3px; min-width: 0; } .race-tags em { font-style: normal; font: 800 .6rem var(--mono); background: #ffd23f; border: 2px solid #17120b; padding: 0 3px; }
-@media (max-width: 760px) { .panel-race { display: none; } }
-@media (max-height: 480px) { .panel-race { display: none; } }
-@media (max-height: 700px) { .hud-left { gap: 12px; } .panel-race { padding-top: 20px; padding-bottom: 8px; } .race { gap: 3px; } }
+.panel-pieces { flex: none; }
+.pieces { display: grid; gap: 7px; }
+.piece-row { display: grid; grid-template-columns: 3rem 1fr auto; align-items: center; gap: 6px; font-size: .74rem; font-weight: 800; }
+.piece-boxes { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; min-height: 14px; }
+.piece-boxes i { width: 11px; height: 11px; border: 2px solid #17120b; box-sizing: content-box; box-shadow: inset 0 -3px 0 rgb(23 18 11 / .2); }
+.piece-boxes small { font: 800 .6rem var(--mono); }
+.piece-n { font: 700 .68rem var(--mono); white-space: nowrap; } .piece-n b { font-size: .8rem; }
+@media (max-width: 760px) { .panel-pieces { display: none; } }
+@media (max-height: 480px) { .panel-pieces { display: none; } }
+@media (max-height: 700px) { .hud-left { gap: 12px; } .panel-pieces { padding-top: 20px; padding-bottom: 8px; } .pieces { gap: 4px; } }
 /* new game from inside a game: the board pops back in and a small tag says so */
 body.game-restart .board-wrap { animation: restart-pop .55s var(--ease-out, ease-out) both; }
 @keyframes restart-pop { from { opacity: 0; transform: scale(.93); } to { opacity: 1; transform: none; } }
