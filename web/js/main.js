@@ -8,7 +8,7 @@ import { renderBoard } from "./board.js";
 import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
 import { showDice, floatText, sleep } from "./animate.js";
-import { initDialogs, openCard, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
+import { initDialogs, showDiscard, openCard, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
 import { initHome, setView, currentView, showHomeStatus } from "./home.js";
 import { addSave } from "./saves.js";
 import { initGameBackground } from "./game-bg.js";
@@ -97,6 +97,7 @@ function render(s) {
   // a hot-seat trade offer waiting for a human answer
   const { state } = game;
   if (state.phase === "TRADE_RESPONSE" && canAct(s) && !isOpen("respond-dialog")) showRespond(state);
+  if (state.phase === "DISCARD" && canAct(s) && !isOpen("discard-dialog")) showDiscard(state);
   if (state.phase === "GAME_OVER" && shownWinFor !== `${game.seed}:${state.winner}`) {
     shownWinFor = `${game.seed}:${state.winner}`;
     showWin(game);
@@ -239,7 +240,7 @@ async function startGame(options) {
 /** adopt a save (from this browser or a file); returns an error message or null */
 async function loadGame(entry) {
   store.set({ busy: true });
-  const r = await api.load({ save: entry.save, humans: entry.humans, seed: entry.seed, board: entry.board });
+  const r = await api.load({ save: entry.save, humans: entry.humans, seed: entry.seed, board: entry.board, difficulty: entry.difficulty });
   store.set({ busy: false });
   if (!r.ok) return r.error.message;
   shownWinFor = null;
@@ -297,6 +298,7 @@ async function init() {
     onCard: (kind, first, second) =>
       send(kind === "MONOPOLY" ? { type: "PLAY_MONOPOLY", give: first } : { type: "PLAY_YEAR_OF_PLENTY", give: first, take: second }),
     onRespond: (accept) => send({ type: "RESPOND_TRADE", accept }),
+    onDiscard: (cards) => send({ type: "DISCARD", ...cards }),
   });
   initHome({
     onContinue: () => {
@@ -309,6 +311,7 @@ async function init() {
   });
   $("new-game-btn").addEventListener("click", () => openStart("solo", true));
   $("menu-btn").addEventListener("click", () => setView("home"));
+  $("rules-btn").addEventListener("click", () => $("rules-dialog").showModal());
   $("save-btn").addEventListener("click", () => { closeHudMenu(); saveGame(); });
   $("help-btn").addEventListener("click", () => { closeHudMenu(); openHelp(); });
   $("new-game-btn").addEventListener("click", closeHudMenu);

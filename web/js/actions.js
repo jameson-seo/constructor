@@ -93,6 +93,9 @@ export function renderActionBar(bar, ctx) {
       if (legal.play?.includes("KNIGHT")) bar.append(button(DEV.KNIGHT.name, { title: DEV.KNIGHT.text, onClick: () => ctx.playCard("KNIGHT"), sub: "play first" }));
       bar.append(button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
       break;
+    case "DISCARD":
+      bar.append(prompt("A 7! Choose which cards to drop in the pop-up."));
+      break;
     case "MOVE_GEESE":
       bar.append(prompt("A 7! Click any glowing tile to send the Inspector there and shut it down."));
       break;

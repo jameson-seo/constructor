@@ -329,6 +329,54 @@ void testFullGames() {
               << std::endl;
 }
 
+// every difficulty finishes whole games when sevens make bots pick their own discards
+void testDifficultyAndDiscards() {
+    TEST("difficulty-and-discards");
+    const Difficulty levels[] = {Difficulty::EASY, Difficulty::NORMAL, Difficulty::HARD};
+    const char *names[] = {"easy", "normal", "hard"};
+    for (int l = 0; l < 3; ++l) {
+        int finished = 0, discards = 0, turns = 0;
+        for (unsigned seed = 1; seed <= 12; ++seed) {
+            seedRNG(seed);
+            RandomSetup setup;
+            GameEngine e{setup.createBoard()};
+            e.setChooseDiscards(true);
+            std::vector<std::unique_ptr<BotPlayer>> owned;
+            std::vector<Player *> players;
+            for (int i = 0; i < 4; ++i) { owned.push_back(std::make_unique<BotPlayer>(i, levels[l])); players.push_back(owned.back().get()); }
+            BotRun r = playBots(e, players, 30000);
+            CHECK(!r.stuck);
+            if (r.stuck) std::cerr << "  " << names[l] << " seed " << seed << ": " << r.problem << std::endl;
+            for (const Event &ev : r.events) {
+                if (ev.kind == EventKind::LOST_TO_GEESE) {
+                    ++discards;
+                    int sum = 0;
+                    for (const auto &[res, n] : ev.resources) sum += n;
+                    CHECK(sum == ev.number); // exactly what was owed
+                }
+                if (ev.kind == EventKind::TURN_ENDED) ++turns;
+            }
+            if (e.phase() == Phase::GAME_OVER) ++finished;
+        }
+        CHECK(finished == 12);
+        std::cout << "  " << names[l] << ": finished " << finished << "/12, discards " << discards << ", avg turns " << turns / 12 << std::endl;
+    }
+    // a bot over the limit keeps what its next build needs
+    GameEngine e = startedEngine();
+    e.setChooseDiscards(true);
+    for (int r = 0; r < 5; ++r) e.builder(0).gainResource(static_cast<ResourceType>(r), 3);
+    e.roll(7);
+    BotPlayer blue{0};
+    if (e.phase() == Phase::DISCARD && e.deciderIndex() == 0) {
+        Command c = blue.nextCommand(e);
+        CHECK(c.type == CommandType::DISCARD);
+        int sum = 0;
+        for (const auto &[res, n] : c.cards) sum += n;
+        CHECK(sum == e.discardOwed(0));
+        CHECK(apply(e, c).ok());
+    }
+}
+
 void testDeterministic() {
     TEST("deterministic");
     GameStats a = playFullGame(7), b = playFullGame(7);
@@ -350,6 +398,7 @@ int main() {
     testGeeseAndSteal();
     testBuildPriorities();
     testFullGames();
+    testDifficultyAndDiscards();
     testDeterministic();
     std::cout << checks << " checks, " << failures << " failures" << std::endl;
     return failures == 0 ? 0 : 1;

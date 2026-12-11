@@ -173,6 +173,7 @@ struct Session {
     std::vector<std::string> humans;
     std::string boardKind;
     unsigned seed = 0;
+    std::string difficulty = "normal";
 };
 
 std::mutex gameMutex;
@@ -191,7 +192,8 @@ std::string humansJson() {
 
 std::string stateJson() {
     return "\"state\":" + session.engine->toJson() + ",\"humans\":" + humansJson() +
-           ",\"seed\":" + std::to_string(session.seed) + ",\"board\":" + quote(session.boardKind);
+           ",\"seed\":" + std::to_string(session.seed) + ",\"board\":" + quote(session.boardKind) +
+           ",\"difficulty\":" + quote(session.difficulty);
 }
 
 WebResponse reply(int status, std::string body) {
@@ -215,20 +217,23 @@ bool isHumanTurn() {
 
 // replace the running game: bots for every colour that is not human
 void installSession(std::unique_ptr<GameEngine> engine, const std::vector<bool> &isHuman, unsigned seed,
-                    const std::string &boardKind) {
+                    const std::string &boardKind, const std::string &difficulty) {
     session = Session{};
     session.engine = std::move(engine);
     session.seed = seed;
     session.boardKind = boardKind;
+    session.difficulty = difficulty;
+    session.engine->setChooseDiscards(true); // after a 7 the owners pick which cards to drop
+    const Difficulty level = difficulty == "easy" ? Difficulty::EASY : difficulty == "hard" ? Difficulty::HARD : Difficulty::NORMAL;
     for (int i = 0; i < 4; ++i) {
-        session.bots.push_back(std::make_unique<BotPlayer>(i));
+        session.bots.push_back(std::make_unique<BotPlayer>(i, level));
         session.players.push_back(isHuman[i] ? nullptr : session.bots.back().get());
         if (isHuman[i]) session.humans.push_back(COLOURS[i]);
     }
 }
 
 // reads "humans" (default just Blue) and "board" (default random) from a request body
-std::optional<WebResponse> readRoster(const JObject &body, std::vector<bool> &isHuman, std::string &boardKind) {
+std::optional<WebResponse> readRoster(const JObject &body, std::vector<bool> &isHuman, std::string &boardKind, std::string &difficulty) {
     std::vector<std::string> humans = {"Blue"};
     if (const JValue *h = find(body, "humans")) {
         if (h->kind != JValue::Kind::ARR) return reply(400, error("BAD_REQUEST", "humans must be an array of colours"));
@@ -239,6 +244,11 @@ std::optional<WebResponse> readRoster(const JObject &body, std::vector<bool> &is
         bool known = false;
         for (int i = 0; i < 4; ++i) if (name == COLOURS[i]) { known = true; isHuman[i] = true; }
         if (!known) return reply(400, error("BAD_REQUEST", "unknown colour: " + name));
+    }
+    difficulty = "normal";
+    getString(body, "difficulty", difficulty);
+    if (difficulty != "easy" && difficulty != "normal" && difficulty != "hard") {
+        return reply(400, error("BAD_REQUEST", "difficulty must be \"easy\", \"normal\" or \"hard\""));
     }
     boardKind = "random";
     getString(body, "board", boardKind);
@@ -255,7 +265,8 @@ WebResponse handleSave() {
         return reply(409, error("SETUP_NOT_FINISHED", "Finish placing your starting basements before saving."));
     }
     return reply(200, "{\"ok\":true,\"save\":" + quote(session.engine->saveString()) + ",\"humans\":" + humansJson() +
-                          ",\"seed\":" + std::to_string(session.seed) + ",\"board\":" + quote(session.boardKind) + "}");
+                          ",\"seed\":" + std::to_string(session.seed) + ",\"board\":" + quote(session.boardKind) +
+                          ",\"difficulty\":" + quote(session.difficulty) + "}");
 }
 
 WebResponse handleLoad(const std::string &text) {
@@ -265,8 +276,8 @@ WebResponse handleLoad(const std::string &text) {
     if (!getString(body, "save", save)) return reply(400, error("BAD_REQUEST", "missing \"save\""));
 
     std::vector<bool> isHuman;
-    std::string boardKind;
-    if (auto bad = readRoster(body, isHuman, boardKind)) return *bad;
+    std::string boardKind, difficulty;
+    if (auto bad = readRoster(body, isHuman, boardKind, difficulty)) return *bad;
     unsigned seed = 0;
     int seedIn;
     if (getInt(body, "seed", seedIn) && seedIn >= 0) seed = static_cast<unsigned>(seedIn);
@@ -277,7 +288,7 @@ WebResponse handleLoad(const std::string &text) {
     } catch (const std::exception &e) {
         return reply(400, error("BAD_SAVE", std::string{"that save could not be read: "} + e.what()));
     }
-    installSession(std::move(engine), isHuman, seed, boardKind);
+    installSession(std::move(engine), isHuman, seed, boardKind, difficulty);
     return reply(200, "{\"ok\":true,\"events\":[]," + stateJson() + "}");
 }
 
@@ -288,8 +299,8 @@ WebResponse handleNewGame(const std::string &text) {
     }
 
     std::vector<bool> isHuman;
-    std::string boardKind;
-    if (auto bad = readRoster(body, isHuman, boardKind)) return *bad;
+    std::string boardKind, difficulty;
+    if (auto bad = readRoster(body, isHuman, boardKind, difficulty)) return *bad;
 
     unsigned seed = std::random_device{}();
     int seedIn;
@@ -313,7 +324,7 @@ WebResponse handleNewGame(const std::string &text) {
         engine = std::make_unique<GameEngine>(Board{resources, values});
     }
 
-    installSession(std::move(engine), isHuman, seed, boardKind);
+    installSession(std::move(engine), isHuman, seed, boardKind, difficulty);
     return reply(200, "{\"ok\":true,\"events\":[]," + stateJson() + "}");
 }
 
@@ -372,6 +383,14 @@ WebResponse handleCommand(const std::string &text) {
             break;
         case CommandType::PLAY_MONOPOLY:
             ok = needResource(body, "give", c.give);
+            break;
+        case CommandType::DISCARD:
+            for (int r = 0; r < 5; ++r) {
+                ResourceType rt = static_cast<ResourceType>(r);
+                int n = 0;
+                if (find(body, toString(rt).c_str()) && !getInt(body, toString(rt).c_str(), n)) ok = false;
+                if (n > 0) c.cards[rt] = n;
+            }
             break;
         case CommandType::ROLL_FAIR:
         case CommandType::BUY_DEV_CARD:

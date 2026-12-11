@@ -36,7 +36,7 @@ const FEATURES = [
   "setup: placed starting cabins", "roll", "gain from a roll", "build road", "build cabin", "upgrade cabin to block", "upgrade block to tower (any firm)",
   "buy blueprint", "play Inspector (knight)", "play Fast-track (road building)", "play Stockpile (year of plenty)", "play Corner (monopoly)", "hidden Landmark point counted",
   "bank trade 4:1", "bank trade at a 3:1 harbour", "bank trade at a 2:1 harbour",
-  "inspector moved after a 7", "stole a card", "lost cards on a 7",
+  "inspector moved after a 7", "stole a card", "lost cards on a 7", "chose which cards to discard",
   "human offered a trade: accepted", "human offered a trade: declined", "bot offered the human a trade", "human accepted a bot's offer", "human declined a bot's offer", "bot traded with bot",
   "longest road awarded", "largest army awarded", "game won",
 ];
@@ -45,6 +45,18 @@ const see = (f) => seen.add(f);
 
 const sum = (r) => Object.values(r).reduce((a, b) => a + b, 0);
 const COST = { road: { HEAT: 1, WIFI: 1 } };
+
+// drop `owed` cards, biggest piles first
+function discardCmd(me, owed) {
+  const cards = {};
+  const left = { ...me.resources };
+  for (let k = 0; k < owed; k++) {
+    const r = Object.keys(left).sort((a, b) => left[b] - left[a])[0];
+    left[r]--;
+    cards[r] = (cards[r] ?? 0) + 1;
+  }
+  return { type: "DISCARD", ...cards };
+}
 
 function pickSetup(state) {
   const ends = new Map();
@@ -63,6 +75,7 @@ function humanMove(state, ctx) {
     case "ROLL":
       if (legal.play?.includes("KNIGHT") && ctx.turn % 3 === 0) return { type: "PLAY_KNIGHT" };
       return { type: "ROLL" };
+    case "DISCARD": return discardCmd(me, legal.discard);
     case "MOVE_GEESE": return { type: "MOVE_GEESE", number: legal.tiles[ctx.turn % legal.tiles.length] };
     case "STEAL": return { type: "STEAL", colour: legal.victims[0] };
     case "TRADE_RESPONSE": return { type: "RESPOND_TRADE", accept: respondTick++ % 2 === 0 };
@@ -134,7 +147,7 @@ function observe(before, after, events, cmd, humans) {
       }
       case "GEESE_MOVED": see("inspector moved after a 7"); break;
       case "STOLE": see("stole a card"); break;
-      case "LOST_TO_GEESE": see("lost cards on a 7"); break;
+      case "LOST_TO_GEESE": see("lost cards on a 7"); if (before.phase === "DISCARD" && ev.colour === ME) see("chose which cards to discard"); break;
       case "TRADE_OFFERED":
         if (ev.colour === ME) break;
         if (ev.other === ME) see("bot offered the human a trade");

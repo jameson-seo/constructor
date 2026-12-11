@@ -31,11 +31,12 @@ Source files must stay LF (see .gitattributes); CRLF breaks `compile.sh`.
 
 ## Architecture (status)
 - `Board`: geometry + build rules, no I/O (returns `BuildResult`/`Payout`). `print()` is the ASCII renderer for the CLI only.
-- `GameEngine` (done): I/O-free state machine. Phases SETUP, ROLL, MOVE_GEESE, STEAL, ACTION, TRADE_RESPONSE, GAME_OVER. Commands return `Outcome` (error or `Event`s). Has `toJson()`, `saveString()`, `fromSave()`.
+- `GameEngine` (done): I/O-free state machine. Phases SETUP, ROLL, DISCARD, MOVE_GEESE, STEAL, ACTION, TRADE_RESPONSE, GAME_OVER. DISCARD (after a 7, builders with 10+ cards pick which half to drop) only happens when `setChooseDiscards(true)`, which the server sets; the CLI keeps the old random discard so the golden transcript is unchanged. Commands return `Outcome` (error or `Event`s). Has `toJson()`, `saveString()`, `fromSave()`.
 - `Game` (done): thin terminal driver over `GameEngine`; output unchanged from the course version (golden test).
 
 - `Player` / `Command` / `playBots` (done): commands are plain values applied with `apply(engine, cmd)`; `playBots` lets bots act until a human must decide. A human is just a `nullptr` player.
 - `BotPlayer` (done): deterministic heuristic bot (no RNG). 40 seeded bot-only games all finish, avg ~160 builder-turns. Bots use the bank (at harbour rates), play development cards, and propose 1-for-1 trades to other builders (bots or humans): only when one card short of the next build and holding a spare, to a builder who would plausibly accept, never to someone at 8+ points, at most one offer a turn and once every 12 finished turns per bot (about 10 offers in a 125-turn game). Bots accept a trade only if it moves them towards a build.
+- Bot difficulty (`Difficulty::EASY/NORMAL/HARD` in `BotPlayer`, chosen in New game, sent as `difficulty`): easy skips blueprints/bank/trade offers and plays carelessly, normal is the original bot, hard also targets the leader with the Inspector and steals and refuses trades with anyone at 6+ points.
 - Engine also has `bankTrade` (4 of one for 1 of another).
 
 - Server (done): `server/main.cc` (routes, JSON in/out, bots) + `server/web.cc` (cpp-httplib in its own plain TU: GCC can't mix `#include` of system headers with module header-unit imports). API in `docs/api.md`.

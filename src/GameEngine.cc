@@ -17,6 +17,7 @@ import <vector>;
 export enum class Phase {
     SETUP,           // placing the initial basements (B R O Y Y O R B)
     ROLL,            // active builder must roll
+    DISCARD,         // a 7 was rolled and chooseDiscards is on: builders with too many cards pick what to drop
     MOVE_GEESE,      // a 7 was rolled: active builder must move the geese
     STEAL,           // geese moved next to victims: active builder must pick one
     ACTION,          // build, improve, trade, or end the turn
@@ -108,6 +109,8 @@ export class GameEngine {
     int armyHolder_ = -1;
     int freeRoads_ = 0;          // roads still free from a Road Building card
     bool devPlayed_ = false;     // one card per turn
+    bool chooseDiscards_ = false; // off: a 7 takes random cards (CLI); on: owners pick (web)
+    int owed_[4] = {0, 0, 0, 0}; // cards each builder still has to discard in the DISCARD phase
     Phase afterGeese_ = Phase::ACTION; // where the game goes once the geese are settled
     int turnsPlayed_ = 0;        // finished turns since the game began (not saved)
     int offersThisTurn_ = 0;     // trade offers made by the active builder this turn
@@ -136,6 +139,8 @@ export class GameEngine {
     Outcome placeBasement(int vertex);
     Outcome roll(int value);   // 2..12; the caller supplies the dice
     Outcome rollFair();        // two fair dice from the shared seeded RNG
+    // DISCARD phase: the deciding builder drops exactly discardOwed() cards from their hand
+    Outcome discard(const std::map<ResourceType, int> &cards);
     Outcome moveGeese(int tile);
     Outcome steal(const std::string &colour);
     Outcome buildRoad(int edge);
@@ -167,6 +172,8 @@ export class GameEngine {
     int longestRoadHolder() const { return longestHolder_; }
     int largestArmyHolder() const { return armyHolder_; }
     int freeRoads() const { return freeRoads_; }
+    void setChooseDiscards(bool on) { chooseDiscards_ = on; }
+    int discardOwed(int builder) const { return owed_[builder]; }
     int offersThisTurn() const { return offersThisTurn_; }
     // finished turns since `builder` last offered a trade (large if never)
     int turnsSinceOffer(int builder) const { return turnsPlayed_ - lastOffer_[builder]; }

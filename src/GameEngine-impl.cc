@@ -103,6 +103,7 @@ std::string toString(Phase p) {
     switch (p) {
         case Phase::SETUP: return "SETUP";
         case Phase::ROLL: return "ROLL";
+        case Phase::DISCARD: return "DISCARD";
         case Phase::MOVE_GEESE: return "MOVE_GEESE";
         case Phase::STEAL: return "STEAL";
         case Phase::ACTION: return "ACTION";
@@ -269,6 +270,9 @@ int GameEngine::activeIndex() const {
 }
 
 int GameEngine::deciderIndex() const {
+    if (phase_ == Phase::DISCARD) {
+        for (int i = 0; i < NUM_BUILDERS; ++i) if (owed_[i] > 0) return i;
+    }
     return (phase_ == Phase::TRADE_RESPONSE && pending) ? pending->to : activeIndex();
 }
 
@@ -301,6 +305,22 @@ Outcome GameEngine::roll(int value) {
     o.events.push_back(makeEvent(EventKind::ROLLED, active().getColour(), value));
 
     if (value == 7) {
+        afterGeese_ = Phase::ACTION;
+        if (chooseDiscards_) {
+            // builders holding too many cards must choose which half to drop
+            bool any = false;
+            for (int i = 0; i < NUM_BUILDERS; ++i) {
+                int total = builders_[i]->totalResources();
+                owed_[i] = total >= DISCARD_LIMIT ? total / 2 : 0;
+                any = any || owed_[i] > 0;
+            }
+            if (any) {
+                phase_ = Phase::DISCARD;
+                return o;
+            }
+            phase_ = Phase::MOVE_GEESE;
+            return o;
+        }
         // builders holding too many cards lose half, drawn at random
         for (const auto &p : builders_) {
             int total = p->totalResources();
@@ -331,6 +351,32 @@ Outcome GameEngine::rollFair() {
     if (phase_ != Phase::ROLL) return fail(Error::WRONG_PHASE);
     FairDice dice;
     return roll(dice.roll());
+}
+
+Outcome GameEngine::discard(const std::map<ResourceType, int> &cards) {
+    if (phase_ != Phase::DISCARD) return fail(Error::WRONG_PHASE);
+    const int who = deciderIndex();
+    Builder &b = *builders_[who];
+    int sum = 0;
+    for (const auto &[r, n] : cards) {
+        if (n < 0) return fail(Error::INVALID_ARGUMENT);
+        if (b.getResource(r) < n) return fail(Error::INSUFFICIENT_RESOURCES);
+        sum += n;
+    }
+    if (sum != owed_[who]) return fail(Error::INVALID_ARGUMENT);
+    Event e = makeEvent(EventKind::LOST_TO_GEESE, b.getColour(), sum);
+    for (const auto &[r, n] : cards) {
+        if (n == 0) continue;
+        b.loseResource(r, n);
+        e.resources[r] += n;
+    }
+    owed_[who] = 0;
+    Outcome o;
+    o.events.push_back(std::move(e));
+    bool more = false;
+    for (int i = 0; i < NUM_BUILDERS; ++i) more = more || owed_[i] > 0;
+    if (!more) phase_ = Phase::MOVE_GEESE;
+    return o;
 }
 
 Outcome GameEngine::moveGeese(int tile) {
@@ -599,6 +645,7 @@ void GameEngine::reset() {
     winner_.clear();
     victims_.clear();
     pending.reset();
+    for (int &n : owed_) n = 0;
 }
 
 // ----------------------------------------------------------- serialization
@@ -647,6 +694,8 @@ std::string GameEngine::legalJson() const {
             for (int t = 0; t < NUM_TILES; ++t) if (t != board_.getGeeseTile()) tiles.push_back(t);
             return "{\"tiles\":" + intsJson(tiles) + "}";
         }
+        case Phase::DISCARD:
+            return "{\"discard\":" + std::to_string(owed_[deciderIndex()]) + "}";
         case Phase::STEAL:
             return "{\"victims\":" + stringsJson(victims_) + "}";
         case Phase::TRADE_RESPONSE:

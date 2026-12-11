@@ -7,6 +7,7 @@ export module Player;
 
 import GameEngine;
 import ResourceType;
+import <map>;
 import <optional>;
 import <string>;
 import <vector>;
@@ -27,6 +28,7 @@ export enum class CommandType {
     PLAY_ROAD_BUILDING,
     PLAY_YEAR_OF_PLENTY, // give = first resource, take = second
     PLAY_MONOPOLY,       // give = the resource to take from everyone
+    DISCARD,             // cards = what to drop after a 7
     END_TURN
 };
 
@@ -37,6 +39,7 @@ export struct Command {
     ResourceType give = ResourceType::BRICK;
     ResourceType take = ResourceType::BRICK;
     bool accept = false;
+    std::map<ResourceType, int> cards;
 };
 
 // "BUILD_ROAD" -> CommandType::BUILD_ROAD; nothing for an unknown name
