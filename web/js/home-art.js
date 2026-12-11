@@ -233,5 +233,26 @@ export function buildBackdrop(host) {
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++)
     near.append(el("circle", { cx: 70 + x * 26, cy: 500 + y * 26, r: 5, fill: (x + y) % 2 ? "#ff3d8b" : INKC }));
   solid(mid, "rect", { x: 1240, y: 420, width: 54, height: 54, transform: "rotate(20 1267 447)" }, "#18c9a8", 6);
+  // more fillers for the sides and bottom: a donut, a half sun, a zig-zag, a checker block, triangles and dots
+  const donut = el("g", { class: "bob", style: "--i:11" });
+  donut.append(el("circle", { cx: 150, cy: 600, r: 82, fill: INKC, transform: "translate(10 10)" }), el("circle", { cx: 150, cy: 600, r: 82, fill: "#18c9a8", ...outline }), el("circle", { cx: 150, cy: 600, r: 30, fill: "#f4ead5", ...outline }));
+  far.append(donut);
+  const sun = el("g", { class: "bob", style: "--i:12" });
+  sun.append(el("path", { d: "M1280 470 A110 110 0 0 1 1500 470 Z", fill: INKC, transform: "translate(10 10)" }), el("path", { d: "M1280 470 A110 110 0 0 1 1500 470 Z", fill: "#ffd23f", ...outline }), el("path", { d: "M1320 470 A70 70 0 0 1 1460 470", fill: "none", stroke: INKC, "stroke-width": 4 }));
+  far.append(sun);
+  mid.append(
+    el("path", { d: "M80 140 l36 -44 l36 44 l36 -44 l36 44 l36 -44 l36 44", fill: "none", stroke: INKC, "stroke-width": 16, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+    el("path", { d: "M80 140 l36 -44 l36 44 l36 -44 l36 44 l36 -44 l36 44", fill: "none", stroke: "#ff6b9d", "stroke-width": 9, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+  );
+  const check = el("g", { class: "bob", style: "--i:13", transform: "rotate(-8 1420 150)" });
+  check.append(el("rect", { x: 1360, y: 280, width: 120, height: 120, fill: INKC, transform: "translate(8 8)" }), el("rect", { x: 1360, y: 280, width: 120, height: 120, fill: "#fffaf0", ...outline }));
+  for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) if ((r + q) % 2 === 0) check.append(el("rect", { x: 1360 + q * 30, y: 280 + r * 30, width: 30, height: 30, fill: "#7a4fe0" }));
+  check.append(el("rect", { x: 1360, y: 280, width: 120, height: 120, fill: "none", ...outline }));
+  mid.append(check);
+  solid(mid, "polygon", { points: "1090,840 1190,840 1140,752" }, "#3b9be6", 8);
+  solid(mid, "polygon", { points: "170,860 250,860 210,790" }, "#ff6b9d", 6);
+  solid(mid, "rect", { x: 20, y: 380, width: 70, height: 70, transform: "rotate(18 55 415)" }, "#ff9d4d", 7);
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++)
+    near.append(el("circle", { cx: 1060 + x * 24, cy: 40 + y * 24, r: 5, fill: (x + y) % 2 ? "#7a4fe0" : INKC }));
   host.replaceChildren(svg);
 }

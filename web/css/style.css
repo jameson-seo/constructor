@@ -395,8 +395,7 @@ body[data-view="game"] .home { display: none; }
 .home.zooming .art-shadow { opacity: 0.3; transition: opacity 0.4s; }
 @media (prefers-reduced-motion: reduce) { body.game-enter * { animation: none !important; } .home.zooming .home-board { transition: none; } }
 
-/* calm, still fill behind the board: a bold target of rings and a hatched band */
+/* calm, still fill behind the board: a bold target of rings */
 .home-stage::before { content: ""; position: absolute; left: 50%; top: 50%; width: min(70vw, 120dvh); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; z-index: 0; pointer-events: none;
   background: repeating-radial-gradient(circle, transparent 0 46px, rgb(23 18 11 / .1) 46px 49px); }
-.home-stage::after { content: ""; position: absolute; left: -4%; right: -4%; top: 62%; height: 14%; rotate: -6deg; z-index: 0; pointer-events: none;
-  background: repeating-linear-gradient(135deg, rgb(255 210 63 / .55) 0 14px, transparent 14px 28px); border-block: 3px solid rgb(23 18 11 / .35); }
+
