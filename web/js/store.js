@@ -48,7 +48,6 @@ export const store = createStore({
   layout: null, // screen coordinates computed from it
   game: null, // { state, humans, seed, board } from the server
   log: [], // [{ text, colour }] newest last
-  rolls: Array(13).fill(0), // how often each dice total came up this session (index = total)
   fresh: { vertices: new Set(), edges: new Set() }, // pieces that just appeared (for pop-in)
   mode: null, // null | "road" | "basement" | "upgrade" while choosing where to build
   busy: false, // a request or bot animation is in flight
