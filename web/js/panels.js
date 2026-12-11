@@ -135,11 +135,11 @@ function renderPlans(container, builder) {
   container.append(row);
 }
 
-// Bottom-left filler: a slowly spinning 3D token of whatever happened last: the roll's payout, or a blueprint just played
-// (in the colour of the firm that played it). Several materials take turns. Starts as a question mark.
-let tokenKey = "", tokenTimer = 0;
+// Bottom-left background art: a slowly spinning, flickering 3D token of what the last roll paid out (starts as a question mark),
+// and a second, smaller one that flashes the icon of an Inspector or blueprint when one is played.
 const TEAM_HEX = { Blue: "#ff6b9d", Red: "#3b9be6", Orange: "#7a4fe0", Yellow: "#ff9d4d" };
 const CARD_ICON = { KNIGHT: "GEESE", ROAD_BUILDING: "ROAD", YEAR_OF_PLENTY: "STOCK", MONOPOLY: "CORNER" };
+let tokenKey = "", tokenTimer = 0, eventKey = -1;
 function tokenFor(icon, hex) {
   const wrap = h("div", { class: "token-pop", style: `--tok:${hex}` });
   const coin = h("div", { class: "token" });
@@ -155,35 +155,34 @@ function tokenFor(icon, hex) {
   return wrap;
 }
 export function renderToken(container, game, tok) {
-  let items, label; // items: [{ icon, hex, name }]
-  const mat = (res) => ({ icon: res, hex: `var(--r-${res.toLowerCase()})`, name: RESOURCE_NAMES[res] });
-  if (!tok) { items = [{ icon: "QUESTION", hex: "var(--r-glass)", name: "" }]; label = "Waiting for the first roll"; }
-  else if (tok.card != null) {
-    const kind = DEV_BY_INDEX[tok.card];
-    items = [{ icon: CARD_ICON[kind] ?? "QUESTION", hex: TEAM_HEX[tok.colour] ?? "#3a3226", name: "" }];
-    label = `${fac(tok.colour)} played ${DEV[kind]?.name ?? "a blueprint"}`;
-  } else if (tok.roll === 7) { items = [{ icon: "GEESE", hex: "#3a3226", name: "" }]; label = "Rolled 7: the Inspector moves"; }
+  const mat = (res) => ({ icon: res, hex: `var(--r-${res.toLowerCase()})` });
+  let items;
+  if (!tok) items = [{ icon: "QUESTION", hex: "var(--r-glass)" }];
   else {
     const { tiles, geese } = game.state;
     items = [...new Set(tiles.filter((t) => t.value === tok.roll && t.id !== geese).map((t) => t.resource))].map(mat);
-    label = `Rolled ${tok.roll}`;
-    if (!items.length) { items = [{ icon: "GEESE", hex: "#3a3226", name: "" }]; label += ": nothing to collect"; }
+    if (!items.length) return; // nothing was paid out: keep showing the last payout
   }
-  const key = `${tok ? JSON.stringify(tok) : "none"}|${items.map((x) => x.icon).join()}`;
+  const key = `${tok ? tok.roll : "none"}|${items.map((x) => x.icon).join()}`;
   if (key === tokenKey && container.firstChild) return; // never restart the spin on a plain re-render
   tokenKey = key;
   clearInterval(tokenTimer);
   let i = 0;
-  const caption = h("p", { class: "token-label" });
   const stage = h("div", { class: "token-stage" });
-  const show = () => {
-    const it = items[i % items.length];
-    stage.replaceChildren(tokenFor(it.icon, it.hex));
-    caption.textContent = it.name ? `${label} · ${it.name}` : label;
-  };
+  const show = () => stage.replaceChildren(tokenFor(items[i % items.length].icon, items[i % items.length].hex));
   show();
-  container.replaceChildren(stage, caption);
+  container.replaceChildren(stage);
   if (items.length > 1) tokenTimer = setInterval(() => { i++; show(); }, 3200);
+}
+// ev: { id, card?, colour? }; card is a DevCard index, no card means the Inspector moved on a 7
+export function renderEvent(container, ev) {
+  if (!ev) { container.replaceChildren(); eventKey = -1; return; }
+  if (ev.id === eventKey) return;
+  eventKey = ev.id;
+  const icon = ev.card == null ? "GEESE" : CARD_ICON[DEV_BY_INDEX[ev.card]] ?? "QUESTION";
+  const hex = ev.colour ? TEAM_HEX[ev.colour] : "#3a3226";
+  const stage = h("div", { class: "token-stage" }, [tokenFor(icon, hex)]);
+  container.replaceChildren(stage);
 }
 
 export function renderCosts(container, costs) {

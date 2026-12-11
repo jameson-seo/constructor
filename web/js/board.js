@@ -248,7 +248,7 @@ export function renderBoard(svg, layout, state, ui) {
 
   for (const v of state.vertices) {
     const p = vById.get(v.id);
-    base.append(drawPiece(v.type, v.owner, p.x, p.y, ui.fresh.vertices.has(v.id)));
+    base.append(drawPiece(v.type, v.owner, p.x, p.y, false));
   }
 
   // geese slide to the new tile
