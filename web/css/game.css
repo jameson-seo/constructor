@@ -47,7 +47,7 @@ body[data-view="game"] {
 .panel summary { cursor: pointer; } .panel summary::-webkit-details-marker { display: none; }
 .panel summary::after { content: " –"; } details.panel:not([open]) summary::after { content: " +"; }
 details.panel:not([open]) { padding: 14px 12px 6px; }
-.hud-left .panel:nth-child(1) { --c: #ff6b9d; } .hud-left .panel:nth-child(2) { --c: #c6d0dc; }
+.hud-left .panel:nth-child(1) { --c: #ff6b9d; } .hud-left .panel:nth-child(2) { --c: #b8ee6a; }
 .hud-right .panel:nth-child(1) { --c: #18c9a8; } .hud-right .panel:nth-child(2) { --c: #bfe0ff; }
 .hud-right > .panel:not(.panel-log) { flex: none; }
 .panel-log { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
