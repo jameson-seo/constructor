@@ -99,7 +99,7 @@ export function renderPlayers(container, game, me) {
         container.append(row);
     }
 }
-export function renderHand(container, titleEl, game, me) {
+export function renderHand(container, titleEl, game, me, play) {
     // (blueprints are added after the materials)
     container.replaceChildren();
     const builder = me && game.state.builders.find((b) => b.colour === me);
@@ -116,17 +116,26 @@ export function renderHand(container, titleEl, game, me) {
             h("span", { class: "label", text: RESOURCE_NAMES[r] }),
         ]));
     }
-    renderPlans(container, builder);
+    renderPlans(container, builder, play);
     if (builder.hiddenPoints > 0)
         container.append(h("p", { class: "muted", text: `+${builder.hiddenPoints} hidden Landmark point${builder.hiddenPoints === 1 ? "" : "s"}` }));
 }
-function renderPlans(container, builder) {
+function renderPlans(container, builder, play) {
     const owned = DEV_ORDER.filter((k) => builder.devCards[k] > 0);
     if (!owned.length)
         return;
     const row = h("div", { class: "plans" });
     for (const k of owned) {
-        row.append(h("span", { class: "plan", title: DEV[k].text }, [DEV[k].name, h("b", { text: ` ${builder.devCards[k]}` })]));
+        const label = [DEV[k].name, h("b", { text: ` ${builder.devCards[k]}` })];
+        if (play?.playable.includes(k)) {
+            // a blueprint you can play now: click it right here, no button in the action bar
+            const b = h("button", { class: "plan plan-play", type: "button", title: `Click to play: ${DEV[k].text}` }, label);
+            b.addEventListener("click", () => play.onPlay(k));
+            row.append(b);
+        }
+        else {
+            row.append(h("span", { class: "plan", title: DEV[k].text }, label));
+        }
     }
     container.append(row);
 }

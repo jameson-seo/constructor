@@ -69,7 +69,8 @@ function render(s) {
     document.documentElement.style.setProperty("--team-ink", TEAM[1]);
     renderBanner($("turn-banner"), game, me);
     renderPlayers($("players"), game, me);
-    renderHand($("hand"), $("hand-title"), game, me);
+    const playable = canAct(s) && me && game.humans.includes(game.state.awaiting) ? (game.state.legal.play ?? []) : [];
+    renderHand($("hand"), $("hand-title"), game, me, { playable, onPlay: playCard });
     renderCosts($("costs"), game.state.costs);
     renderLog($("log"), s.log);
     renderBuilds($("builds"), game, me);
@@ -90,12 +91,7 @@ function render(s) {
         command: send,
         openTrade: () => openTrade(game.state, me),
         openBank: () => openBank(game.state, me),
-        playCard: (kind) => {
-            if (kind === "YEAR_OF_PLENTY" || kind === "MONOPOLY")
-                openCard(kind, game.state.builders.find((b) => b.colour === me).resources);
-            else
-                send({ type: kind === "KNIGHT" ? "PLAY_KNIGHT" : "PLAY_ROAD_BUILDING" });
-        },
+        playCard,
         newGame: () => openStart("solo", true),
     });
     // a hot-seat trade offer waiting for a human answer
@@ -120,6 +116,17 @@ function renderStats() {
         li.append(label, b);
         return li;
     }));
+}
+function playCard(kind) {
+    const s = store.get();
+    const game = s.game;
+    if (!game || !canAct(s))
+        return;
+    const me = pickMe(game);
+    if (kind === "YEAR_OF_PLENTY" || kind === "MONOPOLY")
+        openCard(kind, game.state.builders.find((b) => b.colour === me).resources);
+    else
+        void send({ type: kind === "KNIGHT" ? "PLAY_KNIGHT" : "PLAY_ROAD_BUILDING" });
 }
 function onVertex(id) {
     const s = store.get();
