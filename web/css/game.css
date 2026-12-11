@@ -373,21 +373,20 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .rules p, .rules li { font-size: 0.92rem; line-height: 1.4; } .rules ul, .rules ol { margin: 0; padding-left: 1.2rem; }
 
 /* last-roll token: fills the rest of the left column like the log does on the right */
-.hud-left .panel:nth-child(3) { --c: #76b4e6; }
-.panel-token { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.token-free { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; pointer-events: none; margin-top: -10px; }
 .token-box { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; }
 .token-stage { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; perspective: 520px; position: relative; container-type: size; overflow: hidden; }
 .token-pop { animation: token-pop .55s cubic-bezier(.2, 1.3, .4, 1) both; }
-.token { position: relative; --sz: clamp(0px, min(84px, 100cqh - 14px), 84px); width: var(--sz); height: var(--sz); transform-style: preserve-3d; animation: token-spin 5s linear infinite; }
+.token { position: relative; --sz: clamp(0px, min(120px, 100cqh - 10px), 120px); width: var(--sz); height: var(--sz); transform-style: preserve-3d; animation: token-spin 5s linear infinite; }
 .token svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .token .tk-face { stroke: #17120b; stroke-width: .5px; paint-order: stroke; stroke-linejoin: round; }
-.token-label { margin: 0; font: 800 .66rem var(--mono); text-transform: uppercase; letter-spacing: .04em; text-align: center; }
+.token-label { margin: 0; font: 800 .66rem var(--mono); text-shadow: 0 0 4px #e9e1cf, 0 0 4px #e9e1cf; text-transform: uppercase; letter-spacing: .04em; text-align: center; }
 @keyframes token-spin { from { transform: rotateX(-14deg) rotateY(0); } to { transform: rotateX(-14deg) rotateY(360deg); } }
 @keyframes token-pop { from { opacity: 0; transform: scale(.3) rotate(-25deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .token { animation: none; transform: rotateY(-25deg); } .token-pop { animation: none; } }
-@media (max-width: 760px) { .panel-token { display: none; } }
-@media (max-height: 480px) { .panel-token { display: none; } }
-@media (max-height: 700px) { .hud-left { gap: 12px; } .panel-token { padding-top: 20px; padding-bottom: 8px; } }
+@media (max-width: 760px) { .token-free { display: none; } }
+@media (max-height: 480px) { .token-free { display: none; } }
+@media (max-height: 700px) { .hud-left { gap: 12px; }  }
 /* new game from inside a game: the board pops back in and a small tag says so */
 body.game-restart .board-wrap { animation: restart-pop .55s var(--ease-out, ease-out) both; }
 @keyframes restart-pop { from { opacity: 0; transform: scale(.93); } to { opacity: 1; transform: none; } }
