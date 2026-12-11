@@ -104,7 +104,7 @@ export function renderActionBar(bar: HTMLElement, ctx: ActionCtx): void {
       bar.append(prompt("Click a glowing dot to place your cabin. The second one earns starting cards."));
       break;
     case "ROLL":
-      tray.append(prompt("Your turn starts here: roll the dice."));
+      bar.append(prompt("Your turn starts here: roll the dice."));
       if (legal.play?.includes("KNIGHT")) bar.append(button(DEV.KNIGHT.name, { title: DEV.KNIGHT.text, onClick: () => ctx.playCard("KNIGHT"), sub: "play first" }));
       bar.append(button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
       break;
