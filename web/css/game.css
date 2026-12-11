@@ -372,8 +372,8 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .rules p, .rules li { font-size: 0.92rem; line-height: 1.4; } .rules ul, .rules ol { margin: 0; padding-left: 1.2rem; }
 
 /* decorative building site, bottom left */
-.hud-left .site { margin-top: auto; flex: none; height: clamp(120px, 26vh, 210px); pointer-events: none; opacity: .96; }
-.site-svg { width: 100%; height: 100%; overflow: visible; }
+.hud-left .site { margin-top: auto; flex: 0 1 210px; min-height: 0; pointer-events: none; opacity: .96; }
+.site-svg { width: 100%; height: 100%; display: block; }
 .site-jib { transform-origin: 51px 24px; animation: site-sway 7s ease-in-out infinite alternate; }
 .site-hook { transform-origin: 170px 29px; animation: site-lift 5s ease-in-out infinite alternate; }
 .site-floor.pop { animation: site-pop .55s cubic-bezier(.3,1.6,.5,1) both; transform-box: fill-box; transform-origin: center bottom; }
@@ -383,4 +383,4 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 @keyframes site-pop { from { transform: translateY(-40px) scaleY(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes site-wave { from { transform: skewY(-6deg) scaleX(1); } to { transform: skewY(6deg) scaleX(.85); } }
 @media (prefers-reduced-motion: reduce) { .site-jib, .site-hook, .site-floor.pop, .site-flag-cloth { animation: none; } }
-@media (max-height: 760px), (max-width: 760px) { .hud-left .site { display: none; } }
+@media (max-width: 760px) { .hud-left .site { display: none; } }
