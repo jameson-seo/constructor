@@ -135,29 +135,27 @@ function renderPlans(container, builder) {
   container.append(row);
 }
 
-// "Race to 10": one track per firm, filled to its points, with the two bonuses tagged on whoever holds them
-const RACE_COLOUR = { Blue: "#ff6b9d", Red: "#3b9be6", Orange: "#7a4fe0", Yellow: "#ff9d4d" };
-export function renderRace(container, game, me) {
+// "Your pieces": what you have built so far, one row per kind with a box for each piece and its point value
+export function renderPieces(container, game, me) {
   const panel = container.closest("section");
-  panel.hidden = game.state.phase === "SETUP";
+  panel.hidden = !me || game.state.phase === "SETUP";
   container.replaceChildren();
   if (panel.hidden) return;
   const { state } = game;
-  const rows = [...state.builders].sort((x, y) => y.points - x.points);
-  for (const b of rows) {
-    const pts = Math.min(10, b.points + (b.colour === me ? b.hiddenPoints : 0));
-    const track = h("span", { class: "race-track", title: `${fac(b.colour)}: ${pts} of 10` });
-    for (let i = 0; i < 10; i++) {
-      track.append(h("i", { class: i < pts ? "on" : "", style: i < pts ? `background:${RACE_COLOUR[b.colour]}` : "" }));
-    }
-    track.append(h("b", { class: "race-flag", text: "10" }));
-    const tags = h("span", { class: "race-tags" });
-    if (state.longestRoad === b.colour) tags.append(h("em", { title: "Longest road: +2", text: "Road" }));
-    if (state.largestArmy === b.colour) tags.append(h("em", { title: "Largest army: +2", text: "Army" }));
-    container.append(h("div", { class: `race-row${b.colour === me ? " mine" : ""}` }, [
-      h("span", { class: "race-name", style: `border-color:${RACE_COLOUR[b.colour]}`, text: fac(b.colour) }),
-      track,
-      tags,
+  const count = { B: 0, H: 0, T: 0 };
+  for (const v of state.vertices) if (v.owner === me) count[v.type] = (count[v.type] || 0) + 1;
+  const roads = state.roads.filter((r) => r.owner === me).length;
+  const rows = [["Cabin", count.B, "1 pt"], ["Block", count.H, "2 pts"], ["Tower", count.T, "3 pts"], ["Road", roads, ""]];
+  const colour = COLOUR_VAR[me];
+  for (const [label, n, pts] of rows) {
+    const boxes = h("span", { class: "piece-boxes", title: `${n} ${label.toLowerCase()}${n === 1 ? "" : "s"} built` });
+    const shown = Math.min(n, label === "Road" ? 15 : 8);
+    for (let i = 0; i < shown; i++) boxes.append(h("i", { style: `background:${colour}` }));
+    if (n > shown) boxes.append(h("small", { text: `+${n - shown}` }));
+    container.append(h("div", { class: "piece-row" }, [
+      h("span", { class: "piece-name", text: label }),
+      boxes,
+      h("span", { class: "piece-n" }, [h("b", { text: String(n) }), pts ? ` ${pts}` : ""]),
     ]));
   }
 }
