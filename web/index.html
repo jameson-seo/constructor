@@ -300,8 +300,9 @@
       <h2 id="card-title">Play a card</h2>
       <p class="muted" id="card-text"></p>
       <div id="card-hand"></div>
-      <label class="field" id="card-first-field"><span id="card-first-label">Material</span> <select id="card-first"></select></label>
-      <label class="field" id="card-second-field">Second material <select id="card-second"></select></label>
+      <div class="field" id="card-first-field"><span id="card-first-label">Material</span> <small id="card-first-hint"></small><div class="pick" id="card-first-pick" role="radiogroup" aria-label="Material"></div></div>
+      <div class="field" id="card-second-field">Second material <small>(your cards are shown, tap one)</small><div class="pick" id="card-second-pick" role="radiogroup" aria-label="Second material"></div></div>
+      <select id="card-first" hidden></select><select id="card-second" hidden></select>
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" data-close>Cancel</button>
         <button type="submit" class="btn btn-primary">Play</button>

@@ -374,7 +374,12 @@ export function openCard(kind: DevKind, hand?: Resources): void {
   fillSelect(sel("card-first"), resourceOptions(null, 0), "GLASS");
   fillSelect(sel("card-second"), resourceOptions(null, 0), "ENERGY");
   $("card-second-field").hidden = !two;
-  $("card-hand").replaceChildren(...(hand ? [handRow(hand)] : []));
+  $("card-hand").replaceChildren();
+  // your hand as tappable cards: tap the material you want
+  const cards = (): PickItem[] => RESOURCES.map((r) => ({ res: r, big: hand ? String(hand[r]) : "", small: RESOURCE_NAMES[r], disabled: false }));
+  $("card-first-hint").textContent = two ? "(tap one; you get 1 of it)" : "(tap one; every firm hands you all of theirs)";
+  buildPick($("card-first-pick"), sel("card-first"), cards());
+  buildPick($("card-second-pick"), sel("card-second"), cards());
   dlg("card-dialog").dataset.kind = kind;
   cardKind = kind;
   dlg("card-dialog").showModal();
