@@ -370,3 +370,16 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .rules { display: grid; gap: 4px 28px; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); max-height: 62vh; overflow: auto; padding-right: 6px; }
 .rules h3 { margin: 10px 0 4px; font: 800 0.8rem var(--font); text-transform: uppercase; letter-spacing: 0.1em; }
 .rules p, .rules li { font-size: 0.92rem; line-height: 1.4; } .rules ul, .rules ol { margin: 0; padding-left: 1.2rem; }
+
+/* next build: ready, or what is missing */
+.hud-left .panel:nth-child(3) { --c: #18c9a8; }
+.panel-needs { flex: none; padding-top: 22px; }
+.needs { display: grid; gap: 3px; }
+.need-row { display: flex; align-items: center; gap: 8px; padding: 2px 6px; font-weight: 800; font-size: 0.82rem; border-left: 6px solid #d1c7ad; }
+.need-row .what { min-width: 4.6rem; }
+.need-row.ready { border-left-color: #18c9a8; background: rgb(24 201 168 / .16); }
+.need-ok { margin-left: auto; font: 800 0.7rem var(--mono); text-transform: uppercase; letter-spacing: .08em; color: #0b6b59; }
+.need-row .items { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; } .need-row .items small { font: 700 0.68rem var(--font); opacity: .65; text-transform: uppercase; }
+.need-row .item { display: inline-flex; align-items: center; gap: 3px; }
+@media (max-width: 760px), (max-height: 600px) { .panel-needs { display: none; } }
+.need-row svg { width: 15px; height: 15px; flex: none; }
