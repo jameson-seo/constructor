@@ -193,7 +193,7 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 .hotspot-e-show { stroke: #fffaf0; stroke-linecap: round; opacity: 1; pointer-events: none; }
 .hotspot-e-under { stroke: #17120b; stroke-linecap: round; pointer-events: none; }
 .hotspot-e-hit { stroke: transparent; cursor: pointer; }
-.hotspot-e-hit:hover ~ .hotspot-e-show { stroke: #ffd23f; }
+
 .geese { transition: transform 0.7s var(--ease-in-out); }
 .geese-bg { fill: #fff; stroke: #17120b; stroke-width: 2.4; }
 .geese-icon { color: #17120b; }
@@ -347,3 +347,12 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .layout .btn-primary { background: var(--team, #18c9a8); color: var(--team-ink, #17120b); }
 .layout .btn-primary:hover:not(:disabled) { background: var(--team, #18c9a8); filter: brightness(1.12); }
 @keyframes fast-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--team, #18c9a8) 60%, transparent); } }
+
+/* road spots: solid white lines like a ghost road; hover previews the road in your colour */
+.hotspot-e-under { stroke: #17120b; opacity: .85; }
+.hotspot-e-show { stroke: #fffaf0; stroke-dasharray: none; }
+.hotspot-e:hover .hotspot-e-under, .hotspot-e:focus-visible .hotspot-e-under { opacity: 1; }
+.hotspot-e:hover .hotspot-e-show, .hotspot-e:focus-visible .hotspot-e-show { stroke: var(--team, #18c9a8); animation: road-preview .7s ease-in-out infinite alternate; }
+@keyframes road-preview { from { opacity: 1; } to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .hotspot-e:hover .hotspot-e-show { animation: none; } }
+#card-hand .hand-row { margin: 4px 0 14px; padding-top: 0; border-top: 0; }

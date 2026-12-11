@@ -266,11 +266,13 @@ export function renderBoard(svg, layout, state, ui) {
   }
   for (const id of ui.hotspots.edges) {
     const e = eById.get(id);
-    const attrs = { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2 };
-    const g = el("g", { role: "button", tabindex: 0, "aria-label": `Build a road here (road ${id})` });
-    g.append(el("line", { ...attrs, class: "hotspot-e-hit", "stroke-width": 22 }));
-    g.append(el("line", { ...attrs, class: "hotspot-e-under", "stroke-width": 9, "stroke-dasharray": "2 11" }));
-    g.append(el("line", { ...attrs, class: "hotspot-e-show", "stroke-width": 5, "stroke-dasharray": "2 11" }));
+    // same inset as a built road, so the cabins at the ends stay visible; white until hovered, then it previews the road
+    const dx = e.x2 - e.x1, dy = e.y2 - e.y1, k = 10 / Math.hypot(dx, dy);
+    const attrs = { x1: e.x1 + dx * k, y1: e.y1 + dy * k, x2: e.x2 - dx * k, y2: e.y2 - dy * k };
+    const g = el("g", { class: "hotspot-e", role: "button", tabindex: 0, "aria-label": `Build a road here (road ${id})` });
+    g.append(el("line", { ...e && { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2 }, class: "hotspot-e-hit", "stroke-width": 22 }));
+    g.append(el("line", { ...attrs, class: "hotspot-e-under", "stroke-width": 11 }));
+    g.append(el("line", { ...attrs, class: "hotspot-e-show", "stroke-width": 6 }));
     activate(g, () => ui.onEdge(id));
     hot.append(g);
   }

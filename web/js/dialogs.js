@@ -229,7 +229,7 @@ export function openTrade(state, me) {
 }
 
 let cardKind = null;
-export function openCard(kind) {
+export function openCard(kind, hand) {
   const two = kind === "YEAR_OF_PLENTY";
   $("card-title").textContent = DEV[kind].name;
   $("card-text").textContent = DEV[kind].text;
@@ -237,6 +237,7 @@ export function openCard(kind) {
   fillSelect($("card-first"), resourceOptions(null, 0), "GLASS");
   fillSelect($("card-second"), resourceOptions(null, 0), "ENERGY");
   $("card-second-field").hidden = !two;
+  $("card-hand").replaceChildren(...(hand ? [handRow(hand)] : []));
   $("card-dialog").dataset.kind = kind;
   cardKind = kind;
   $("card-dialog").showModal();
@@ -286,20 +287,25 @@ export function showRespond(state) {
   body.append(swap);
 
   // your whole hand, so the choice is made with everything in view
+  body.append(handRow(hand, [t.give, t.take]));
+
+  const d = $("respond-dialog");
+  if (!d.open) d.showModal();
+}
+
+// a row of chips with every material you hold, the highlighted ones picked out
+function handRow(hand, highlight = []) {
   const row = el("div", "hand-row");
   row.append(el("small", "", "Your hand"));
   for (const r of RESOURCES) {
     const chip = el("span", "hand-chip");
     chip.dataset.res = r;
-    chip.classList.toggle("hl", r === t.give || r === t.take);
+    chip.classList.toggle("hl", highlight.includes(r));
     chip.append(resIcon(r), el("b", "", String(hand[r])));
     chip.title = RESOURCE_NAMES[r];
     row.append(chip);
   }
-  body.append(row);
-
-  const d = $("respond-dialog");
-  if (!d.open) d.showModal();
+  return row;
 }
 
 // ----- game over: confetti and where every point came from -----
