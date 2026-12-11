@@ -135,29 +135,45 @@ function renderPlans(container, builder) {
   container.append(row);
 }
 
-// "Your pieces": what you have built so far, one row per kind with a box for each piece and its point value
-export function renderPieces(container, game, me) {
+// Bank panel: pick what to give and what to get, then trade. Rates come from the server (harbours lower them).
+const bankSel = { give: null, take: null };
+export function renderBank(container, game, me, { canAct, onTrade }) {
   const panel = container.closest("section");
-  panel.hidden = !me || game.state.phase === "SETUP";
+  const builder = me && game.state.builders.find((b) => b.colour === me);
+  panel.hidden = !builder || game.state.phase === "SETUP";
   container.replaceChildren();
   if (panel.hidden) return;
-  const { state } = game;
-  const count = { B: 0, H: 0, T: 0 };
-  for (const v of state.vertices) if (v.owner === me) count[v.type] = (count[v.type] || 0) + 1;
-  const roads = state.roads.filter((r) => r.owner === me).length;
-  const rows = [["Cabin", count.B, "1 pt"], ["Block", count.H, "2 pts"], ["Tower", count.T, "3 pts"], ["Road", roads, ""]];
-  const colour = COLOUR_VAR[me];
-  for (const [label, n, pts] of rows) {
-    const boxes = h("span", { class: "piece-boxes", title: `${n} ${label.toLowerCase()}${n === 1 ? "" : "s"} built` });
-    const shown = Math.min(n, label === "Road" ? 15 : 8);
-    for (let i = 0; i < shown; i++) boxes.append(h("i", { style: `background:${colour}` }));
-    if (n > shown) boxes.append(h("small", { text: `+${n - shown}` }));
-    container.append(h("div", { class: "piece-row" }, [
-      h("span", { class: "piece-name", text: label }),
-      boxes,
-      h("span", { class: "piece-n" }, [h("b", { text: String(n) }), pts ? ` ${pts}` : ""]),
-    ]));
-  }
+  const legal = game.state.legal ?? {};
+  const rates = legal.bankRates ?? Object.fromEntries(RESOURCES.map((r) => [r, 4]));
+  const live = canAct && game.state.phase === "ACTION" && (legal.bank ?? []).length > 0;
+  const canGive = (r) => live && builder.resources[r] >= rates[r];
+  if (!canGive(bankSel.give)) bankSel.give = null;
+  if (bankSel.take === bankSel.give) bankSel.take = null;
+  const row = (title, pick, isOn, isDisabled, showRate) => {
+    const line = h("div", { class: "bank-row" }, [h("p", { class: "bank-title", text: title })]);
+    const chips = h("div", { class: "bank-chips" });
+    for (const r of RESOURCES) {
+      const chip = h("button", { type: "button", class: `bank-chip${isOn(r) ? " on" : ""}${showRate && rates[r] < 4 ? " good" : ""}`, style: `--res:var(--r-${r.toLowerCase()})`, title: RESOURCE_NAMES[r] }, [
+        resIcon(r),
+        h("b", { text: showRate ? `${rates[r]}:1` : "" }),
+        h("small", { text: showRate ? `have ${builder.resources[r]}` : "" }),
+      ]);
+      if (isDisabled(r)) chip.disabled = true;
+      chip.addEventListener("click", () => { pick(r); renderBank(container, game, me, { canAct, onTrade }); });
+      chips.append(chip);
+    }
+    line.append(chips);
+    return line;
+  };
+  container.append(
+    row("Give", (r) => { bankSel.give = r; if (bankSel.take === r) bankSel.take = null; }, (r) => bankSel.give === r, (r) => !canGive(r), true),
+    row("Get 1", (r) => { bankSel.take = r; }, (r) => bankSel.take === r, (r) => !live || r === bankSel.give, false),
+  );
+  const ready = bankSel.give && bankSel.take;
+  const go = h("button", { type: "button", class: "btn btn-primary bank-go", text: ready ? `Trade ${rates[bankSel.give]} ${RESOURCE_NAMES[bankSel.give]} for 1 ${RESOURCE_NAMES[bankSel.take]}` : live ? "Pick a material to give and one to get" : "Trade on your turn, once you've rolled" });
+  go.disabled = !ready;
+  go.addEventListener("click", () => { const t = { give: bankSel.give, take: bankSel.take }; bankSel.give = bankSel.take = null; onTrade(t); });
+  container.append(go);
 }
 
 export function renderCosts(container, costs) {
