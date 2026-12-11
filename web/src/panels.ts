@@ -142,8 +142,6 @@ function renderPlans(container: HTMLElement, builder: Builder): void {
 // "Your builds": how many roads, cabins, blocks and towers you have on the board, as cards like the hand
 export function renderBuilds(container: HTMLElement, game: Game, me: Colour | null): void {
   container.replaceChildren();
-  const panel = container.closest("section")!;
-  panel.hidden = !me;
   if (!me) return;
   const count: Record<string, number> = { B: 0, H: 0, T: 0 };
   for (const v of game.state.vertices) if (v.owner === me) count[v.type] += 1;

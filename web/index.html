@@ -125,8 +125,16 @@
     <aside class="hud-left">
       <section class="panel"><h2>Firms</h2><div id="players" class="players"></div></section>
       <section class="panel"><h2 id="hand-title">Your hand</h2><div id="hand" class="hand"></div></section>
-      <section class="panel"><h2>Your builds</h2><div id="builds" class="hand builds"></div></section>
     </aside>
+
+    <div class="stats" id="stats">
+      <button type="button" class="stats-btn" aria-label="Your stats: buildings, blueprints and trades" aria-describedby="stats-pop">i</button>
+      <div class="stats-pop" id="stats-pop" role="tooltip">
+        <h2>Your stats</h2>
+        <div id="builds" class="hand builds"></div>
+        <ul class="stats-lines" id="stats-lines"></ul>
+      </div>
+    </div>
 
     <aside class="hud-right">
       <details class="panel" open><summary>Costs</summary><div id="costs" class="costs"></div></details>
