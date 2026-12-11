@@ -188,7 +188,15 @@ export function runChecks() {
         if (r.top < -1 || r.left < -1 || r.right > vw + 1 || r.bottom > vh + 1)
             add("pop-up", `${name(d)} does not fit the window (${Math.round(r.width)}x${Math.round(r.height)} in ${vw}x${vh})`);
     }
-    // 5. nothing threw
+    // 5. buildings stay put: visible, not faded in again, and nothing on the board bobbing
+    const pieces = [...document.querySelectorAll("#board .piece")];
+    const faded = pieces.filter((p) => parseFloat(getComputedStyle(p).opacity) < 0.99).length;
+    if (faded)
+        add("board", `${faded} of ${pieces.length} buildings are faded or hidden`);
+    const moving = [...document.querySelectorAll("#board .piece, #board .geese, #board .tile")].filter((p) => { const a = getComputedStyle(p).animationName; return a !== "none" && !/^(tile-flash|tile-ring|geese-shake|pop)/.test(a); });
+    if (moving.length)
+        add("board", `${moving.length} board parts have a stray animation (${getComputedStyle(moving[0]).animationName})`);
+    // 6. nothing threw
     for (const e of errors)
         add("script error", e);
     return out;

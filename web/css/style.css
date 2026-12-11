@@ -191,16 +191,16 @@ body[data-view="game"] .home { display: none; }
 .home-stage { position: relative; width: 100%; min-height: 0; display: grid; place-items: center; }
 .home-board { position: relative; z-index: 1; width: min(85vw, 130dvh, 1150px); max-height: 100%; transform: translate3d(calc(var(--mx, 0) * 14px), calc(var(--my, 0) * 7px), 0); }
 .art-board { display: block; width: 100%; height: auto; max-height: calc(100dvh - 13rem); overflow: visible; }
-.art-board .board, .pieces, .geese { animation: float 7s ease-in-out infinite; }
+.art-board .board, .art-board .pieces, .art-board .geese { animation: float 7s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(-7px); } }
 
 .t { animation: drop 1.1s var(--ease-expo) var(--d, 0ms) both; }
 @keyframes drop { from { opacity: 0; transform: translateY(-70px); } to { opacity: 1; transform: none; } }
 .t-in { transition: transform 0.35s var(--ease-expo); }
 .t:hover .t-in { transform: translateY(-6px); }
-.pieces, .geese { animation-delay: 0s; }
-.piece { animation: fade-in 0.8s ease 1.9s both; }
-.geese { animation: float 7s ease-in-out infinite, fade-in 0.8s ease 2.1s both; }
+.art-board .pieces, .art-board .geese { animation-delay: 0s; }
+.art-board .piece { animation: fade-in 0.8s ease 1.9s both; }
+.art-board .geese { animation: float 7s ease-in-out infinite, fade-in 0.8s ease 2.1s both; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* floating resource cards */
@@ -313,7 +313,7 @@ body[data-view="game"] .home { display: none; }
   .home-board { width: 98vw; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .board, .pieces, .geese, .art-shadow, .t, .piece, .callout, .card, .px, .twinkle, .starburst, .starburst span, .hdice, .chip, .chip-top span, .in-fade, .in-down { animation: none; }
+  .board, .pieces, .geese, .art-shadow, .t, .art-board .piece, .callout, .card, .px, .twinkle, .starburst, .starburst span, .hdice, .chip, .chip-top span, .in-fade, .in-down { animation: none; }
   .menu-track, .menu-item, .menu-arrow, .card, .t-in { transition: none; }
 }
 
