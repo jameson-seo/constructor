@@ -5,7 +5,7 @@ import { api } from "./api.js";
 import { computeLayout } from "./geometry.js";
 import { store, RESOURCES, DEV, fac } from "./store.js";
 import { renderBoard } from "./board.js";
-import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, describeEvent } from "./panels.js";
+import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderRolls, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
 import { showDice, floatText, sleep } from "./animate.js";
 import { initDialogs, showDiscard, openCard, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
@@ -71,6 +71,7 @@ function render(s) {
   renderHand($("hand"), $("hand-title"), game, me);
   renderCosts($("costs"), game.state.costs);
   renderLog($("log"), s.log);
+  renderRolls($("rolls"), s.rolls);
   renderBoard($("board"), s.layout, game.state, {
     hotspots: hotspotsFor(s),
     fresh: s.fresh,
@@ -136,7 +137,8 @@ async function apply(data) {
   }
   const game = { state: data.state, humans: data.humans, seed: data.seed, board: data.board };
   const freeRoad = data.state.legal?.freeRoads > 0 && data.humans.includes(data.state.awaiting);
-  store.set({ game, log, fresh, mode: freeRoad ? "road" : null });
+  const rolls = rolled ? prev.rolls.map((n, i) => (i === rolled.number ? n + 1 : n)) : prev.rolls;
+  store.set({ game, log, fresh, rolls, mode: freeRoad ? "road" : null });
 
   for (const ev of events) {
     if (ev.kind !== "GAINED") continue;
@@ -227,6 +229,7 @@ async function startGame(options) {
   const d = r.data;
   store.set({
     game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
+    rolls: Array(13).fill(0),
     log: [{ text: `New game on the ${d.board} board (seed ${d.seed}).`, colour: null }],
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
@@ -247,6 +250,7 @@ async function loadGame(entry) {
   const d = r.data;
   store.set({
     game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
+    rolls: Array(13).fill(0),
     log: [{ text: `Loaded a saved game (seed ${d.seed}).`, colour: null }],
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,

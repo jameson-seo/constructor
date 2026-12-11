@@ -135,6 +135,28 @@ function renderPlans(container, builder) {
   container.append(row);
 }
 
+// dice tally: tall bars = how often each total has come up this session, dots = how often it should (2d6 odds)
+export function renderRolls(container, rolls) {
+  container.replaceChildren();
+  const total = rolls.reduce((a, b) => a + b, 0);
+  const odds = (n) => (6 - Math.abs(7 - n)) / 36;
+  const peak = Math.max(0.01, ...rolls.map((c, n) => Math.max(c / Math.max(total, 1), odds(n))));
+  const bars = h("div", { class: "roll-bars" });
+  for (let n = 2; n <= 12; n++) {
+    const share = total ? rolls[n] / total : 0;
+    bars.append(
+      h("div", { class: `roll-col${n === 6 || n === 8 ? " hot" : ""}${n === 7 ? " seven" : ""}`, title: `${n}: rolled ${rolls[n]} time${rolls[n] === 1 ? "" : "s"} (expected about ${Math.round(odds(n) * 100)}%)` }, [
+        h("div", { class: "roll-track" }, [
+          h("i", { class: "roll-bar", style: `height:${(share / peak) * 100}%` }),
+          h("b", { class: "roll-odds", style: `bottom:${(odds(n) / peak) * 100}%` }),
+        ]),
+        h("span", { class: "roll-n", text: String(n) }),
+      ]),
+    );
+  }
+  container.append(bars, h("p", { class: "roll-note", text: total ? `${total} roll${total === 1 ? "" : "s"} so far. Dots show the usual odds.` : "Rolls are tallied here. 6 and 8 come up most." }));
+}
+
 export function renderCosts(container, costs) {
   container.replaceChildren();
   const rows = [
