@@ -93,7 +93,7 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 .log li.system { color: var(--color-muted); }
 
 /* ---------- action bar: floats at the bottom ---------- */
-.actionbar { position: absolute; z-index: 20; left: 50%; bottom: 12px; translate: -50% 0; width: max-content; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 7px 10px; background: #fffaf0; border: 3px solid #17120b; box-shadow: 5px 5px 0 #17120b; }
+.actionbar { position: absolute; z-index: 20; left: 50%; bottom: 12px; translate: -50% 0; width: max-content; max-width: calc(100% - 136px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 7px 10px; background: #fffaf0; border: 3px solid #17120b; box-shadow: 5px 5px 0 #17120b; }
 .actionbar .hint { font-weight: 700; font-size: 0.85rem; color: #3a3226; margin-right: auto; }
 .actionbar .spacer { flex: 1; }
 .actionbar .btn { min-height: 44px; padding: 0 12px; line-height: 1.15; }
@@ -444,7 +444,7 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 .pick-card[data-res="BRICK"] { --rc: #f6a98d; } .pick-card[data-res="ENERGY"] { --rc: #c8e57e; } .pick-card[data-res="GLASS"] { --rc: #b6dbf5; } .pick-card[data-res="HEAT"] { --rc: #ffc58a; } .pick-card[data-res="WIFI"] { --rc: #cfc2f7; }
 
 /* stats: a small "i" bottom-left; hover, focus or tap shows buildings, blueprints and trades */
-.stats { position: absolute; z-index: 25; left: 20px; bottom: 86px; }
+.stats { position: absolute; z-index: 25; left: 14px; bottom: 16px; }
 .stats-btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; font: italic 800 1.15rem Georgia, serif; color: #17120b; background: #d6dde6; border: 3px solid #17120b; border-radius: 50%; box-shadow: 3px 3px 0 #17120b; cursor: pointer; transition: transform .15s var(--ease-out), box-shadow .15s; }
 .stats:hover .stats-btn, .stats:focus-within .stats-btn { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #17120b; background: #fffaf0; }
 .stats-btn:focus-visible { outline: 3px solid #3b82d6; outline-offset: 3px; }
@@ -459,3 +459,4 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
   .stats { left: auto; right: 10px; bottom: auto; top: 62px; }
   .stats-pop { left: auto; right: 0; bottom: auto; top: 44px; }
 }
+@media (max-width: 760px) { .actionbar { max-width: calc(100% - 24px); } }
