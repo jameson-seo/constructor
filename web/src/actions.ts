@@ -147,12 +147,12 @@ export function renderActionBar(bar: HTMLElement, ctx: ActionCtx): void {
         if (!legal.play?.includes(kind)) continue;
         bar.append(button(DEV[kind].name, { cls: "btn btn-card", disabled: busy, title: DEV[kind].text, onClick: () => ctx.playCard(kind) }));
       }
-      if (legal.freeRoads > 0) {
-        const h = hint(`FAST-TRACK: ${legal.freeRoads} free road${legal.freeRoads === 1 ? "" : "s"}. Click a glowing edge.`);
+      if (legal.freeRoads > 0 && mode === "road") {
+        // Fast-track: one prompt, not two (the bar jumps straight into road placing)
+        const h = prompt(`FAST-TRACK: ${legal.freeRoads} free road${legal.freeRoads === 1 ? "" : "s"}. Click a glowing road line.`);
         h.classList.add("hint-fast");
         bar.append(h);
-      }
-      if (mode) bar.append(prompt(mode === "road" ? "Click a glowing road line on the board (Esc to cancel)." : mode === "upgrade" ? "Click one of your glowing buildings to upgrade it (Esc to cancel)." : "Click a glowing dot to build your cabin (Esc to cancel)."));
+      } else if (mode) bar.append(prompt(mode === "road" ? "Click a glowing road line on the board (Esc to cancel)." : mode === "upgrade" ? "Click one of your glowing buildings to upgrade it (Esc to cancel)." : "Click a glowing dot to build your cabin (Esc to cancel)."));
       else {
         const spacer = document.createElement("span");
         spacer.className = "spacer";

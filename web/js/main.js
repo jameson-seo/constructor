@@ -73,6 +73,7 @@ function render(s) {
     renderCosts($("costs"), game.state.costs);
     renderLog($("log"), s.log);
     renderBuilds($("builds"), game, me);
+    fitBuilds();
     renderBoard($("board"), s.layout, game.state, {
         hotspots: hotspotsFor(s),
         fresh: s.fresh,
@@ -108,6 +109,17 @@ function render(s) {
         showWin(game);
     }
 }
+/** the left column can run out of room (every firm has cards, plus Landmark lines); drop "Your builds" rather than cut it off */
+function fitBuilds() {
+    const col = document.querySelector(".hud-left");
+    const panel = $("builds").closest(".panel");
+    if (!col || !panel || getComputedStyle(col).flexDirection !== "column")
+        return;
+    panel.classList.remove("no-room");
+    if (panel.getBoundingClientRect().bottom > col.getBoundingClientRect().bottom + 2)
+        panel.classList.add("no-room");
+}
+window.addEventListener("resize", fitBuilds);
 function onVertex(id) {
     const s = store.get();
     const { phase } = s.game.state;
