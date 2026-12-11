@@ -139,9 +139,13 @@ function renderPlans(container, builder) {
 export function renderNeeds(container, game, me) {
   const panel = container.closest("section");
   const b = me && game.state.builders.find((x) => x.colour === me);
-  panel.hidden = !b || game.state.phase === "SETUP" || game.state.phase === "GAME_OVER";
+  panel.hidden = !b || game.state.phase === "GAME_OVER";
   container.replaceChildren();
   if (panel.hidden) return;
+  if (game.state.phase === "SETUP") {
+    container.append(h("p", { class: "need-hint", text: "Place your starting cabins. After that this lists what you can build and what you are missing." }));
+    return;
+  }
   const mine = game.state.vertices.filter((v) => v.owner === me);
   const costs = game.state.costs;
   const rows = [["Road", costs.road], ["Cabin", costs.basement]];
