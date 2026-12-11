@@ -41,7 +41,7 @@ export async function showDice(container, sum, who) {
             setFace(a, rollFace());
             setFace(b, rollFace());
         }, 70);
-        await sleep(650);
+        await sleep(900);
         clearInterval(spin);
         container.classList.remove("rolling");
     }
