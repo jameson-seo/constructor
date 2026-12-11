@@ -39,6 +39,17 @@ function costNode(cost, prefix = "") {
   return wrap;
 }
 
+// the best bank rate the player can use right now (4 unless a harbour helps), and a little badge saying so
+function bestRate(legal) {
+  return Math.min(4, ...legal.bank.map((r) => legal.bankRates[r]));
+}
+function harbourBadge(legal) {
+  const s = document.createElement("span");
+  s.className = `rate-badge r${bestRate(legal)}`;
+  s.textContent = `${bestRate(legal)}:1`;
+  return s;
+}
+
 function hint(text) {
   const p = document.createElement("span");
   p.className = "hint";
@@ -93,27 +104,31 @@ export function renderActionBar(bar, ctx) {
       break;
     case "ACTION": {
       const c = state.costs;
-      const modeBtn = (key, label, spots, cost, prefix = "") =>
+      const modeBtn = (key, label, spots, cost, prefix = "", extra = "") =>
         button(label, {
-          cls: `btn${mode === key ? " btn-active" : ""}`,
+          cls: `btn${mode === key ? " btn-active" : ""}${extra ? " " + extra : ""}`,
           disabled: busy || spots.length === 0,
           title: spots.length === 0 ? "Not enough resources or no valid spot" : label,
           sub: costNode(cost, prefix),
           onClick: () => ctx.setMode(mode === key ? null : key),
         });
             bar.append(
-        modeBtn("road", "Road", legal.roads, legal.freeRoads > 0 ? {} : c.road),
+        modeBtn("road", "Road", legal.roads, legal.freeRoads > 0 ? {} : c.road, "", legal.freeRoads > 0 ? "btn-fast" : ""),
         modeBtn("basement", "Cabin", legal.residences, c.basement),
         modeBtn("upgrade", "Upgrade", legal.improve, c.house, "block "),
         button("Trade", { disabled: busy || legal.tradePartners.length === 0, onClick: ctx.openTrade, title: "Trade one card with another builder" }),
-        button("Bank", { disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: "Trade materials with the bank (harbours lower the rate)" }),
+        button("Bank", { cls: `btn${bestRate(legal) < 4 ? " btn-harbour" : ""}`, disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: "Trade materials with the bank (harbours lower the rate)", sub: bestRate(legal) < 4 ? harbourBadge(legal) : "" }),
         button("Blueprint", { disabled: busy || !legal.devBuy, title: "Buy a development card", sub: costNode(c.devCard), onClick: () => ctx.command({ type: "BUY_DEV_CARD" }) }),
       );
       for (const kind of DEV_ORDER) {
         if (!legal.play?.includes(kind)) continue;
         bar.append(button(DEV[kind].name, { cls: "btn btn-card", disabled: busy, title: DEV[kind].text, onClick: () => ctx.playCard(kind) }));
       }
-      if (legal.freeRoads > 0) bar.append(hint(`${legal.freeRoads} free road${legal.freeRoads === 1 ? "" : "s"}: pick Road.`));
+      if (legal.freeRoads > 0) {
+        const h = hint(`FAST-TRACK: ${legal.freeRoads} free road${legal.freeRoads === 1 ? "" : "s"}. Click a glowing edge.`);
+        h.classList.add("hint-fast");
+        bar.append(h);
+      }
       if (mode) bar.append(hint("Click a dot on the board (Esc to cancel)."));
       else {
         const spacer = document.createElement("span");
