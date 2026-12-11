@@ -5,7 +5,7 @@ import { api } from "./api.js";
 import { computeLayout } from "./geometry.js";
 import { store, RESOURCES, DEV, fac } from "./store.js";
 import { renderBoard } from "./board.js";
-import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderToken, describeEvent } from "./panels.js";
+import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderToken, renderEvent, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
 import { showDice, floatText, sleep } from "./animate.js";
 import { initDialogs, showDiscard, openCard, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
@@ -71,7 +71,8 @@ function render(s) {
   renderHand($("hand"), $("hand-title"), game, me);
   renderCosts($("costs"), game.state.costs);
   renderLog($("log"), s.log);
-  renderToken($("token"), game, s.lastToken ?? null);
+  renderToken($("token"), game, s.lastRes ?? null);
+  renderEvent($("token-ev"), s.lastEvent ?? null);
   renderBoard($("board"), s.layout, game.state, {
     hotspots: hotspotsFor(s),
     fresh: s.fresh,
@@ -135,14 +136,18 @@ async function apply(data) {
     const text = describeEvent(ev, data.state, me);
     if (text) log.push({ text, colour: ev.kind === "GAME_WON" ? null : ev.colour });
   }
-  let lastToken = prev.lastToken ?? null; // what the bottom-left token shows: the latest roll or blueprint played
+  // bottom-left art: the latest payout, and the latest Inspector / blueprint played (a 7 moves the Inspector too)
+  let lastRes = prev.lastRes ?? null;
+  let lastEvent = prev.lastEvent ?? null;
+  const evId = () => (lastEvent?.id ?? 0) + 1;
   for (const ev of events) {
-    if (ev.kind === "ROLLED") lastToken = { roll: ev.number };
-    if (ev.kind === "DEV_PLAYED") lastToken = { card: ev.number, colour: ev.colour };
+    if (ev.kind === "ROLLED" && ev.number !== 7) lastRes = { roll: ev.number };
+    if (ev.kind === "ROLLED" && ev.number === 7) lastEvent = { id: evId() };
+    if (ev.kind === "DEV_PLAYED") lastEvent = { id: evId(), card: ev.number, colour: ev.colour };
   }
   const game = { state: data.state, humans: data.humans, seed: data.seed, board: data.board };
   const freeRoad = data.state.legal?.freeRoads > 0 && data.humans.includes(data.state.awaiting);
-  store.set({ game, log, fresh, mode: freeRoad ? "road" : null, lastToken });
+  store.set({ game, log, fresh, mode: freeRoad ? "road" : null, lastRes, lastEvent });
 
   for (const ev of events) {
     if (ev.kind !== "GAINED") continue;
@@ -238,7 +243,7 @@ async function startGame(options) {
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
   });
-  $("dice").hidden = true; store.set({ lastToken: null });
+  $("dice").hidden = true; store.set({ lastRes: null, lastEvent: null });
   setView("game", { zoom: true });
   runBots();
   return null;
@@ -258,7 +263,7 @@ async function loadGame(entry) {
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
   });
-  $("dice").hidden = true; store.set({ lastToken: null });
+  $("dice").hidden = true; store.set({ lastRes: null, lastEvent: null });
   setView("game", { zoom: true });
   runBots();
   return null;
