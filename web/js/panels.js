@@ -135,34 +135,41 @@ function renderPlans(container, builder) {
   container.append(row);
 }
 
-// Bottom-left filler: a slowly spinning 3D token of whatever the last roll paid out (several materials take turns).
+// Bottom-left filler: a slowly spinning 3D token of whatever happened last: the roll's payout, or a blueprint just played
+// (in the colour of the firm that played it). Several materials take turns. Starts as a question mark.
 let tokenKey = "", tokenTimer = 0;
-const TOKEN_COLOUR = { GEESE: "#3a3226" };
-function tokenFor(res) {
-  const wrap = h("div", { class: "token-pop", style: `--tok:${TOKEN_COLOUR[res] ?? `var(--r-${res.toLowerCase()})`}` });
+const TEAM_HEX = { Blue: "#ff6b9d", Red: "#3b9be6", Orange: "#7a4fe0", Yellow: "#ff9d4d" };
+const CARD_ICON = { KNIGHT: "GEESE", ROAD_BUILDING: "ROAD", YEAR_OF_PLENTY: "STOCK", MONOPOLY: "CORNER" };
+function tokenFor(icon, hex) {
+  const wrap = h("div", { class: "token-pop", style: `--tok:${hex}` });
   const coin = h("div", { class: "token" });
   const layers = 14;
   for (let i = 0; i < layers; i++) {
-    const svg = resIcon(res);
-    const front = i === layers - 1;
-    svg.setAttribute("style", `transform:translateZ(${(i - layers / 2) * 1.7}px);color:color-mix(in srgb, var(--tok) ${front ? 100 : 62}%, #17120b)`);
-    if (front) svg.classList.add("tk-front");
+    const svg = resIcon(icon);
+    const end = i === 0 || i === layers - 1;
+    svg.setAttribute("style", `transform:translateZ(${(i - layers / 2) * 1.7}px);color:color-mix(in srgb, var(--tok) ${end ? 100 : 60}%, #17120b)`);
+    if (end) svg.classList.add("tk-face");
     coin.append(svg);
   }
   wrap.append(coin);
   return wrap;
 }
-export function renderToken(container, game, roll) {
-  let list, label;
-  if (roll == null) { list = ["GLASS"]; label = "Waiting for the first roll"; }
-  else if (roll === 7) { list = ["GEESE"]; label = "Rolled 7: the Inspector moves"; }
+export function renderToken(container, game, tok) {
+  let items, label; // items: [{ icon, hex, name }]
+  const mat = (res) => ({ icon: res, hex: `var(--r-${res.toLowerCase()})`, name: RESOURCE_NAMES[res] });
+  if (!tok) { items = [{ icon: "QUESTION", hex: "var(--r-glass)", name: "" }]; label = "Waiting for the first roll"; }
+  else if (tok.card != null) {
+    const kind = DEV_BY_INDEX[tok.card];
+    items = [{ icon: CARD_ICON[kind] ?? "QUESTION", hex: TEAM_HEX[tok.colour] ?? "#3a3226", name: "" }];
+    label = `${fac(tok.colour)} played ${DEV[kind]?.name ?? "a blueprint"}`;
+  } else if (tok.roll === 7) { items = [{ icon: "GEESE", hex: "#3a3226", name: "" }]; label = "Rolled 7: the Inspector moves"; }
   else {
     const { tiles, geese } = game.state;
-    list = [...new Set(tiles.filter((t) => t.value === roll && t.id !== geese).map((t) => t.resource))];
-    label = list.length ? `Rolled ${roll}` : `Rolled ${roll}: nothing to collect`;
-    if (!list.length) list = ["GEESE"];
+    items = [...new Set(tiles.filter((t) => t.value === tok.roll && t.id !== geese).map((t) => t.resource))].map(mat);
+    label = `Rolled ${tok.roll}`;
+    if (!items.length) { items = [{ icon: "GEESE", hex: "#3a3226", name: "" }]; label += ": nothing to collect"; }
   }
-  const key = `${roll}|${list.join()}`;
+  const key = `${tok ? JSON.stringify(tok) : "none"}|${items.map((x) => x.icon).join()}`;
   if (key === tokenKey && container.firstChild) return; // never restart the spin on a plain re-render
   tokenKey = key;
   clearInterval(tokenTimer);
@@ -170,13 +177,13 @@ export function renderToken(container, game, roll) {
   const caption = h("p", { class: "token-label" });
   const stage = h("div", { class: "token-stage" });
   const show = () => {
-    const res = list[i % list.length];
-    stage.replaceChildren(tokenFor(res));
-    caption.textContent = roll == null || res === "GEESE" ? label : `${label} · ${RESOURCE_NAMES[res]}`;
+    const it = items[i % items.length];
+    stage.replaceChildren(tokenFor(it.icon, it.hex));
+    caption.textContent = it.name ? `${label} · ${it.name}` : label;
   };
   show();
   container.replaceChildren(stage, caption);
-  if (list.length > 1) tokenTimer = setInterval(() => { i++; show(); }, 3200);
+  if (items.length > 1) tokenTimer = setInterval(() => { i++; show(); }, 3200);
 }
 
 export function renderCosts(container, costs) {

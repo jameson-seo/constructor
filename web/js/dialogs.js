@@ -334,6 +334,7 @@ export function openBank(state, me) {
     const chip = document.createElement("span");
     chip.className = `rate-chip r${rates[r]}`;
     chip.title = `${RESOURCE_NAMES[r]}: give ${rates[r]} for 1`;
+    chip.style.setProperty("--res", `var(--r-${r.toLowerCase()})`);
     chip.append(resIcon(r), `${rates[r]}:1`);
     return chip;
   }));

@@ -71,7 +71,7 @@ function render(s) {
   renderHand($("hand"), $("hand-title"), game, me);
   renderCosts($("costs"), game.state.costs);
   renderLog($("log"), s.log);
-  renderToken($("token"), game, s.lastRoll ?? null);
+  renderToken($("token"), game, s.lastToken ?? null);
   renderBoard($("board"), s.layout, game.state, {
     hotspots: hotspotsFor(s),
     fresh: s.fresh,
@@ -135,9 +135,14 @@ async function apply(data) {
     const text = describeEvent(ev, data.state, me);
     if (text) log.push({ text, colour: ev.kind === "GAME_WON" ? null : ev.colour });
   }
+  let lastToken = prev.lastToken ?? null; // what the bottom-left token shows: the latest roll or blueprint played
+  for (const ev of events) {
+    if (ev.kind === "ROLLED") lastToken = { roll: ev.number };
+    if (ev.kind === "DEV_PLAYED") lastToken = { card: ev.number, colour: ev.colour };
+  }
   const game = { state: data.state, humans: data.humans, seed: data.seed, board: data.board };
   const freeRoad = data.state.legal?.freeRoads > 0 && data.humans.includes(data.state.awaiting);
-  store.set({ game, log, fresh, mode: freeRoad ? "road" : null, lastRoll: rolled ? rolled.number : prev.lastRoll ?? null });
+  store.set({ game, log, fresh, mode: freeRoad ? "road" : null, lastToken });
 
   for (const ev of events) {
     if (ev.kind !== "GAINED") continue;
@@ -232,7 +237,7 @@ async function startGame(options) {
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
   });
-  $("dice").hidden = true; store.set({ lastRoll: null });
+  $("dice").hidden = true; store.set({ lastToken: null });
   setView("game", { zoom: true });
   runBots();
   return null;
@@ -252,7 +257,7 @@ async function loadGame(entry) {
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
   });
-  $("dice").hidden = true; store.set({ lastRoll: null });
+  $("dice").hidden = true; store.set({ lastToken: null });
   setView("game", { zoom: true });
   runBots();
   return null;
