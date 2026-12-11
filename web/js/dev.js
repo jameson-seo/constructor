@@ -70,7 +70,7 @@ export const scenarios = [
                 } } }) }) },
     { id: "towers", title: "A built-up board with towers", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL, mutate: (s) => { s.vertices.filter((v) => v.owner).forEach((v, i) => { v.type = i % 3 === 0 ? "T" : i % 3 === 1 ? "H" : "B"; }); } }) }) },
     { id: "long-log", title: "Log full of long lines", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL }), log: longLog() }) },
-    { id: "stats-open", title: "Stats pop-up open", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL }), after: () => document.querySelector(".stats-btn")?.focus() }) },
+    { id: "stats-open", title: "Stats pop-up open", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL }), after: () => document.querySelector(".stats-btn")?.click() }) },
     { id: "menu-open", title: "Game menu open", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL }), after: () => document.getElementById("hud-menu-btn")?.click() }) },
     { id: "win-bot", title: "A bot wins", build: (f) => ({ state: f.end, humans: [ME] }) },
     { id: "win-you", title: "You win", build: (f) => ({ state: { ...structuredClone(f.end), winner: ME }, humans: [ME] }) },

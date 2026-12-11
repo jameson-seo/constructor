@@ -408,6 +408,22 @@ async function init() {
     };
     new ResizeObserver(fitBar).observe($("actionbar"));
     window.addEventListener("resize", () => { barMax = 64; fitBar(); });
+    // stats pop-up: hover peeks; a click pins it open, a second click (or Esc, or a click elsewhere) closes it
+    const stats$ = $("stats");
+    const statsBtn = stats$.querySelector(".stats-btn");
+    statsBtn.addEventListener("click", () => {
+        const pin = !stats$.classList.contains("open");
+        stats$.classList.toggle("open", pin);
+        stats$.classList.toggle("dismissed", !pin); // keep it shut while the pointer is still over it
+        statsBtn.setAttribute("aria-expanded", String(pin));
+    });
+    stats$.addEventListener("mouseleave", () => stats$.classList.remove("dismissed"));
+    document.addEventListener("click", (e) => { if (!stats$.contains(e.target))
+        stats$.classList.remove("open"); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") {
+        stats$.classList.remove("open");
+        statsBtn.blur();
+    } });
     $("home-brand").addEventListener("click", () => $("about-dialog").showModal());
     $("new-game-btn").addEventListener("click", () => openStart("solo", true));
     $("menu-btn").addEventListener("click", () => setView("home"));
