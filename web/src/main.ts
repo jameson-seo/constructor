@@ -6,6 +6,7 @@ import { computeLayout } from "./geometry.js";
 import { store, RESOURCES, DEV, fac } from "./store.js";
 import { renderBoard } from "./board.js";
 import { $ } from "./dom.js";
+import { flashTiles, flyCard, shakeInspector } from "./fx.js";
 import type { ApiResult, Colour, DevKind, Game, GameEvent, GameState, Legal, Resource, SaveEntry, StoreState } from "./types.js";
 import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderBuilds, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
@@ -141,6 +142,26 @@ async function apply(data: { events?: GameEvent[]; state: GameState; humans: Col
   const game = { state: data.state, humans: data.humans, seed: data.seed, board: data.board };
   const freeRoad = (data.state.legal?.freeRoads ?? 0) > 0 && data.humans.includes(data.state.awaiting);
   store.set({ game, log, fresh, mode: freeRoad ? "road" : null });
+
+  // the tiles that paid out flash, and cards fly from them to whoever got paid
+  if (rolled && rolled.number !== 7) {
+    const hit = data.state.tiles.filter((t) => t.value === rolled.number && t.id !== data.state.geese);
+    flashTiles(hit.map((t) => t.id));
+    let n = 0;
+    for (const ev of events) {
+      if (ev.kind !== "GAINED") continue;
+      for (const r of RESOURCES) {
+        const sources = hit.filter((t) => t.resource === r);
+        if (!sources.length) continue;
+        for (let i = 0; i < Math.min(ev.resources[r] ?? 0, 6); i++) {
+          const from = document.querySelector(`.tile[data-tile="${sources[i % sources.length]!.id}"]`);
+          const to = ev.colour === me ? document.querySelector(`.res-card[data-res="${r}"]`) : document.querySelector(`.player[data-colour="${ev.colour}"]`);
+          if (from && to) flyCard(from, to, r, 250 + n++ * 110);
+        }
+      }
+    }
+  }
+  if (events.some((e) => e.kind === "GEESE_MOVED")) shakeInspector();
 
   for (const ev of events) {
     if (ev.kind !== "GAINED") continue;
