@@ -7,6 +7,7 @@ import { store, RESOURCES, DEV, fac } from "./store.js";
 import { renderBoard } from "./board.js";
 import { $ } from "./dom.js";
 import { flashTiles, flyCard, shakeInspector } from "./fx.js";
+import { sfx, isMuted, setMuted } from "./sound.js";
 import type { ApiResult, Colour, DevKind, Game, GameEvent, GameState, Legal, Resource, SaveEntry, StoreState } from "./types.js";
 import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderBuilds, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
@@ -128,6 +129,8 @@ async function apply(data: { events?: GameEvent[]; state: GameState; humans: Col
   const rolled = events.find((e) => e.kind === "ROLLED");
   if (rolled) {
     $("dice").dataset.team = rolled.colour;
+    sfx.roll();
+    setTimeout(sfx.land, 880);
     await showDice($("dice"), rolled.number, fac(rolled.colour));
   }
 
@@ -161,7 +164,13 @@ async function apply(data: { events?: GameEvent[]; state: GameState; humans: Col
       }
     }
   }
-  if (events.some((e) => e.kind === "GEESE_MOVED")) shakeInspector();
+  if (events.some((e) => e.kind === "GEESE_MOVED")) { shakeInspector(); sfx.inspector(); }
+  if (events.some((e) => e.kind === "BUILT_RESIDENCE" || e.kind === "IMPROVED")) sfx.build();
+  else if (events.some((e) => e.kind === "BUILT_ROAD")) sfx.road();
+  if (events.some((e) => e.kind === "BANK_TRADED" || e.kind === "TRADE_ACCEPTED")) sfx.trade();
+  if (events.some((e) => e.kind === "GAINED" && e.colour === me)) setTimeout(sfx.card, 700);
+  if (events.some((e) => e.kind === "GAME_WON")) setTimeout(sfx.win, 300);
+  else if (events.some((e) => e.kind === "TURN_ENDED") && me && data.state.awaiting === me && data.humans.includes(me)) setTimeout(sfx.turn, 250);
 
   for (const ev of events) {
     if (ev.kind !== "GAINED") continue;
@@ -205,6 +214,7 @@ async function send(command: { type: string; [field: string]: unknown }): Promis
     const r = await api.command(command);
     if (r.ok) await apply(r.data);
     else {
+      sfx.error();
       toast(r.error!.message);
       resync(r.data);
     }
@@ -351,6 +361,9 @@ async function init(): Promise<void> {
   });
   document.addEventListener("click", (e) => { if (!(e.target as Element).closest(".hud-top")) closeHudMenu(); });
   $("hud-menu").addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Escape") { closeHudMenu(); menuBtn.focus(); } });
+  const soundSel = $<HTMLSelectElement>("sound-select");
+  soundSel.value = isMuted() ? "off" : "on";
+  soundSel.addEventListener("change", () => { setMuted(soundSel.value === "off"); sfx.click(); });
   $("speed-select").addEventListener("change", (e) => store.set({ speed: (e.target as HTMLSelectElement).value as "normal" | "fast" }));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && store.get().mode) store.set({ mode: null });
