@@ -2,7 +2,7 @@
 // Which buttons are enabled comes from the server's `legal` object; nothing is
 // decided here.
 import { COLOUR_VAR } from "./board.js";
-import { fac, RESOURCE_NAMES, RESOURCES, DEV, DEV_ORDER } from "./store.js";
+import { fac, RESOURCE_NAMES, RESOURCES } from "./store.js";
 import { resIcon } from "./panels.js";
 function button(label, { cls = "btn", onClick, disabled = false, title = "", sub = "" } = {}) {
     const b = document.createElement("button");
@@ -86,9 +86,7 @@ export function renderActionBar(bar, ctx) {
             bar.append(prompt("Click a glowing dot to place your cabin. The second one earns starting cards."));
             break;
         case "ROLL":
-            bar.append(prompt("Your turn starts here: roll the dice."));
-            if (legal.play?.includes("KNIGHT"))
-                bar.append(button(DEV.KNIGHT.name, { title: DEV.KNIGHT.text, onClick: () => ctx.playCard("KNIGHT"), sub: "play first" }));
+            bar.append(prompt(legal.play?.includes("KNIGHT") ? "Your turn: roll, or play your Inspector from your hand first." : "Your turn starts here: roll the dice."));
             bar.append(button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
             break;
         case "DISCARD":
@@ -121,11 +119,6 @@ export function renderActionBar(bar, ctx) {
                 onClick: () => ctx.setMode(mode === key ? null : key),
             });
             bar.append(modeBtn("road", "Road", legal.roads, legal.freeRoads > 0 ? {} : c.road, "", legal.freeRoads > 0 ? "btn-fast" : ""), modeBtn("basement", "Cabin", legal.residences, c.basement), modeBtn("upgrade", "Upgrade", legal.improve, c.house, "block ", "", "Upgrade a cabin to a block, or a block to a tower (see Costs)"), button("Trade", { disabled: busy || legal.tradePartners.length === 0, onClick: ctx.openTrade, title: "Trade one card with another builder" }), button("Bank", { cls: `btn${bestRate(legal) < 4 ? " btn-harbour" : ""}`, disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: "Trade materials with the bank (harbours lower the rate)", sub: bestRate(legal) < 4 ? harbourBadge(legal) : "" }), button("Blueprint", { disabled: busy || !legal.devBuy, title: "Buy a development card", sub: costNode(c.devCard), onClick: () => ctx.command({ type: "BUY_DEV_CARD" }) }));
-            for (const kind of DEV_ORDER) {
-                if (!legal.play?.includes(kind))
-                    continue;
-                tray.append(button(DEV[kind].name, { cls: "btn btn-card", disabled: busy, title: DEV[kind].text, onClick: () => ctx.playCard(kind) }));
-            }
             if (legal.freeRoads > 0 && mode === "road") {
                 // Fast-track: one prompt, not two (the bar jumps straight into road placing)
                 const h = prompt(`FAST-TRACK: ${legal.freeRoads} free road${legal.freeRoads === 1 ? "" : "s"}. Click a glowing road line.`);

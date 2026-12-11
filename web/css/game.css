@@ -469,3 +469,10 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 
 @media (max-width: 1100px) { .actionbar .btn { padding: 0 8px; font-size: .86rem; } .actionbar { gap: 6px; } }
 @media (max-width: 760px) { .actionbar { flex-wrap: wrap; } }
+
+/* blueprints you can play right now are clickable chips in your hand */
+.plan-play { cursor: pointer; background: #ffd23f; box-shadow: 2px 2px 0 #17120b; animation: plan-glow 1.4s ease-in-out infinite; transition: transform .12s; }
+.plan-play:hover { transform: translate(-1px, -1px) rotate(-2deg); }
+.plan-play:focus-visible { outline: 3px solid #3b82d6; outline-offset: 2px; }
+@keyframes plan-glow { 50% { box-shadow: 2px 2px 0 #17120b, 0 0 0 4px rgb(255 210 63 / .55); } }
+@media (prefers-reduced-motion: reduce) { .plan-play { animation: none; } }
