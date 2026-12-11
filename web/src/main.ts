@@ -356,6 +356,7 @@ async function init(): Promise<void> {
     onLoad: openLoad,
     onHelp: openHelp,
   });
+  $("home-brand").addEventListener("click", () => $<HTMLDialogElement>("about-dialog").showModal());
   $("new-game-btn").addEventListener("click", () => openStart("solo", true));
   $("menu-btn").addEventListener("click", () => setView("home"));
   $("rules-btn").addEventListener("click", () => $<HTMLDialogElement>("rules-dialog").showModal());

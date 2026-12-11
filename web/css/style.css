@@ -172,7 +172,7 @@ body[data-view="game"] .home { display: none; }
 
 /* pill nav */
 .home-nav { margin-top: var(--space-md); display: flex; align-items: stretch; gap: 8px; }
-.home-brand { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 12px 0 6px; max-width: none; font-weight: 800; letter-spacing: -0.01em; font-size: var(--text-sm); white-space: nowrap; background: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); height: 40px; }
+.home-brand { cursor: pointer; font-family: inherit; color: inherit; transition: transform .15s, box-shadow .15s; display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 12px 0 6px; max-width: none; font-weight: 800; letter-spacing: -0.01em; font-size: var(--text-sm); white-space: nowrap; background: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); height: 40px; }
 .home-brand i { display: grid; place-items: center; width: 26px; height: 26px; background: var(--ink); color: #ffd23f; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .home-brand svg { width: 13px; height: 13px; }
 .nav-btn { padding: 0 var(--space-sm); height: 40px; border: 3px solid var(--ink); background: var(--c, #fff); color: var(--ink); font: inherit; font-size: var(--text-sm); font-weight: 800; cursor: pointer; box-shadow: 4px 4px 0 var(--ink); transition: transform 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out); }
@@ -410,3 +410,12 @@ body[data-view="game"] .home { display: none; }
 .home-stage::before { content: ""; position: absolute; left: 50%; top: 50%; width: min(70vw, 120dvh); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; z-index: 0; pointer-events: none;
   background: repeating-radial-gradient(circle, transparent 0 46px, rgb(23 18 11 / .1) 46px 49px); }
 
+
+.home-brand:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.home-brand:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.home-brand:focus-visible { outline: 3px solid #3b82d6; outline-offset: 3px; }
+#about-dialog { --bar: #ff6b9d; --tag: #ffd23f; }
+.made-with { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px 0 4px; padding-top: 14px; border-top: 3px dashed rgb(23 18 11 / .35); font: 800 .95rem var(--font); text-transform: uppercase; letter-spacing: .12em; color: #17120b; }
+.heart { width: 26px; height: 26px; fill: #ff3d6e; stroke: #17120b; stroke-width: 1.6px; stroke-linejoin: round; transform-origin: center; animation: heartbeat 1.2s ease-in-out infinite; }
+@keyframes heartbeat { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.28); } 22% { transform: scale(1.05); } 30% { transform: scale(1.22); } }
+@media (prefers-reduced-motion: reduce) { .heart { animation: none; } }
