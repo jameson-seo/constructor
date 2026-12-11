@@ -5,7 +5,7 @@ import { api } from "./api.js";
 import { computeLayout } from "./geometry.js";
 import { store, RESOURCES, DEV, fac } from "./store.js";
 import { renderBoard } from "./board.js";
-import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderTokenA, renderTokenB, describeEvent } from "./panels.js";
+import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderBuilds, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
 import { showDice, floatText, sleep } from "./animate.js";
 import { initDialogs, showDiscard, openCard, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
@@ -71,8 +71,7 @@ function render(s) {
   renderHand($("hand"), $("hand-title"), game, me);
   renderCosts($("costs"), game.state.costs);
   renderLog($("log"), s.log);
-  renderTokenA($("token-a"), game, s.lastA ?? null);
-  renderTokenB($("token-b"), s.lastB ?? null);
+  renderBuilds($("builds"), game, me);
   renderBoard($("board"), s.layout, game.state, {
     hotspots: hotspotsFor(s),
     fresh: s.fresh,
@@ -136,20 +135,9 @@ async function apply(data) {
     const text = describeEvent(ev, data.state, me);
     if (text) log.push({ text, colour: ev.kind === "GAME_WON" ? null : ev.colour });
   }
-  // bottom-left badges: A = latest payout / Inspector / blueprint played (a 7 moves the Inspector), B = latest thing built
-  let lastA = prev.lastA ?? null;
-  let lastB = prev.lastB ?? null;
-  let seq = prev.tokSeq ?? 0;
-  for (const ev of events) {
-    if (ev.kind === "ROLLED") lastA = ev.number === 7 ? { id: ++seq, inspector: true } : { roll: ev.number };
-    if (ev.kind === "DEV_PLAYED") lastA = { id: ++seq, card: ev.number, colour: ev.colour };
-    if (ev.kind === "BUILT_ROAD") lastB = { id: ++seq, icon: "ROAD", colour: ev.colour };
-    if (ev.kind === "BUILT_RESIDENCE") lastB = { id: ++seq, icon: "CABIN", colour: ev.colour };
-    if (ev.kind === "IMPROVED") lastB = { id: ++seq, icon: data.state.vertices.find((v) => v.id === ev.number)?.type === "T" ? "TOWER" : "BLOCK", colour: ev.colour };
-  }
   const game = { state: data.state, humans: data.humans, seed: data.seed, board: data.board };
   const freeRoad = data.state.legal?.freeRoads > 0 && data.humans.includes(data.state.awaiting);
-  store.set({ game, log, fresh, mode: freeRoad ? "road" : null, lastA, lastB, tokSeq: seq });
+  store.set({ game, log, fresh, mode: freeRoad ? "road" : null });
 
   for (const ev of events) {
     if (ev.kind !== "GAINED") continue;
@@ -245,7 +233,7 @@ async function startGame(options) {
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
   });
-  $("dice").hidden = true; store.set({ lastA: null, lastB: null });
+  $("dice").hidden = true;
   setView("game", { zoom: true });
   runBots();
   return null;
@@ -265,7 +253,7 @@ async function loadGame(entry) {
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
   });
-  $("dice").hidden = true; store.set({ lastA: null, lastB: null });
+  $("dice").hidden = true;
   setView("game", { zoom: true });
   runBots();
   return null;
