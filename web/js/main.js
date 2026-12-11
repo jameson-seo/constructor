@@ -63,6 +63,9 @@ function render(s) {
   const game = s.game;
   if (!game || !s.layout) return;
   const me = pickMe(game);
+  const TEAM = { Blue: ["#ff6b9d", "#17120b"], Red: ["#3b9be6", "#17120b"], Orange: ["#7a4fe0", "#fffaf0"], Yellow: ["#ff9d4d", "#17120b"] }[me] ?? ["#ff6b9d", "#17120b"];
+  document.documentElement.style.setProperty("--team", TEAM[0]); // call-outs take the colour of the firm you play
+  document.documentElement.style.setProperty("--team-ink", TEAM[1]);
   renderBanner($("turn-banner"), game, me);
   renderPlayers($("players"), game, me);
   renderHand($("hand"), $("hand-title"), game, me);
