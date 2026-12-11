@@ -419,9 +419,9 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 .icon-btn[data-speed="fast"][aria-checked="true"] svg { animation: bunny-hop .55s ease-in-out infinite; }
 .icon-btn[data-speed="normal"][aria-checked="true"] svg { animation: turtle-bob 1.8s ease-in-out infinite; }
 .icon-btn[data-speed="fast"]:hover svg { animation: bunny-hop .55s ease-in-out infinite; }
-.icon-btn[aria-pressed="true"] { background: #e8e2d4; color: #8a8272; }
-.icon-btn[aria-pressed="false"] svg { animation: sound-pulse 1.6s ease-in-out infinite; }
-.icon-btn[aria-pressed="true"]:hover svg { animation: wobble .4s; }
+.icon-btn[data-sound="on"][aria-checked="true"] svg { animation: sound-pulse 1.6s ease-in-out infinite; }
+.icon-btn[data-sound="off"][aria-checked="true"] { background: #e8e2d4; color: #6b6354; }
+.icon-btn[data-sound="off"]:hover svg { animation: wobble .4s; }
 @keyframes bunny-hop { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-5px) rotate(-8deg); } 60% { transform: translateY(0) rotate(4deg); } }
 @keyframes turtle-bob { 50% { transform: translateX(2px) translateY(1px); } }
 @keyframes sound-pulse { 50% { transform: scale(1.12); } }

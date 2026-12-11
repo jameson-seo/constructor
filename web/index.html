@@ -110,7 +110,10 @@
           </div>
         </div>
         <div class="speed">Sound
-          <button type="button" id="sound-toggle" class="icon-btn" aria-pressed="false" aria-label="Sound on" title="Sound on"><svg aria-hidden="true"><use href="#icon-SOUND"/></svg></button>
+          <div class="icon-seg" role="radiogroup" aria-label="Sound">
+            <button type="button" class="icon-btn" data-sound="on" role="radio" aria-checked="true" aria-label="Sound on" title="Sound on"><svg aria-hidden="true"><use href="#icon-SOUND"/></svg></button>
+            <button type="button" class="icon-btn" data-sound="off" role="radio" aria-checked="false" aria-label="Muted" title="Muted"><svg aria-hidden="true"><use href="#icon-MUTED"/></svg></button>
+          </div>
         </div>
         <button id="save-btn" class="btn" type="button">Save game</button>
         <button id="new-game-btn" class="btn" type="button">New game</button>
