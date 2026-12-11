@@ -27,6 +27,15 @@ export function setView(view, opts = {}) {
     }, 650);
     return;
   }
+  // new game from inside a game: a hazard-stripe curtain sweeps across while the board and panels drop back in
+  if (view === "game" && opts.zoom && document.body.dataset.view === "game" && !reducedMotion()) {
+    const b = document.body;
+    b.classList.remove("game-enter", "game-restart");
+    void b.offsetWidth; // restart the animations
+    b.classList.add("game-enter", "game-restart");
+    setTimeout(() => b.classList.remove("game-enter", "game-restart"), 1500);
+    return;
+  }
   clearTimeout(zoomTimer);
   home.classList.remove("zooming");
   document.body.dataset.view = view; // "home" or "game"; CSS shows one of them

@@ -381,5 +381,15 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .need-ok { margin-left: auto; font: 800 0.7rem var(--mono); text-transform: uppercase; letter-spacing: .08em; color: #0b6b59; }
 .need-row .items { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; } .need-row .items small { font: 700 0.68rem var(--font); opacity: .65; text-transform: uppercase; }
 .need-row .item { display: inline-flex; align-items: center; gap: 3px; }
-@media (max-width: 760px), (max-height: 600px) { .panel-needs { display: none; } }
+@media (max-width: 760px) { .panel-needs { display: none; } }
 .need-row svg { width: 15px; height: 15px; flex: none; }
+
+/* new game from inside a game */
+body.game-restart::after { content: "NEW GAME"; position: fixed; left: 0; top: 50%; width: 100vw; height: clamp(90px, 26vh, 190px); margin-top: calc(clamp(90px, 26vh, 190px) / -2); z-index: 200; pointer-events: none; display: grid; place-items: center; font: 800 clamp(2.4rem, 9vw, 6rem) var(--font); letter-spacing: .05em; color: #17120b; background: #ffd23f; border-block: 6px solid #17120b; box-shadow: 0 12px 0 #17120b, 0 -22px 0 -10px repeating-linear-gradient(135deg, #17120b 0 14px, #ffd23f 14px 28px); animation: restart-sweep 1.1s cubic-bezier(.7,0,.2,1) both; }
+@keyframes restart-sweep { 0% { transform: translateX(-102%); } 38%, 58% { transform: none; } 100% { transform: translateX(102%); } }
+body.game-restart::before { content: ""; position: fixed; inset: 0; z-index: 199; pointer-events: none; background: #17120b; opacity: 0; animation: restart-dim 1.1s ease both; }
+@keyframes restart-dim { 0%, 100% { opacity: 0; } 40%, 55% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { body.game-restart::after, body.game-restart::before { display: none; } }
+/* short windows: tighten the left column so Next build fits */
+@media (max-height: 700px) { .hud-left { gap: 12px; } .need-row { padding: 0 6px; font-size: .78rem; } .panel-needs { padding-top: 20px; padding-bottom: 6px; } }
+@media (max-height: 480px) { .panel-needs { display: none; } }
