@@ -373,6 +373,7 @@ async function init() {
         onLoad: openLoad,
         onHelp: openHelp,
     });
+    $("home-brand").addEventListener("click", () => $("about-dialog").showModal());
     $("new-game-btn").addEventListener("click", () => openStart("solo", true));
     $("menu-btn").addEventListener("click", () => setView("home"));
     $("rules-btn").addEventListener("click", () => $("rules-dialog").showModal());
