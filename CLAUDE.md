@@ -48,6 +48,9 @@ Sources live in `web/src` (most files are TypeScript, the rest plain JS) and are
 
 `web/`: main menu (light Memphis/neobrutalist poster scene built by `web/src/home-art.js`: isometric campus board on a slab, scattered geometric shapes, hard-shadow cards and nav chips, callouts, and a one-option-at-a-time menu rolled by arrows/wheel/keys/swipe), then the game: SVG board, panels, dialogs, bot pacing via `/api/bot-step`, save/load (`/api/save`, `/api/load`; saves live in localStorage and can be downloaded). Theme: Hallmark "Rim" for the game screen (dark, hairlines, square, gold accent). Animation skills are installed (gsap, motion); GSAP is not used and would need a vendored local file. Launch with `play.bat` / `play.sh` (builds on first run). Verified by hand in the browser; no automated browser tests yet.
 
+## Scenario gallery (layout QA)
+`web/dev.html` (open `localhost:<port>/dev.html` with the server running) shows ~29 prepared screens (every phase, Fast-track, a 7 with 14 cards, the tallest left column, each pop-up, the win screen) at five window sizes, each in an iframe of `index.html?dev=<id>` that uses the real UI with no server calls. Scenarios live in `web/src/dev.ts`, built from a captured real game (`web/dev/fixture.json`, regenerate with `node tools/make-dev-fixture.mjs` after the server is built). `runChecks()` in the same file flags a wrapped action bar, overlaps between the bar, prompts, side panels and stats button, text spilling out of its box, pop-ups that do not fit, and script errors. Add a scenario whenever a new screen state or layout bug turns up; the gallery summary should read "All N screens pass".
+
 ## Remaining
 README demo GIF, Playwright tests, LICENSE (after agreeing with Muaaz).
 

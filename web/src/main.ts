@@ -19,6 +19,9 @@ import { initGameBackground } from "./game-bg.js";
 
 const BOT_DELAY = { normal: 900, fast: 220 };
 
+// ?dev=<scenario> shows a prepared screen without a server (see dev.ts and web/dev.html)
+const DEV_ID = new URLSearchParams(location.search).get("dev");
+
 let botLoopRunning = false;
 let shownWinFor: string | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -235,6 +238,7 @@ function resync(data?: { state?: GameState }): void {
 // ------------------------------------------------------------------ commands
 
 async function send(command: { type: string; [field: string]: unknown }): Promise<void> {
+  if (DEV_ID) return;
   if (store.get().busy) return;
   store.set({ busy: true });
   try {
@@ -255,7 +259,7 @@ async function send(command: { type: string; [field: string]: unknown }): Promis
 
 /** play the bots one move at a time until a human has to decide */
 async function runBots(): Promise<void> {
-  if (botLoopRunning) return;
+  if (DEV_ID || botLoopRunning) return;
   botLoopRunning = true;
   try {
     for (;;) {
@@ -344,7 +348,9 @@ function closeHudMenu(): void {
 
 async function init(): Promise<void> {
   setView("home");
-  const t = await api.topology();
+  const dev = DEV_ID ? await import("./dev.js") : null;
+  const fixture = dev ? await dev.loadFixture() : null;
+  const t: ApiResult = fixture ? { ok: true, status: 200, data: { topology: fixture.topology } } : await api.topology();
   if (!t.ok) {
     showHomeStatus(t.error!.message, () => location.reload());
     return;
@@ -374,6 +380,8 @@ async function init(): Promise<void> {
     onLoad: openLoad,
     onHelp: openHelp,
   });
+  // keep the side columns above the action bar however tall it gets (it wraps on narrow windows)
+  new ResizeObserver(() => document.documentElement.style.setProperty("--bar-h", `${Math.ceil($("actionbar").getBoundingClientRect().height)}px`)).observe($("actionbar"));
   $("home-brand").addEventListener("click", () => $<HTMLDialogElement>("about-dialog").showModal());
   $("new-game-btn").addEventListener("click", () => openStart("solo", true));
   $("menu-btn").addEventListener("click", () => setView("home"));
@@ -409,6 +417,13 @@ async function init(): Promise<void> {
     if (e.key === "Escape" && store.get().mode) store.set({ mode: null });
   });
   store.subscribe(render);
+
+  if (dev && fixture) {
+    await dev.runScenario(DEV_ID!, fixture);
+    const problems = dev.runChecks();
+    parent.postMessage({ type: "dev-result", id: DEV_ID, width: innerWidth, height: innerHeight, problems }, "*");
+    return;
+  }
 
   // a game may already be running on the server (page reload): offer to continue it
   const s = await api.state();

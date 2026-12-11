@@ -19,7 +19,7 @@ body[data-view="game"] {
 
 /* ---------- stage ---------- */
 .layout { position: relative; flex: 1; height: 100dvh; min-height: 0; overflow: hidden; display: block; padding: 0; isolation: isolate; }
-.board-wrap { position: absolute; inset: 44px 292px 72px 292px; }
+.board-wrap { position: absolute; inset: 44px 292px calc(var(--bar-h, 64px) + 8px) 292px; }
 .board { width: 100%; height: 100%; display: block; overflow: visible; }
 
 /* ---------- heads-up display ---------- */
@@ -34,7 +34,7 @@ body[data-view="game"] {
 .hud-menu { position: absolute; top: 48px; left: 0; z-index: 30; display: grid; gap: 10px; min-width: 210px; padding: 14px; background: #fffaf0; border: 3px solid #17120b; box-shadow: 6px 6px 0 #17120b; animation: dlg-in 0.3s var(--ease-out) both; }
 .hud-menu[hidden] { display: none; }
 .hud-menu .speed { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #17120b; }
-.hud-left, .hud-right { position: absolute; z-index: 10; top: 64px; bottom: 76px; width: 272px; display: flex; flex-direction: column; gap: 22px; overflow: visible; padding: 14px 8px 8px 8px; pointer-events: none; }
+.hud-left, .hud-right { position: absolute; z-index: 10; top: 64px; bottom: calc(var(--bar-h, 64px) + 12px); width: 272px; display: flex; flex-direction: column; gap: 22px; overflow: visible; padding: 14px 8px 8px 8px; pointer-events: none; }
 .hud-left { left: 12px; } .hud-right { right: 12px; }
 .hud-left > *, .hud-right > * { pointer-events: auto; }
 
@@ -220,12 +220,12 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 
 /* ---------- smaller screens: stack everything and scroll ---------- */
 @media (max-width: 1100px) {
-  .board-wrap { inset: 56px 12px 74px 262px; }
+  .board-wrap { inset: 56px 12px calc(var(--bar-h, 64px) + 10px) 262px; }
   .hud-right { display: none; }
 }
 @media (max-width: 760px) {
-  .board-wrap { inset: 56px 6px 150px 6px; }
-  .hud-left { top: auto; bottom: 74px; width: calc(100% - 24px); height: 70px; flex-direction: row; overflow: visible; padding: 0 8px; }
+  .board-wrap { inset: 56px 6px calc(var(--bar-h, 64px) + 90px) 6px; }
+  .hud-left { top: auto; bottom: calc(var(--bar-h, 64px) + 12px); width: calc(100% - 24px); height: 70px; flex-direction: row; overflow: visible; padding: 0 8px; }
   .hud-left .panel:nth-child(1) { display: none; }
   .hud-left .panel:nth-child(2) { flex: 1; }
 }
@@ -383,7 +383,6 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .hand.builds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .build-card { --rc: color-mix(in srgb, var(--team, #18c9a8) 28%, #fffaf0); }
 .build-card svg { color: #17120b; }
-@media (max-height: 600px) { .hud-left { gap: 8px; } }
 /* new game from inside a game: the board pops back in and a small tag says so */
 body.game-restart .board-wrap { animation: restart-pop .55s var(--ease-out, ease-out) both; }
 @keyframes restart-pop { from { opacity: 0; transform: scale(.93); } to { opacity: 1; transform: none; } }
@@ -476,3 +475,19 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 .plan-play:focus-visible { outline: 3px solid #3b82d6; outline-offset: 2px; }
 @keyframes plan-glow { 50% { box-shadow: 2px 2px 0 #17120b, 0 0 0 4px rgb(255 210 63 / .55); } }
 @media (prefers-reduced-motion: reduce) { .plan-play { animation: none; } }
+
+/* short windows: tighten the left column so it always ends above the action bar */
+@media (max-height: 700px) {
+  .hud-left { top: 52px; gap: 17px; padding-top: 10px; }
+  .panel, details.panel { padding-top: 18px; padding-bottom: 7px; }
+  .player { padding: 4px 6px; }
+  .res-card { padding: 4px 1px 3px; }
+  .hand .muted { display: none; }
+}
+@media (max-height: 600px) {
+  .hud-left { gap: 13px; }
+  .player { padding: 2px 6px; font-size: .82rem; }
+  .res-card .label { display: none; }
+}
+/* phone: the hand row sits just above the bar, so the prompt strip goes above the hand */
+@media (max-width: 760px) { .bar-float { bottom: calc(100% + 98px); max-width: calc(100vw - 20px); } }
