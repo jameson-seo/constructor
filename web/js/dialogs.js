@@ -22,6 +22,25 @@ function fillSelect(select, options, selected) {
         select.value = selected;
 }
 const resourceOptions = (hand, needCount) => RESOURCES.map((r) => [r, hand ? `${RESOURCE_NAMES[r]} (you have ${hand[r]})` : RESOURCE_NAMES[r], hand ? hand[r] < needCount : false]);
+/** radio-style cards that write their choice into a (hidden) select, so the submit code stays the same */
+function buildPick(container, select, items) {
+    const paint = () => container.querySelectorAll(".pick-card").forEach((c) => c.setAttribute("aria-checked", String(c.dataset.res === select.value)));
+    container.replaceChildren(...items.map((it) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pick-card";
+        b.dataset.res = it.res;
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-label", `${RESOURCE_NAMES[it.res]}, ${it.small}`);
+        b.disabled = it.disabled;
+        b.append(resIcon(it.res), el("b", "", it.big), el("small", "", it.small));
+        if (it.badge)
+            b.append(el("em", "", it.badge));
+        b.addEventListener("click", () => { select.value = it.res; select.dispatchEvent(new Event("change")); paint(); });
+        return b;
+    }));
+    paint();
+}
 let openTutorial = () => { };
 export function initDialogs(h) {
     openTutorial = initTutorial();
@@ -304,6 +323,9 @@ function refreshTradePartner() {
     const options = RESOURCES.map((r) => [r, `${RESOURCE_NAMES[r]} (they have ${held[r]})`, held[r] === 0]);
     const first = RESOURCES.find((r) => held[r] > 0 && r !== sel("trade-give").value) ?? RESOURCES.find((r) => held[r] > 0);
     fillSelect(sel("trade-take"), options, first);
+    $("trade-partner-hand").hidden = total !== 0;
+    buildPick($("trade-take-pick"), sel("trade-take"), RESOURCES.map((r) => ({ res: r, big: String(held[r]), small: RESOURCE_NAMES[r], disabled: held[r] === 0 })));
+    document.querySelectorAll("#trade-partner-pick .firm-chip").forEach((c) => c.setAttribute("aria-checked", String(c.dataset.colour === partner.colour)));
     dlg("trade-dialog").querySelector("button[type=submit]").disabled = total === 0;
 }
 export function openTrade(state, me) {
@@ -312,6 +334,18 @@ export function openTrade(state, me) {
     fillSelect(sel("trade-partner"), (state.legal.tradePartners ?? []).map((c) => [c, fac(c)]));
     const give = RESOURCES.find((r) => hand[r] > 0);
     fillSelect(sel("trade-give"), resourceOptions(hand, 1), give);
+    buildPick($("trade-give-pick"), sel("trade-give"), RESOURCES.map((r) => ({ res: r, big: String(hand[r]), small: RESOURCE_NAMES[r], disabled: hand[r] === 0 })));
+    $("trade-partner-pick").replaceChildren(...(state.legal.tradePartners ?? []).map((c) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "firm-chip";
+        b.dataset.colour = c;
+        b.setAttribute("role", "radio");
+        b.style.setProperty("--c", SEAT_COLOURS[c]);
+        b.append(document.createElement("i"), fac(c));
+        b.addEventListener("click", () => { sel("trade-partner").value = c; sel("trade-partner").dispatchEvent(new Event("change")); });
+        return b;
+    }));
     refreshTradePartner();
     dlg("trade-dialog").showModal();
 }
@@ -336,6 +370,8 @@ export function openBank(state, me) {
     fillSelect(sel("bank-give"), RESOURCES.map((r) => [r, `${RESOURCE_NAMES[r]}: ${rates[r]} for 1 (you have ${hand[r]})`, hand[r] < rates[r]]), state.legal.bank?.[0]);
     const missing = RESOURCES.find((r) => hand[r] === 0) ?? RESOURCES[0];
     fillSelect(sel("bank-take"), resourceOptions(null, 0), missing);
+    buildPick($("bank-give-pick"), sel("bank-give"), RESOURCES.map((r) => ({ res: r, big: String(hand[r]), small: RESOURCE_NAMES[r], badge: `${rates[r]}:1`, disabled: hand[r] < rates[r] })));
+    buildPick($("bank-take-pick"), sel("bank-take"), RESOURCES.map((r) => ({ res: r, big: "+1", small: RESOURCE_NAMES[r], disabled: false })));
     $("bank-rates").replaceChildren(...RESOURCES.map((r) => {
         const chip = document.createElement("span");
         chip.className = `rate-chip r${rates[r]}`;
