@@ -260,7 +260,7 @@ export function renderBoard(svg, layout, state, ui) {
   for (const id of ui.hotspots.vertices) {
     const p = vById.get(id);
     const g = el("g", { class: "hotspot-v", role: "button", tabindex: 0, "aria-label": `Place here (spot ${id})` });
-    g.append(el("circle", { class: "hs-hit", cx: p.x, cy: p.y, r: 12 }), el("circle", { class: "hs-ring", cx: p.x, cy: p.y, r: 6 }), el("circle", { class: "hs-dot", cx: p.x, cy: p.y, r: 6 }));
+    g.append(el("circle", { class: "hs-hit", cx: p.x, cy: p.y, r: 12 }), el("circle", { class: "hs-ring hs-ring-under", cx: p.x, cy: p.y, r: 6 }), el("circle", { class: "hs-ring", cx: p.x, cy: p.y, r: 6 }), el("circle", { class: "hs-dot", cx: p.x, cy: p.y, r: 6 }));
     activate(g, () => ui.onVertex(id));
     hot.append(g);
   }
