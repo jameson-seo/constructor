@@ -135,33 +135,30 @@ function renderPlans(container, builder) {
   container.append(row);
 }
 
-// "Next build": for each thing you could build, ready now or exactly which cards you still lack
-export function renderNeeds(container, game, me) {
+// "Race to 10": one track per firm, filled to its points, with the two bonuses tagged on whoever holds them
+const RACE_COLOUR = { Blue: "#ff6b9d", Red: "#3b9be6", Orange: "#7a4fe0", Yellow: "#ff9d4d" };
+export function renderRace(container, game, me) {
   const panel = container.closest("section");
-  const b = me && game.state.builders.find((x) => x.colour === me);
-  panel.hidden = !b || game.state.phase === "GAME_OVER";
+  panel.hidden = game.state.phase === "SETUP";
   container.replaceChildren();
   if (panel.hidden) return;
-  if (game.state.phase === "SETUP") {
-    container.append(h("p", { class: "need-hint", text: "Place your starting cabins. After that this lists what you can build and what you are missing." }));
-    return;
-  }
-  const mine = game.state.vertices.filter((v) => v.owner === me);
-  const costs = game.state.costs;
-  const rows = [["Road", costs.road], ["Cabin", costs.basement]];
-  if (mine.some((v) => v.type === "B")) rows.push(["Block", costs.house]);
-  if (mine.some((v) => v.type === "H")) rows.push(["Tower", costs.tower]);
-  rows.push(["Blueprint", costs.devCard]);
-  for (const [label, cost] of rows) {
-    const short = RESOURCES.filter((r) => (cost[r] ?? 0) > b.resources[r]);
-    const row = h("div", { class: `need-row ${short.length ? "short" : "ready"}` }, [h("span", { class: "what", text: label })]);
-    if (!short.length) row.append(h("span", { class: "need-ok", text: "Ready" }));
-    else {
-      const items = h("span", { class: "items" }, [h("small", { text: "need" })]);
-      for (const r of short) items.append(h("span", { class: "item" }, [String(cost[r] - b.resources[r]), resIcon(r)]));
-      row.append(items);
+  const { state } = game;
+  const rows = [...state.builders].sort((x, y) => y.points - x.points);
+  for (const b of rows) {
+    const pts = Math.min(10, b.points + (b.colour === me ? b.hiddenPoints : 0));
+    const track = h("span", { class: "race-track", title: `${fac(b.colour)}: ${pts} of 10` });
+    for (let i = 0; i < 10; i++) {
+      track.append(h("i", { class: i < pts ? "on" : "", style: i < pts ? `background:${RACE_COLOUR[b.colour]}` : "" }));
     }
-    container.append(row);
+    track.append(h("b", { class: "race-flag", text: "10" }));
+    const tags = h("span", { class: "race-tags" });
+    if (state.longestRoad === b.colour) tags.append(h("em", { title: "Longest road: +2", text: "Road" }));
+    if (state.largestArmy === b.colour) tags.append(h("em", { title: "Largest army: +2", text: "Army" }));
+    container.append(h("div", { class: `race-row${b.colour === me ? " mine" : ""}` }, [
+      h("span", { class: "race-name", style: `border-color:${RACE_COLOUR[b.colour]}`, text: fac(b.colour) }),
+      track,
+      tags,
+    ]));
   }
 }
 
