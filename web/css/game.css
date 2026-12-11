@@ -187,6 +187,7 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 .hotspot-v .hs-hit { fill: transparent; }
 .hotspot-v .hs-dot { fill: #fffaf0; stroke: #17120b; stroke-width: 2.5; transform-box: fill-box; transform-origin: center; transition: fill 0.12s, transform 0.12s; }
 .hotspot-v .hs-ring { fill: none; stroke: #ffd23f; stroke-width: 2.5; transform-box: fill-box; transform-origin: center; animation: hs-ring 1.6s ease-out infinite; pointer-events: none; }
+.hotspot-v .hs-ring.hs-ring-under { stroke: #17120b; stroke-width: 5.5; }
 @keyframes hs-ring { from { transform: scale(0.8); opacity: 1; } to { transform: scale(2.1); opacity: 0; } }
 .hotspot-v:hover .hs-dot, .hotspot-v:focus-visible .hs-dot { fill: #ffd23f; transform: scale(1.5); }
 .hotspot-v:focus-visible { outline: none; }
@@ -376,11 +377,10 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .panel-token { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .token-box { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; }
 .token-stage { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; perspective: 520px; position: relative; container-type: size; overflow: hidden; }
-.token-stage::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 56px; height: 9px; margin-left: -28px; border-radius: 50%; background: rgb(23 18 11 / .16); }
 .token-pop { animation: token-pop .55s cubic-bezier(.2, 1.3, .4, 1) both; }
 .token { position: relative; --sz: clamp(0px, min(84px, 100cqh - 14px), 84px); width: var(--sz); height: var(--sz); transform-style: preserve-3d; animation: token-spin 5s linear infinite; }
 .token svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.token .tk-face { stroke: #17120b; stroke-width: 1.6px; paint-order: stroke; stroke-linejoin: round; }
+.token .tk-face { stroke: #17120b; stroke-width: .5px; paint-order: stroke; stroke-linejoin: round; }
 .token-label { margin: 0; font: 800 .66rem var(--mono); text-transform: uppercase; letter-spacing: .04em; text-align: center; }
 @keyframes token-spin { from { transform: rotateX(-14deg) rotateY(0); } to { transform: rotateX(-14deg) rotateY(360deg); } }
 @keyframes token-pop { from { opacity: 0; transform: scale(.3) rotate(-25deg); } to { opacity: 1; transform: none; } }

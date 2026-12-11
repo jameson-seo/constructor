@@ -147,7 +147,7 @@ function tokenFor(icon, hex) {
   for (let i = 0; i < layers; i++) {
     const svg = resIcon(icon);
     const end = i === 0 || i === layers - 1;
-    svg.setAttribute("style", `transform:translateZ(${(i - layers / 2) * 1.7}px);color:color-mix(in srgb, var(--tok) ${end ? 100 : 60}%, #17120b)`);
+    svg.setAttribute("style", `transform:translateZ(${(i - layers / 2) * 1.7}px);color:color-mix(in srgb, var(--tok) ${end ? 100 : 82}%, #17120b)`);
     if (end) svg.classList.add("tk-face");
     coin.append(svg);
   }
