@@ -92,7 +92,7 @@ const SLIDES = [
     art: svg(
       [["Road", { HEAT: 1, WIFI: 1 }, 42], ["Cabin", { BRICK: 1, ENERGY: 1, GLASS: 1, WIFI: 1 }, 121], ["Block", { GLASS: 2, HEAT: 3 }, 200], ["Tower", { BRICK: 3, ENERGY: 2, GLASS: 2, HEAT: 2, WIFI: 1 }, 279]]
         .map(([n, cost, x], i) => {
-          const piece = [`<rect x="${x - 14}" y="38" width="28" height="9" rx="4" fill="${C.you}" stroke="${C.ink}" stroke-width="2.5" transform="rotate(-30 ${x} 42)"/>`, cabin(x, 50, "", C.you, 1.5), block(x, 50, "", C.you, 1.3), tower(x, 50, "", C.you, 1.2)][i];
+          const piece = [`<line x1="${x - 15}" y1="${60}" x2="${x + 15}" y2="${40}" stroke="${C.ink}" stroke-width="13" stroke-linecap="round"/><line x1="${x - 15}" y1="${60}" x2="${x + 15}" y2="${40}" stroke="${C.you}" stroke-width="7" stroke-linecap="round"/>`, cabin(x, 50, "", C.you, 1.5), block(x, 50, "", C.you, 1.3), tower(x, 50, "", C.you, 1.2)][i];
           const items = Object.entries(cost).map(([r, k], m) => {
             const cx = x - 26 + (m % 2) * 34, cy = 108 + Math.floor(m / 2) * 17;
             return `<g><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-weight="800" font-size="11" fill="${C.ink}">${k}</text><rect x="${cx + 7}" y="${cy - 7}" width="14" height="14" rx="2" fill="${RES[r]}" stroke="${C.ink}" stroke-width="1.6"/><use href="#icon-${r}" x="${cx + 9}" y="${cy - 5}" width="10" height="10" color="${C.paper}"/></g>`;
