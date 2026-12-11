@@ -374,14 +374,10 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .rules p, .rules li { font-size: 0.92rem; line-height: 1.4; } .rules ul, .rules ol { margin: 0; padding-left: 1.2rem; }
 
 /* your builds: cards like the hand, in your firm's colour */
-.hud-left .panel:nth-child(3) { --c: var(--team, #18c9a8); }
-.hud-left .panel:nth-child(3) h2 { color: var(--team-ink, #17120b); }
 .hand.builds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .build-card { --rc: color-mix(in srgb, var(--team, #18c9a8) 28%, #fffaf0); }
 .build-card svg { color: #17120b; }
-@media (max-height: 640px) { .hand.builds .label { display: none; } .hand.builds .build-card { padding-bottom: 6px; } }
 @media (max-height: 600px) { .hud-left { gap: 8px; } }
-@media (max-height: 540px) { .hud-left .panel:nth-child(3) { display: none; } }
 /* new game from inside a game: the board pops back in and a small tag says so */
 body.game-restart .board-wrap { animation: restart-pop .55s var(--ease-out, ease-out) both; }
 @keyframes restart-pop { from { opacity: 0; transform: scale(.93); } to { opacity: 1; transform: none; } }
@@ -407,7 +403,6 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 @keyframes dice-toss-b { 0% { translate: -90px -20px; rotate: 360deg; scale: 1.3; } 35% { translate: -26px 5px; rotate: 130deg; scale: 1; } 50% { translate: -10px -20px; } 68% { translate: 3px 3px; rotate: -18deg; } 80% { translate: 0 -5px; } 100% { translate: 0 0; rotate: 0deg; } }
 @media (prefers-reduced-motion: reduce) { .dice.rolling .die { animation: none; } }
 
-.hud-left .panel.no-room { display: none; }
 .hint-prompt.hint-fast { background: #ff9d4d; max-width: 520px !important; }
 
 /* menu: icon toggles instead of drop-downs */
@@ -447,3 +442,20 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 #trade-give-pick .pick-card[aria-checked="true"] { outline-color: #ff6b6b; }
 .pick-card[aria-checked="true"]::after { content: "✓"; position: absolute; bottom: -9px; left: 50%; translate: -50% 0; width: 20px; height: 20px; display: grid; place-items: center; font: 800 .8rem var(--font); background: #17120b; color: #fffaf0; border-radius: 50%; }
 .pick-card[data-res="BRICK"] { --rc: #f6a98d; } .pick-card[data-res="ENERGY"] { --rc: #c8e57e; } .pick-card[data-res="GLASS"] { --rc: #b6dbf5; } .pick-card[data-res="HEAT"] { --rc: #ffc58a; } .pick-card[data-res="WIFI"] { --rc: #cfc2f7; }
+
+/* stats: a small "i" bottom-left; hover, focus or tap shows buildings, blueprints and trades */
+.stats { position: absolute; z-index: 25; left: 20px; bottom: 86px; }
+.stats-btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; font: italic 800 1.15rem Georgia, serif; color: #17120b; background: #d6dde6; border: 3px solid #17120b; border-radius: 50%; box-shadow: 3px 3px 0 #17120b; cursor: pointer; transition: transform .15s var(--ease-out), box-shadow .15s; }
+.stats:hover .stats-btn, .stats:focus-within .stats-btn { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #17120b; background: #fffaf0; }
+.stats-btn:focus-visible { outline: 3px solid #3b82d6; outline-offset: 3px; }
+.stats-pop { position: absolute; left: 0; bottom: 46px; width: 262px; padding: 10px 12px 12px; background: #e9edf2; color: #17120b; border: 3px solid #17120b; box-shadow: 5px 5px 0 #17120b; opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .15s, transform .15s, visibility 0s .15s; pointer-events: none; }
+.stats:hover .stats-pop, .stats:focus-within .stats-pop { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; pointer-events: auto; }
+.stats-pop h2 { margin: 0 0 8px; font: 800 .72rem var(--font); text-transform: uppercase; letter-spacing: .12em; }
+.stats-pop .build-card { --rc: #fffaf0; }
+.stats-lines { list-style: none; margin: 10px 0 0; padding: 8px 0 0; border-top: 3px dashed rgb(23 18 11 / .3); display: grid; gap: 4px; }
+.stats-lines li { display: flex; justify-content: space-between; font: 700 .8rem var(--font); }
+.stats-lines b { font: 800 .95rem var(--mono); }
+@media (max-width: 760px) {
+  .stats { left: auto; right: 10px; bottom: auto; top: 62px; }
+  .stats-pop { left: auto; right: 0; bottom: auto; top: 44px; }
+}

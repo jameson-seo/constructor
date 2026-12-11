@@ -73,7 +73,7 @@ function render(s) {
     renderCosts($("costs"), game.state.costs);
     renderLog($("log"), s.log);
     renderBuilds($("builds"), game, me);
-    fitBuilds();
+    renderStats();
     renderBoard($("board"), s.layout, game.state, {
         hotspots: hotspotsFor(s),
         fresh: s.fresh,
@@ -109,17 +109,18 @@ function render(s) {
         showWin(game);
     }
 }
-/** the left column can run out of room (every firm has cards, plus Landmark lines); drop "Your builds" rather than cut it off */
-function fitBuilds() {
-    const col = document.querySelector(".hud-left");
-    const panel = $("builds").closest(".panel");
-    if (!col || !panel || getComputedStyle(col).flexDirection !== "column")
-        return;
-    panel.classList.remove("no-room");
-    if (panel.getBoundingClientRect().bottom > col.getBoundingClientRect().bottom + 2)
-        panel.classList.add("no-room");
+/** tallies for the stats pop-up (this browser session; they restart with each new or loaded game) */
+const stats = { bought: 0, played: 0, trades: 0 };
+function renderStats() {
+    const rows = [["Blueprints bought", stats.bought], ["Blueprints played", stats.played], ["Trades made", stats.trades]];
+    $("stats-lines").replaceChildren(...rows.map(([label, n]) => {
+        const li = document.createElement("li");
+        const b = document.createElement("b");
+        b.textContent = String(n);
+        li.append(label, b);
+        return li;
+    }));
 }
-window.addEventListener("resize", fitBuilds);
 function onVertex(id) {
     const s = store.get();
     const { phase } = s.game.state;
@@ -187,6 +188,16 @@ async function apply(data) {
         sfx.road();
     if (events.some((e) => e.kind === "BANK_TRADED" || e.kind === "TRADE_ACCEPTED"))
         sfx.trade();
+    for (const e of events) {
+        if (e.kind === "DEV_BOUGHT" && e.colour === me)
+            stats.bought++;
+        if (e.kind === "DEV_PLAYED" && e.colour === me)
+            stats.played++;
+        if (e.kind === "BANK_TRADED" && e.colour === me)
+            stats.trades++;
+        if (e.kind === "TRADE_ACCEPTED" && (e.colour === me || e.other === me))
+            stats.trades++;
+    }
     if (events.some((e) => e.kind === "GAINED" && e.colour === me))
         setTimeout(sfx.card, 700);
     if (events.some((e) => e.kind === "GAME_WON"))
@@ -291,6 +302,7 @@ async function startGame(options) {
     if (!r.ok)
         return r.error.message;
     shownWinFor = null;
+    Object.assign(stats, { bought: 0, played: 0, trades: 0 });
     const d = r.data;
     store.set({
         game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
@@ -311,6 +323,7 @@ async function loadGame(entry) {
     if (!r.ok)
         return r.error.message;
     shownWinFor = null;
+    Object.assign(stats, { bought: 0, played: 0, trades: 0 });
     const d = r.data;
     store.set({
         game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },

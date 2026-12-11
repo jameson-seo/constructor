@@ -133,8 +133,6 @@ function renderPlans(container, builder) {
 // "Your builds": how many roads, cabins, blocks and towers you have on the board, as cards like the hand
 export function renderBuilds(container, game, me) {
     container.replaceChildren();
-    const panel = container.closest("section");
-    panel.hidden = !me;
     if (!me)
         return;
     const count = { B: 0, H: 0, T: 0 };
