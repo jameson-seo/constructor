@@ -94,7 +94,7 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 .log li.system { color: var(--color-muted); }
 
 /* ---------- action bar: floats at the bottom ---------- */
-.actionbar { position: absolute; z-index: 20; left: 50%; bottom: 12px; translate: -50% 0; width: max-content; max-width: calc(100% - 136px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 7px 10px; background: #fffaf0; border: 3px solid #17120b; box-shadow: 5px 5px 0 #17120b; }
+.actionbar { position: absolute; z-index: 20; left: 50%; bottom: 12px; translate: -50% 0; width: max-content; max-width: calc(100% - 136px); display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 8px; padding: 7px 10px; background: #fffaf0; border: 3px solid #17120b; box-shadow: 5px 5px 0 #17120b; }
 .actionbar .hint { font-weight: 700; font-size: 0.85rem; color: #3a3226; margin-right: auto; }
 .actionbar .spacer { flex: 1; }
 .actionbar .btn { min-height: 44px; padding: 0 12px; line-height: 1.15; }
@@ -103,6 +103,11 @@ details.panel:not([open]) { padding: 14px 12px 6px; }
 .cost-item { display: inline-flex; align-items: center; gap: 1px; }
 .cost-item svg { width: 1.15em; height: 1.15em; }
 .actionbar .hint { max-width: 280px; }
+/* prompts and blueprint buttons sit above the bar, so the bar stays on a single line */
+.bar-float { position: absolute; bottom: calc(100% + 12px); left: 50%; translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; width: max-content; max-width: clamp(260px, calc(100vw - 600px), 640px); pointer-events: none; }
+.bar-float > * { pointer-events: auto; }
+.bar-float .hint-prompt { max-width: none !important; margin: 0; }
+.bar-float .btn { background: #fffaf0; min-height: 40px; }
 
 /* buttons */
 .layout .btn, .hud-menu .btn, .hud-menu select {
@@ -461,3 +466,6 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
   .stats-pop { left: auto; right: 0; bottom: auto; top: 44px; }
 }
 @media (max-width: 760px) { .actionbar { max-width: calc(100% - 24px); } }
+
+@media (max-width: 1100px) { .actionbar .btn { padding: 0 8px; font-size: .86rem; } .actionbar { gap: 6px; } }
+@media (max-width: 760px) { .actionbar { flex-wrap: wrap; } }
