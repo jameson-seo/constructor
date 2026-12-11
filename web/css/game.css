@@ -372,10 +372,10 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 .rules h3 { margin: 10px 0 4px; font: 800 0.8rem var(--font); text-transform: uppercase; letter-spacing: 0.1em; }
 .rules p, .rules li { font-size: 0.92rem; line-height: 1.4; } .rules ul, .rules ol { margin: 0; padding-left: 1.2rem; }
 
-/* your builds: cards like the hand, in teal */
-.hud-left .panel:nth-child(3) { --c: #18c9a8; }
+/* your builds: cards like the hand, in tan (a colour nothing else on screen uses) */
+.hud-left .panel:nth-child(3) { --c: #c98a4b; }
 .hand.builds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.build-card { --rc: #b9f0e3; }
+.build-card { --rc: #ecd3a8; }
 .build-card svg { color: #17120b; }
 @media (max-height: 640px) { .hand.builds .label { display: none; } .hand.builds .build-card { padding-bottom: 6px; } }
 @media (max-height: 600px) { .hud-left { gap: 8px; } }
