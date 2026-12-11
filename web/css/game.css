@@ -409,3 +409,41 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 
 .hud-left .panel.no-room { display: none; }
 .hint-prompt.hint-fast { background: #ff9d4d; max-width: 520px !important; }
+
+/* menu: icon toggles instead of drop-downs */
+.icon-seg { display: flex; gap: 6px; }
+.icon-btn { display: grid; place-items: center; width: 42px; height: 38px; padding: 0; background: #fff; color: #17120b; border: 3px solid #17120b; box-shadow: 3px 3px 0 #17120b; cursor: pointer; transition: transform .15s var(--ease-out), box-shadow .15s, background .15s; }
+.icon-btn svg { width: 24px; height: 24px; }
+.icon-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #17120b; }
+.icon-btn[aria-checked="true"] { background: #ffd23f; box-shadow: 1px 1px 0 #17120b; transform: translate(2px, 2px); }
+.icon-btn[data-speed="fast"][aria-checked="true"] svg { animation: bunny-hop .55s ease-in-out infinite; }
+.icon-btn[data-speed="normal"][aria-checked="true"] svg { animation: turtle-bob 1.8s ease-in-out infinite; }
+.icon-btn[data-speed="fast"]:hover svg { animation: bunny-hop .55s ease-in-out infinite; }
+.icon-btn[aria-pressed="true"] { background: #e8e2d4; color: #8a8272; }
+.icon-btn[aria-pressed="false"] svg { animation: sound-pulse 1.6s ease-in-out infinite; }
+.icon-btn[aria-pressed="true"]:hover svg { animation: wobble .4s; }
+@keyframes bunny-hop { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-5px) rotate(-8deg); } 60% { transform: translateY(0) rotate(4deg); } }
+@keyframes turtle-bob { 50% { transform: translateX(2px) translateY(1px); } }
+@keyframes sound-pulse { 50% { transform: scale(1.12); } }
+@keyframes wobble { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) { .icon-btn svg { animation: none !important; } }
+
+/* trade / bank: pick cards instead of drop-downs */
+.field small { font-size: .72rem; font-weight: 600; color: #6b6354; }
+.firm-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.firm-chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; background: #fff; color: #17120b; border: 3px solid #17120b; box-shadow: 3px 3px 0 #17120b; font: 800 .9rem var(--font); cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.firm-chip i { width: 14px; height: 14px; background: var(--c); border: 2.5px solid #17120b; }
+.firm-chip:hover { transform: translate(-1px, -1px); }
+.firm-chip[aria-checked="true"] { background: color-mix(in srgb, var(--c) 35%, #fffaf0); box-shadow: 1px 1px 0 #17120b; transform: translate(2px, 2px); outline: 3px solid var(--c); outline-offset: 2px; }
+.pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.pick-card { position: relative; display: grid; justify-items: center; gap: 1px; padding: 8px 2px 6px; background: var(--rc, #fff); color: #17120b; border: 3px solid #17120b; box-shadow: 3px 3px 0 #17120b; font-family: var(--font); cursor: pointer; transition: transform .12s, box-shadow .12s, opacity .12s; }
+.pick-card svg { width: 1.6rem; height: 1.6rem; }
+.pick-card b { font: 800 1.35rem/1.1 var(--mono); }
+.pick-card small { font: 800 .55rem var(--font); text-transform: uppercase; letter-spacing: .04em; color: #17120b; }
+.pick-card em { position: absolute; top: -9px; right: -7px; padding: 0 5px; font: 800 .7rem var(--mono); font-style: normal; background: #fffaf0; border: 2.5px solid #17120b; }
+.pick-card:hover:not(:disabled) { transform: translateY(-3px) rotate(-1.5deg); }
+.pick-card:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; filter: grayscale(.6); }
+.pick-card[aria-checked="true"] { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #17120b; outline: 3.5px solid #18c9a8; outline-offset: 2px; }
+#trade-give-pick .pick-card[aria-checked="true"] { outline-color: #ff6b6b; }
+.pick-card[aria-checked="true"]::after { content: "✓"; position: absolute; bottom: -9px; left: 50%; translate: -50% 0; width: 20px; height: 20px; display: grid; place-items: center; font: 800 .8rem var(--font); background: #17120b; color: #fffaf0; border-radius: 50%; }
+.pick-card[data-res="BRICK"] { --rc: #f6a98d; } .pick-card[data-res="ENERGY"] { --rc: #c8e57e; } .pick-card[data-res="GLASS"] { --rc: #b6dbf5; } .pick-card[data-res="HEAT"] { --rc: #ffc58a; } .pick-card[data-res="WIFI"] { --rc: #cfc2f7; }

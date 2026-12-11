@@ -23,6 +23,10 @@
       <symbol id="icon-PARK" viewBox="0 0 24 24">
         <g fill="currentColor"><circle cx="12" cy="9" r="6.500"/><rect x="10.500" y="13" width="3" height="8" rx="1"/></g>
       </symbol>
+      <symbol id="icon-BUNNY" viewBox="0 0 24 24"><g fill="currentColor"><ellipse cx="9" cy="6" rx="2.2" ry="5.2" transform="rotate(-8 9 6)"/><ellipse cx="15" cy="6" rx="2.2" ry="5.2" transform="rotate(8 15 6)"/><circle cx="12" cy="15" r="7"/></g><circle cx="9.6" cy="14" r="1.1" fill="#fffaf0"/><circle cx="14.4" cy="14" r="1.1" fill="#fffaf0"/><ellipse cx="12" cy="17.2" rx="1.3" ry=".9" fill="#fffaf0"/></symbol>
+      <symbol id="icon-TURTLE" viewBox="0 0 24 24"><g fill="currentColor"><path d="M3 17c0-5 4-9 9-9s9 4 9 9z"/><circle cx="21" cy="14" r="2.6"/><rect x="5" y="17" width="3.5" height="3.2" rx="1"/><rect x="14.5" y="17" width="3.5" height="3.2" rx="1"/></g><path d="M8 17l1.5-5M12 17V9.5M16 17l-1.5-5" stroke="#fffaf0" stroke-width="1.1" fill="none"/></symbol>
+      <symbol id="icon-SOUND" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 010 7M18.2 5.8a8.6 8.6 0 010 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="icon-MUTED" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
       <symbol id="icon-ROAD" viewBox="0 0 24 24"><path fill="currentColor" d="M2.500 21 8.500 3h7l6 18h-5.200L12.800 9h-1.600L7.700 21z"/></symbol>
       <symbol id="icon-CABIN" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3 3 11v9.500h18V11z"/></symbol>
       <symbol id="icon-BLOCK" viewBox="0 0 24 24"><g fill="currentColor"><path d="M1.500 21V10.500L12 2l10.500 8.500V21z"/></g><rect x="9.500" y="13" width="5" height="8" fill="#17120b" opacity=".35"/></symbol>
@@ -99,12 +103,15 @@
       <button id="rules-btn" class="hud-chip" type="button">Rules</button>
       <div id="turn-banner" class="turn-pill" aria-live="polite"></div>
       <div id="hud-menu" class="hud-menu" hidden>
-        <label class="speed">Bot speed
-          <select id="speed-select"><option value="normal">Normal</option><option value="fast">Fast</option></select>
-        </label>
-        <label class="speed">Sound
-          <select id="sound-select"><option value="on">On</option><option value="off">Muted</option></select>
-        </label>
+        <div class="speed">Bot speed
+          <div class="icon-seg" role="radiogroup" aria-label="Bot speed">
+            <button type="button" class="icon-btn" data-speed="normal" role="radio" aria-checked="true" aria-label="Normal speed" title="Normal speed"><svg aria-hidden="true"><use href="#icon-TURTLE"/></svg></button>
+            <button type="button" class="icon-btn" data-speed="fast" role="radio" aria-checked="false" aria-label="Fast bots" title="Fast bots"><svg aria-hidden="true"><use href="#icon-BUNNY"/></svg></button>
+          </div>
+        </div>
+        <div class="speed">Sound
+          <button type="button" id="sound-toggle" class="icon-btn" aria-pressed="false" aria-label="Sound on" title="Sound on"><svg aria-hidden="true"><use href="#icon-SOUND"/></svg></button>
+        </div>
         <button id="save-btn" class="btn" type="button">Save game</button>
         <button id="new-game-btn" class="btn" type="button">New game</button>
         <button id="help-btn" class="btn" type="button">How to play</button>
@@ -188,10 +195,11 @@
     <form method="dialog" id="trade-form">
       <h2>Trade with a builder</h2>
       <p class="muted">Offer one card for one card. They decide whether to accept.</p>
-      <label class="field">Trade with <select id="trade-partner"></select></label>
-      <p class="partner-hand" id="trade-partner-hand"></p>
-      <label class="field">You give <select id="trade-give"></select></label>
-      <label class="field">You get <select id="trade-take"></select></label>
+      <div class="field">Trade with <div class="firm-pick" id="trade-partner-pick" role="radiogroup" aria-label="Trade with"></div></div>
+      <p class="partner-hand" id="trade-partner-hand" hidden></p>
+      <div class="field">You get <small>(pick one of theirs)</small><div class="pick" id="trade-take-pick" role="radiogroup" aria-label="You get"></div></div>
+      <div class="field">You give <small>(pick one of yours)</small><div class="pick" id="trade-give-pick" role="radiogroup" aria-label="You give"></div></div>
+      <select id="trade-partner" hidden></select><select id="trade-give" hidden></select><select id="trade-take" hidden></select>
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" data-close>Cancel</button>
         <button type="submit" class="btn btn-primary">Offer trade</button>
@@ -204,9 +212,10 @@
     <form method="dialog" id="bank-form">
       <h2>Trade with the bank</h2>
       <p class="muted" id="bank-rate-text"></p>
-      <div class="rate-chips" id="bank-rates"></div>
-      <label class="field">You give <select id="bank-give"></select></label>
-      <label class="field">You get (1 of) <select id="bank-take"></select></label>
+      <div class="rate-chips" id="bank-rates" hidden></div>
+      <div class="field">You give <small>(the number is how many the bank wants)</small><div class="pick" id="bank-give-pick" role="radiogroup" aria-label="You give"></div></div>
+      <div class="field">You get <small>(1 card)</small><div class="pick" id="bank-take-pick" role="radiogroup" aria-label="You get"></div></div>
+      <select id="bank-give" hidden></select><select id="bank-take" hidden></select>
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" data-close>Cancel</button>
         <button type="submit" class="btn btn-primary">Trade</button>
