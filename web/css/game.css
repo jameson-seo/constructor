@@ -406,3 +406,6 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 @keyframes dice-toss { 0% { translate: -70px -40px; rotate: -300deg; scale: 1.3; } 35% { translate: -18px 4px; rotate: -90deg; scale: 1; } 50% { translate: -8px -16px; } 68% { translate: -2px 3px; rotate: 20deg; } 80% { translate: 0 -6px; } 100% { translate: 0 0; rotate: 0deg; } }
 @keyframes dice-toss-b { 0% { translate: -90px -20px; rotate: 360deg; scale: 1.3; } 35% { translate: -26px 5px; rotate: 130deg; scale: 1; } 50% { translate: -10px -20px; } 68% { translate: 3px 3px; rotate: -18deg; } 80% { translate: 0 -5px; } 100% { translate: 0 0; rotate: 0deg; } }
 @media (prefers-reduced-motion: reduce) { .dice.rolling .die { animation: none; } }
+
+.hud-left .panel.no-room { display: none; }
+.hint-prompt.hint-fast { background: #ff9d4d; max-width: 520px !important; }

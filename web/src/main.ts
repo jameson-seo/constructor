@@ -77,6 +77,7 @@ function render(s: StoreState): void {
   renderCosts($("costs"), game.state.costs);
   renderLog($("log"), s.log);
   renderBuilds($("builds"), game, me);
+  fitBuilds();
   renderBoard($("board") as unknown as SVGSVGElement, s.layout, game.state, {
     hotspots: hotspotsFor(s),
     fresh: s.fresh,
@@ -109,6 +110,16 @@ function render(s: StoreState): void {
     showWin(game);
   }
 }
+
+/** the left column can run out of room (every firm has cards, plus Landmark lines); drop "Your builds" rather than cut it off */
+function fitBuilds(): void {
+  const col = document.querySelector<HTMLElement>(".hud-left");
+  const panel = $("builds").closest<HTMLElement>(".panel");
+  if (!col || !panel || getComputedStyle(col).flexDirection !== "column") return;
+  panel.classList.remove("no-room");
+  if (panel.getBoundingClientRect().bottom > col.getBoundingClientRect().bottom + 2) panel.classList.add("no-room");
+}
+window.addEventListener("resize", fitBuilds);
 
 function onVertex(id: number): void {
   const s = store.get();
