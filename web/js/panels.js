@@ -135,54 +135,72 @@ function renderPlans(container, builder) {
   container.append(row);
 }
 
-// Bottom-left background art: a slowly spinning, flickering 3D token of what the last roll paid out (starts as a question mark),
-// and a second, smaller one that flashes the icon of an Inspector or blueprint when one is played.
+// Bottom-left background art: two small spinning, flickering 3D badges (fixed size, hidden when there is no room).
+// A: the last payout (starts as a light-blue question mark), an Inspector or a blueprint played.
+// B: the last thing built (starts as a teal question mark): road, cabin, block or tower, in the builder's colour.
 const TEAM_HEX = { Blue: "#ff6b9d", Red: "#3b9be6", Orange: "#7a4fe0", Yellow: "#ff9d4d" };
 const CARD_ICON = { KNIGHT: "GEESE", ROAD_BUILDING: "ROAD", YEAR_OF_PLENTY: "STOCK", MONOPOLY: "CORNER" };
-let tokenKey = "", tokenTimer = 0, eventKey = -1;
-function tokenFor(icon, hex) {
+const SHAPES = {
+  hexagon: "12,1 21.5,6.5 21.5,17.5 12,23 2.5,17.5 2.5,6.5",
+  octagon: "8,1.5 16,1.5 22.5,8 22.5,16 16,22.5 8,22.5 1.5,16 1.5,8",
+};
+function shapeSvg(shape) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const poly = document.createElementNS(SVG_NS, "polygon");
+  poly.setAttribute("points", SHAPES[shape]);
+  poly.setAttribute("fill", "currentColor");
+  svg.append(poly);
+  return svg;
+}
+function badgeFor(icon, hex, shape) {
   const wrap = h("div", { class: "token-pop", style: `--tok:${hex}` });
   const coin = h("div", { class: "token" });
-  const layers = 14;
+  const layers = 12, gap = 1.4;
   for (let i = 0; i < layers; i++) {
-    const svg = resIcon(icon);
+    const svg = shapeSvg(shape);
     const end = i === 0 || i === layers - 1;
-    svg.setAttribute("style", `transform:translateZ(${(i - layers / 2) * 1.7}px);color:color-mix(in srgb, var(--tok) ${end ? 100 : 82}%, #17120b)`);
+    svg.setAttribute("style", `transform:translateZ(${(i - layers / 2) * gap}px);color:color-mix(in srgb, var(--tok) ${end ? 100 : 78}%, #17120b)`);
     if (end) svg.classList.add("tk-face");
     coin.append(svg);
   }
+  const z = (layers / 2) * gap + 0.6;
+  const front = resIcon(icon), back = resIcon(icon);
+  front.classList.add("tk-glyph"); back.classList.add("tk-glyph");
+  front.setAttribute("style", `transform:translateZ(${z}px)`);
+  back.setAttribute("style", `transform:translateZ(${-z - gap}px) rotateY(180deg)`);
+  coin.append(front, back);
   wrap.append(coin);
   return wrap;
 }
-export function renderToken(container, game, tok) {
-  const mat = (res) => ({ icon: res, hex: `var(--r-${res.toLowerCase()})` });
-  let items;
-  if (!tok) items = [{ icon: "QUESTION", hex: "var(--r-glass)" }];
-  else {
-    const { tiles, geese } = game.state;
-    items = [...new Set(tiles.filter((t) => t.value === tok.roll && t.id !== geese).map((t) => t.resource))].map(mat);
-    if (!items.length) return; // nothing was paid out: keep showing the last payout
-  }
-  const key = `${tok ? tok.roll : "none"}|${items.map((x) => x.icon).join()}`;
-  if (key === tokenKey && container.firstChild) return; // never restart the spin on a plain re-render
-  tokenKey = key;
-  clearInterval(tokenTimer);
+const cycleTimers = new Map(), shown = new Map();
+// put a badge (or several that take turns) into container, unless it already shows this key
+function mount(container, key, items, shape) {
+  if (shown.get(container) === key && container.firstChild) return;
+  shown.set(container, key);
+  clearInterval(cycleTimers.get(container));
   let i = 0;
-  const stage = h("div", { class: "token-stage" });
-  const show = () => stage.replaceChildren(tokenFor(items[i % items.length].icon, items[i % items.length].hex));
+  const show = () => { const it = items[i % items.length]; container.replaceChildren(badgeFor(it.icon, it.hex, shape)); };
   show();
-  container.replaceChildren(stage);
-  if (items.length > 1) tokenTimer = setInterval(() => { i++; show(); }, 3200);
+  if (items.length > 1) cycleTimers.set(container, setInterval(() => { i++; show(); }, 3200));
 }
-// ev: { id, card?, colour? }; card is a DevCard index, no card means the Inspector moved on a 7
-export function renderEvent(container, ev) {
-  if (!ev) { container.replaceChildren(); eventKey = -1; return; }
-  if (ev.id === eventKey) return;
-  eventKey = ev.id;
-  const icon = ev.card == null ? "GEESE" : CARD_ICON[DEV_BY_INDEX[ev.card]] ?? "QUESTION";
-  const hex = ev.colour ? TEAM_HEX[ev.colour] : "#3a3226";
-  const stage = h("div", { class: "token-stage" }, [tokenFor(icon, hex)]);
-  container.replaceChildren(stage);
+// a: null | { roll } | { id, inspector } | { id, card, colour }
+export function renderTokenA(container, game, a) {
+  if (!a) return mount(container, "none", [{ icon: "QUESTION", hex: "var(--r-glass)" }], "hexagon");
+  if (a.roll != null) {
+    const { tiles, geese } = game.state;
+    const res = [...new Set(tiles.filter((t) => t.value === a.roll && t.id !== geese).map((t) => t.resource))];
+    if (!res.length) return; // nothing paid out: keep what is showing
+    return mount(container, `r${a.roll}|${res.join()}`, res.map((r) => ({ icon: r, hex: `var(--r-${r.toLowerCase()})` })), "hexagon");
+  }
+  if (a.inspector) return mount(container, `e${a.id}`, [{ icon: "GEESE", hex: "#3a3226" }], "hexagon");
+  mount(container, `e${a.id}`, [{ icon: CARD_ICON[DEV_BY_INDEX[a.card]] ?? "QUESTION", hex: TEAM_HEX[a.colour] ?? "#3a3226" }], "hexagon");
+}
+// b: null | { id, icon, colour }
+export function renderTokenB(container, b) {
+  if (!b) return mount(container, "none", [{ icon: "QUESTION", hex: "#18c9a8" }], "octagon");
+  mount(container, `b${b.id}`, [{ icon: b.icon, hex: TEAM_HEX[b.colour] ?? "#3a3226" }], "octagon");
 }
 
 export function renderCosts(container, costs) {
