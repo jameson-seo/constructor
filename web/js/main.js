@@ -3,7 +3,7 @@
 
 import { api } from "./api.js";
 import { computeLayout } from "./geometry.js";
-import { store, RESOURCES, fac } from "./store.js";
+import { store, RESOURCES, DEV, fac } from "./store.js";
 import { renderBoard } from "./board.js";
 import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
@@ -145,6 +145,12 @@ async function apply(data) {
     } else {
       floatText(target, "+" + Object.values(ev.resources).reduce((a, b) => a + b, 0));
     }
+  }
+  if (events.some((e) => e.kind === "DEV_BOUGHT" && e.colour === me)) {
+    const before = prev.game?.state.builders.find((b) => b.colour === me)?.devCards ?? {};
+    const now = data.state.builders.find((b) => b.colour === me)?.devCards ?? {};
+    const kind = Object.keys(now).find((k) => (now[k] ?? 0) > (before[k] ?? 0));
+    if (kind) toast(kind === "VICTORY_POINT" ? `You drew ${DEV[kind].name}: a hidden point. Nobody sees it until you win.` : `You drew ${DEV[kind].name}. It shows up as a button in the action bar from your next turn.`, "info");
   }
   if (events.some((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED")) {
     const t = events.find((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED");

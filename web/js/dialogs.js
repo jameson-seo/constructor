@@ -260,8 +260,6 @@ export function openBank(state, me) {
 }
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-const PRICES = [["road", "a Road"], ["basement", "a Cabin"], ["house", "a Block"], ["tower", "a Tower"], ["devCard", "a Blueprint"]];
-const canPay = (hand, cost) => Object.entries(cost).every(([r, n]) => (hand[r] ?? 0) >= n);
 
 /** a resource card with "you have n -> m" under it */
 function tradeCard(kind, res, from, to) {
@@ -286,24 +284,6 @@ export function showRespond(state) {
   const swap = el("div", "trade-swap");
   swap.append(tradeCard("get", t.give, hand[t.give], after[t.give]), el("span", "swap-arrow", "⇄"), tradeCard("give", t.take, hand[t.take], after[t.take]));
   body.append(swap);
-
-  // what the trade actually does for you
-  const notes = [];
-  for (const [key, label] of PRICES) {
-    if (!canPay(hand, state.costs[key]) && canPay(after, state.costs[key])) notes.push(["good", `Lets you build ${label}`]);
-    if (canPay(hand, state.costs[key]) && !canPay(after, state.costs[key])) notes.push(["bad", `You could no longer afford ${label}`]);
-  }
-  if (hand[t.give] === 0) notes.push(["good", `You have no ${RESOURCE_NAMES[t.give]} yet`]);
-  if (hand[t.take] === 1) notes.push(["bad", `It's your last ${RESOURCE_NAMES[t.take]}`]);
-  else if (hand[t.take] >= 3) notes.push(["good", `You have plenty of ${RESOURCE_NAMES[t.take]}`]);
-  const score = notes.reduce((s, [k]) => s + (k === "good" ? 1 : -1), 0);
-  const verdict = el("p", `verdict ${score > 0 ? "good" : score < 0 ? "bad" : "even"}`, score > 0 ? "Looks worth it" : score < 0 ? "Think twice" : "Even swap");
-  body.append(verdict);
-  if (notes.length) {
-    const ul = el("ul", "trade-notes");
-    for (const [k, text] of notes) ul.append(el("li", k, text));
-    body.append(ul);
-  }
 
   // your whole hand, so the choice is made with everything in view
   const row = el("div", "hand-row");

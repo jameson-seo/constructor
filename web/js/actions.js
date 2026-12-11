@@ -50,6 +50,14 @@ function harbourBadge(legal) {
   return s;
 }
 
+// a bright call to action for steps where the player must do something (not just wait)
+function prompt(text) {
+  const p = document.createElement("span");
+  p.className = "hint hint-prompt";
+  p.textContent = text;
+  return p;
+}
+
 function hint(text) {
   const p = document.createElement("span");
   p.className = "hint";
@@ -78,18 +86,18 @@ export function renderActionBar(bar, ctx) {
   const legal = state.legal;
   switch (state.phase) {
     case "SETUP":
-      bar.append(hint("Pick a spot for your cabin. Your second one earns starting cards."));
+      bar.append(prompt("Click a pink dot to place your cabin. The second one earns starting cards."));
       break;
     case "ROLL":
-      bar.append(hint("Roll to see what the site pays out."));
+      bar.append(prompt("Your turn starts here: roll the dice."));
       if (legal.play?.includes("KNIGHT")) bar.append(button(DEV.KNIGHT.name, { title: DEV.KNIGHT.text, onClick: () => ctx.playCard("KNIGHT"), sub: "play first" }));
       bar.append(button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
       break;
     case "MOVE_GEESE":
-      bar.append(hint("Click a tile to move the Inspector onto it and shut it down."));
+      bar.append(prompt("A 7! Click any pink-outlined tile to send the Inspector there and shut it down."));
       break;
     case "STEAL":
-      bar.append(hint("Steal a random card from:"));
+      bar.append(prompt("Pick a firm to steal one random card from:"));
       for (const colour of legal.victims) {
         const b = button(fac(colour), { onClick: () => ctx.command({ type: "STEAL", colour }) });
         const swatch = document.createElement("span");
@@ -100,7 +108,7 @@ export function renderActionBar(bar, ctx) {
       }
       break;
     case "TRADE_RESPONSE":
-      bar.append(hint("Answer the trade offer."));
+      bar.append(prompt("Answer the trade offer in the pop-up."));
       break;
     case "ACTION": {
       const c = state.costs;
@@ -129,7 +137,7 @@ export function renderActionBar(bar, ctx) {
         h.classList.add("hint-fast");
         bar.append(h);
       }
-      if (mode) bar.append(hint("Click a dot on the board (Esc to cancel)."));
+      if (mode) bar.append(prompt(mode === "road" ? "Click a glowing road line on the board (Esc to cancel)." : mode === "upgrade" ? "Click one of your glowing buildings to upgrade it (Esc to cancel)." : "Click a glowing dot to build your cabin (Esc to cancel)."));
       else {
         const spacer = document.createElement("span");
         spacer.className = "spacer";

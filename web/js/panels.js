@@ -57,6 +57,7 @@ export function renderBanner(container, game, me) {
     TRADE_RESPONSE: "answer the trade offer",
   }[state.phase];
   const label = mine ? (humans.length > 1 ? `${fac(who)}: ${action}` : `Your turn: ${action}`) : `${fac(who)} is playing…`;
+  container.className = `turn-pill${mine && state.phase !== "ACTION" ? " must-act" : ""}${mine && state.phase === "ACTION" ? " your-move" : ""}`;
   container.append(dot, label);
   if (!me && humans.length === 0) container.append(" (spectating)");
 }
