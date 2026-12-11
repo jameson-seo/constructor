@@ -78,12 +78,15 @@ export function renderActionBar(bar, ctx) {
         return;
     }
     const legal = state.legal;
+    // prompts and blueprint buttons float above the bar so the bar itself stays on one line
+    const tray = document.createElement("div");
+    tray.className = "bar-float";
     switch (state.phase) {
         case "SETUP":
             bar.append(prompt("Click a glowing dot to place your cabin. The second one earns starting cards."));
             break;
         case "ROLL":
-            bar.append(prompt("Your turn starts here: roll the dice."));
+            tray.append(prompt("Your turn starts here: roll the dice."));
             if (legal.play?.includes("KNIGHT"))
                 bar.append(button(DEV.KNIGHT.name, { title: DEV.KNIGHT.text, onClick: () => ctx.playCard("KNIGHT"), sub: "play first" }));
             bar.append(button("Roll dice", { cls: "btn btn-primary btn-roll", onClick: () => ctx.command({ type: "ROLL" }) }));
@@ -95,7 +98,7 @@ export function renderActionBar(bar, ctx) {
             bar.append(prompt("A 7! Click any glowing tile to send the Inspector there and shut it down."));
             break;
         case "STEAL":
-            bar.append(prompt("Pick a firm to steal one random card from:"));
+            tray.append(prompt("Pick a firm to steal one random card from:"));
             for (const colour of legal.victims) {
                 const b = button(fac(colour), { onClick: () => ctx.command({ type: "STEAL", colour }) });
                 const swatch = document.createElement("span");
@@ -110,36 +113,36 @@ export function renderActionBar(bar, ctx) {
             break;
         case "ACTION": {
             const c = state.costs;
-            const modeBtn = (key, label, spots, cost, prefix = "", extra = "") => button(label, {
+            const modeBtn = (key, label, spots, cost, prefix = "", extra = "", tip = label) => button(label, {
                 cls: `btn${mode === key ? " btn-active" : ""}${extra ? " " + extra : ""}`,
                 disabled: busy || spots.length === 0,
-                title: spots.length === 0 ? "Not enough resources or no valid spot" : label,
+                title: spots.length === 0 ? "Not enough resources or no valid spot" : tip,
                 sub: costNode(cost, prefix),
                 onClick: () => ctx.setMode(mode === key ? null : key),
             });
-            bar.append(modeBtn("road", "Road", legal.roads, legal.freeRoads > 0 ? {} : c.road, "", legal.freeRoads > 0 ? "btn-fast" : ""), modeBtn("basement", "Cabin", legal.residences, c.basement), modeBtn("upgrade", "Upgrade", legal.improve, c.house, "block "), button("Trade", { disabled: busy || legal.tradePartners.length === 0, onClick: ctx.openTrade, title: "Trade one card with another builder" }), button("Bank", { cls: `btn${bestRate(legal) < 4 ? " btn-harbour" : ""}`, disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: "Trade materials with the bank (harbours lower the rate)", sub: bestRate(legal) < 4 ? harbourBadge(legal) : "" }), button("Blueprint", { disabled: busy || !legal.devBuy, title: "Buy a development card", sub: costNode(c.devCard), onClick: () => ctx.command({ type: "BUY_DEV_CARD" }) }));
+            bar.append(modeBtn("road", "Road", legal.roads, legal.freeRoads > 0 ? {} : c.road, "", legal.freeRoads > 0 ? "btn-fast" : ""), modeBtn("basement", "Cabin", legal.residences, c.basement), modeBtn("upgrade", "Upgrade", legal.improve, c.house, "block ", "", "Upgrade a cabin to a block, or a block to a tower (see Costs)"), button("Trade", { disabled: busy || legal.tradePartners.length === 0, onClick: ctx.openTrade, title: "Trade one card with another builder" }), button("Bank", { cls: `btn${bestRate(legal) < 4 ? " btn-harbour" : ""}`, disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: "Trade materials with the bank (harbours lower the rate)", sub: bestRate(legal) < 4 ? harbourBadge(legal) : "" }), button("Blueprint", { disabled: busy || !legal.devBuy, title: "Buy a development card", sub: costNode(c.devCard), onClick: () => ctx.command({ type: "BUY_DEV_CARD" }) }));
             for (const kind of DEV_ORDER) {
                 if (!legal.play?.includes(kind))
                     continue;
-                bar.append(button(DEV[kind].name, { cls: "btn btn-card", disabled: busy, title: DEV[kind].text, onClick: () => ctx.playCard(kind) }));
+                tray.append(button(DEV[kind].name, { cls: "btn btn-card", disabled: busy, title: DEV[kind].text, onClick: () => ctx.playCard(kind) }));
             }
             if (legal.freeRoads > 0 && mode === "road") {
                 // Fast-track: one prompt, not two (the bar jumps straight into road placing)
                 const h = prompt(`FAST-TRACK: ${legal.freeRoads} free road${legal.freeRoads === 1 ? "" : "s"}. Click a glowing road line.`);
                 h.classList.add("hint-fast");
-                bar.append(h);
+                tray.append(h);
             }
             else if (mode)
-                bar.append(prompt(mode === "road" ? "Click a glowing road line on the board (Esc to cancel)." : mode === "upgrade" ? "Click one of your glowing buildings to upgrade it (Esc to cancel)." : "Click a glowing dot to build your cabin (Esc to cancel)."));
-            else {
-                const spacer = document.createElement("span");
-                spacer.className = "spacer";
-                bar.append(spacer);
-            }
+                tray.append(prompt(mode === "road" ? "Click a glowing road line on the board (Esc to cancel)." : mode === "upgrade" ? "Click a glowing cabin to make it a block, or a glowing block to make it a tower (Esc to cancel)." : "Click a glowing dot to build your cabin (Esc to cancel)."));
+            const spacer = document.createElement("span");
+            spacer.className = "spacer";
+            bar.append(spacer);
             bar.append(button("End turn", { cls: "btn btn-primary", disabled: busy, onClick: () => ctx.command({ type: "END_TURN" }) }));
             break;
         }
         default:
             break;
     }
+    if (tray.childElementCount)
+        bar.append(tray);
 }
