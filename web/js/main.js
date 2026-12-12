@@ -111,9 +111,9 @@ function render(s) {
     }
 }
 /** tallies for the stats pop-up (this browser session; they restart with each new or loaded game) */
-const stats = { bought: 0, played: 0, trades: 0 };
+const stats = { bought: 0, played: 0, trades: 0, bank: 0 };
 function renderStats() {
-    const rows = [["Blueprints bought", stats.bought], ["Blueprints played", stats.played], ["Trades made", stats.trades]];
+    const rows = [["Your blueprints bought", stats.bought], ["Your blueprints played", stats.played], ["Your trades with builders", stats.trades], ["Your exchanges with the bank", stats.bank]];
     $("stats-lines").replaceChildren(...rows.map(([label, n]) => {
         const li = document.createElement("li");
         const b = document.createElement("b");
@@ -206,7 +206,7 @@ async function apply(data) {
         if (e.kind === "DEV_PLAYED" && e.colour === me)
             stats.played++;
         if (e.kind === "BANK_TRADED" && e.colour === me)
-            stats.trades++;
+            stats.bank++;
         if (e.kind === "TRADE_ACCEPTED" && (e.colour === me || e.other === me))
             stats.trades++;
     }
@@ -316,7 +316,7 @@ async function startGame(options) {
     if (!r.ok)
         return r.error.message;
     shownWinFor = null;
-    Object.assign(stats, { bought: 0, played: 0, trades: 0 });
+    Object.assign(stats, { bought: 0, played: 0, trades: 0, bank: 0 });
     const d = r.data;
     store.set({
         game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
@@ -337,7 +337,7 @@ async function loadGame(entry) {
     if (!r.ok)
         return r.error.message;
     shownWinFor = null;
-    Object.assign(stats, { bought: 0, played: 0, trades: 0 });
+    Object.assign(stats, { bought: 0, played: 0, trades: 0, bank: 0 });
     const d = r.data;
     store.set({
         game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
