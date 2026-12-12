@@ -112,6 +112,7 @@ export class GameEngine {
     bool chooseDiscards_ = false; // off: a 7 takes random cards (CLI); on: owners pick (web)
     int owed_[4] = {0, 0, 0, 0}; // cards each builder still has to discard in the DISCARD phase
     Phase afterGeese_ = Phase::ACTION; // where the game goes once the geese are settled
+    void startGeese(Outcome &o);       // a 7 or an Inspector card: big hands drop half, then the geese move
     int turnsPlayed_ = 0;        // finished turns since the game began (not saved)
     int offersThisTurn_ = 0;     // trade offers made by the active builder this turn
     int lastOffer_[4] = {-100, -100, -100, -100}; // turnsPlayed_ when each builder last offered a trade

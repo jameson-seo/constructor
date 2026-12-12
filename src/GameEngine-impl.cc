@@ -306,32 +306,7 @@ Outcome GameEngine::roll(int value) {
 
     if (value == 7) {
         afterGeese_ = Phase::ACTION;
-        if (chooseDiscards_) {
-            // builders holding too many cards must choose which half to drop
-            bool any = false;
-            for (int i = 0; i < NUM_BUILDERS; ++i) {
-                int total = builders_[i]->totalResources();
-                owed_[i] = total >= DISCARD_LIMIT ? total / 2 : 0;
-                any = any || owed_[i] > 0;
-            }
-            if (any) {
-                phase_ = Phase::DISCARD;
-                return o;
-            }
-            phase_ = Phase::MOVE_GEESE;
-            return o;
-        }
-        // builders holding too many cards lose half, drawn at random
-        for (const auto &p : builders_) {
-            int total = p->totalResources();
-            if (total < DISCARD_LIMIT) continue;
-            int lost = total / 2;
-            Event e = makeEvent(EventKind::LOST_TO_GEESE, p->getColour(), lost);
-            for (int i = 0; i < lost; ++i) e.resources[p->stealRandomResource()] += 1;
-            o.events.push_back(std::move(e));
-        }
-        phase_ = Phase::MOVE_GEESE;
-        afterGeese_ = Phase::ACTION;
+        startGeese(o);
     } else {
         const Payout gained = board_.distributeResources(value);
         for (const auto &p : builders_) {
@@ -345,6 +320,30 @@ Outcome GameEngine::roll(int value) {
         phase_ = Phase::ACTION;
     }
     return o;
+}
+
+void GameEngine::startGeese(Outcome &o) {
+    if (chooseDiscards_) {
+        // builders holding too many cards must choose which half to drop
+        bool any = false;
+        for (int i = 0; i < NUM_BUILDERS; ++i) {
+            int total = builders_[i]->totalResources();
+            owed_[i] = total >= DISCARD_LIMIT ? total / 2 : 0;
+            any = any || owed_[i] > 0;
+        }
+        phase_ = any ? Phase::DISCARD : Phase::MOVE_GEESE;
+        return;
+    }
+    // builders holding too many cards lose half, drawn at random
+    for (const auto &p : builders_) {
+        int total = p->totalResources();
+        if (total < DISCARD_LIMIT) continue;
+        int lost = total / 2;
+        Event e = makeEvent(EventKind::LOST_TO_GEESE, p->getColour(), lost);
+        for (int i = 0; i < lost; ++i) e.resources[p->stealRandomResource()] += 1;
+        o.events.push_back(std::move(e));
+    }
+    phase_ = Phase::MOVE_GEESE;
 }
 
 Outcome GameEngine::rollFair() {
@@ -560,9 +559,9 @@ Outcome GameEngine::playKnight() {
     ++h.knights;
     devPlayed_ = true;
     afterGeese_ = phase_;
-    phase_ = Phase::MOVE_GEESE;
     Outcome o;
     o.events.push_back(makeEvent(EventKind::DEV_PLAYED, active().getColour(), static_cast<int>(DevCard::KNIGHT)));
+    startGeese(o);
     refreshBonuses(o);
     return checkWin(std::move(o));
 }
