@@ -42,18 +42,23 @@ jobs:
         run: bash server/build.sh
       - name: Whole games through the server
         run: node tests/api_test.mjs
+      - name: Browser tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
       - name: Terminal game transcript
         run: |
           cd src && bash compile.sh order.txt constructor
           cd .. && bash tests/golden/run.sh
 
-  # the same engine tests again with the address and undefined-behaviour checkers on
+  # the same engine tests again with the undefined-behaviour checker (g++ 14 crashes compiling modules with the address checker) on
   sanitizers:
     runs-on: ubuntu-24.04
     env:
       CXX: g++-14
-      EXTRA_CXXFLAGS: -fsanitize=address,undefined
-      EXTRA_LDFLAGS: -fsanitize=address,undefined
+      EXTRA_CXXFLAGS: -fsanitize=undefined
+      EXTRA_LDFLAGS: -fsanitize=undefined
     steps:
       - uses: actions/checkout@v4
       - name: Install g++ 14

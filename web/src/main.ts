@@ -15,7 +15,7 @@ import { renderActionBar } from "./actions.js";
 import { showDice, floatText, sleep } from "./animate.js";
 import { initDialogs, showDiscard, openCard, openStart, openTrade, openBank, openLoad, openHelp, showRespond, showWin, isOpen } from "./dialogs.js";
 import { initHome, setView, currentView, showHomeStatus } from "./home.js";
-import { addSave } from "./saves.js";
+import { addSave, writeAuto, readAuto } from "./saves.js";
 import { initGameBackground } from "./game-bg.js";
 
 const BOT_DELAY = { normal: 900, fast: 220 };
@@ -329,6 +329,24 @@ async function loadGame(entry: SaveEntry): Promise<string | null> {
   return null;
 }
 
+/** keep the game in this browser after every move, so closing the tab (or restarting the server) loses nothing */
+let autoTimer = 0;
+let autoFor: unknown = null;
+function autoSave(): void {
+  const g = store.get().game;
+  if (!g || g.state === autoFor) return;
+  autoFor = g.state;
+  clearTimeout(autoTimer);
+  if (g.state.phase === "GAME_OVER") return writeAuto(null);
+  autoTimer = window.setTimeout(async () => {
+    const r = await api.save();
+    const cur = store.get().game;
+    if (!r.ok || !cur || cur.state.phase === "GAME_OVER") return;
+    const leader = [...cur.state.builders].sort((a, b) => b.points - a.points)[0]!;
+    writeAuto({ ...r.data, summary: `${fac(leader.colour)} leads with ${leader.points} ${leader.points === 1 ? "point" : "points"}` });
+  }, 500);
+}
+
 async function saveGame(): Promise<void> {
   const r = await api.save();
   if (!r.ok) return toast(r.error!.message);
@@ -442,6 +460,7 @@ async function init(): Promise<void> {
   });
   initKeys();
   store.subscribe(render);
+  store.subscribe(autoSave);
 
   if (dev && fixture) {
     await dev.runScenario(DEV_ID!, fixture);
@@ -458,7 +477,21 @@ async function init(): Promise<void> {
       game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
       log: [{ text: `Resumed game (seed ${d.seed}).`, colour: null }],
     });
-  } else if (s.error!.code !== "NO_GAME") {
+  } else if (s.error!.code === "NO_GAME") {
+    // the server has no game (it was restarted): bring back the automatic save, if there is one
+    const auto = readAuto();
+    if (auto) {
+      const r = await api.load({ save: auto.save, humans: auto.humans, seed: auto.seed, board: auto.board, difficulty: auto.difficulty });
+      if (r.ok) {
+        const d = r.data;
+        autoFor = d.state;
+        store.set({
+          game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
+          log: [{ text: `Picked up where you left off (seed ${d.seed}).`, colour: null }],
+        });
+      } else writeAuto(null);
+    }
+  } else {
     toast(s.error!.message);
   }
 }

@@ -66,3 +66,25 @@ export function formatSavedAt(entry) {
     const when = new Date(entry.savedAt ?? "");
     return Number.isNaN(when.getTime()) ? "" : when.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
+// ----- the automatic save: one slot, rewritten after every move, cleared when a game ends -----
+const AUTO_KEY = "uwc.auto.v1";
+export function writeAuto(entry) {
+    try {
+        if (entry)
+            localStorage.setItem(AUTO_KEY, JSON.stringify({ ...entry, savedAt: new Date().toISOString() }));
+        else
+            localStorage.removeItem(AUTO_KEY);
+    }
+    catch {
+        /* storage full or disabled: the manual save still works */
+    }
+}
+export function readAuto() {
+    try {
+        const x = JSON.parse(localStorage.getItem(AUTO_KEY) ?? "null");
+        return isSave(x) ? x : null;
+    }
+    catch {
+        return null;
+    }
+}

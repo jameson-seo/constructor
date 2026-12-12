@@ -9,7 +9,7 @@
 #   $3 = linker options e.g. "-lX11"
 
 cxx="${CXX:-/usr/local/bin/g++-15.2.0}"
-if [ ! -x "$cxx" ]; then cxx="$(command -v g++)"; fi   # fall back to g++ on PATH
+if ! command -v "$cxx" >/dev/null 2>&1; then cxx="$(command -v g++)"; fi   # fall back to g++ on PATH
 cxxflags="-std=c++20 -fmodules-ts -Wall -Wextra -g ${EXTRA_CXXFLAGS}"
 
 if [ $# -lt 1 ]; then
