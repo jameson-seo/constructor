@@ -79,6 +79,10 @@ export async function play(page, { done, maxSteps = 400 }) {
       did.placed++; await page.waitForTimeout(500); continue;
     }
     const en = s.enabled.join("|");
+    if (/steal from/i.test(s.pill) && s.enabled.length) { // the Inspector landed beside someone: take from the first
+      await page.locator("[role=toolbar] button:not([disabled])").first().click();
+      await page.waitForTimeout(500); continue;
+    }
     if (/Roll dice/.test(en)) { await bar(page, /Roll dice/).click(); did.rolls++; await page.waitForTimeout(900); continue; }
     if (/End turn/.test(en)) {
       if (did.built < 2 && /(^|\|)Road/.test(en)) { await bar(page, /^Road/).click(); did.built++; await page.waitForTimeout(300); continue; }
