@@ -98,9 +98,11 @@ function render(s) {
     });
     // a hot-seat trade offer waiting for a human answer
     const { state } = game;
-    if (state.phase === "TRADE_RESPONSE" && canAct(s) && !isOpen("respond-dialog"))
+    // (only on the game screen: reloading the page lands on the menu, and the pop-up must wait for Continue)
+    const onGame = currentView() === "game";
+    if (onGame && state.phase === "TRADE_RESPONSE" && canAct(s) && !isOpen("respond-dialog"))
         showRespond(state);
-    if (state.phase === "DISCARD" && canAct(s) && !isOpen("discard-dialog"))
+    if (onGame && state.phase === "DISCARD" && canAct(s) && !isOpen("discard-dialog"))
         showDiscard(state);
     if (state.phase === "GAME_OVER" && shownWinFor !== `${game.seed}:${state.winner}`) {
         shownWinFor = `${game.seed}:${state.winner}`;
@@ -393,6 +395,7 @@ async function init() {
     initHome({
         onContinue: () => {
             setView("game", { zoom: true });
+            store.set({ busy: store.get().busy }); // draw again now the game screen is showing, so a waiting pop-up appears
             runBots();
         },
         onNew: (mode) => openStart(mode, Boolean(store.get().game)),
