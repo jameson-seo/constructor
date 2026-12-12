@@ -17,3 +17,6 @@ Thumbs.db
 web/_candidates/
 tmp_cand/
 node_modules/
+test-results/
+playwright-report/
+pwout.txt
