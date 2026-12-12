@@ -95,6 +95,7 @@ export async function runScenario(id, f) {
         busy: false,
     });
     setView("game", { zoom: false });
+    store.set({ busy: false }); // draw once more now the game screen is showing (waiting pop-ups open on it)
     await new Promise((r) => setTimeout(r, 450));
     await built.after?.();
     await new Promise((r) => setTimeout(r, 350));

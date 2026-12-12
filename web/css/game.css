@@ -461,7 +461,7 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 .stats-lines li { display: flex; justify-content: space-between; font: 700 .8rem var(--font); }
 .stats-lines b { font: 800 .95rem var(--mono); }
 @media (max-width: 760px) {
-  .stats { left: auto; right: 10px; bottom: auto; top: 62px; }
+  .stats { left: auto; right: 10px; bottom: auto; top: 90px; }
   .stats-pop { left: auto; right: 0; bottom: auto; top: 44px; }
 }
 @media (max-width: 760px) { .actionbar { max-width: calc(100% - 24px); } }

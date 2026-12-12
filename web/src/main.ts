@@ -104,8 +104,10 @@ function render(s: StoreState): void {
 
   // a hot-seat trade offer waiting for a human answer
   const { state } = game;
-  if (state.phase === "TRADE_RESPONSE" && canAct(s) && !isOpen("respond-dialog")) showRespond(state);
-  if (state.phase === "DISCARD" && canAct(s) && !isOpen("discard-dialog")) showDiscard(state);
+  // (only on the game screen: reloading the page lands on the menu, and the pop-up must wait for Continue)
+  const onGame = currentView() === "game";
+  if (onGame && state.phase === "TRADE_RESPONSE" && canAct(s) && !isOpen("respond-dialog")) showRespond(state);
+  if (onGame && state.phase === "DISCARD" && canAct(s) && !isOpen("discard-dialog")) showDiscard(state);
   if (state.phase === "GAME_OVER" && shownWinFor !== `${game.seed}:${state.winner}`) {
     shownWinFor = `${game.seed}:${state.winner}`;
     showWin(game);
@@ -374,6 +376,7 @@ async function init(): Promise<void> {
   initHome({
     onContinue: () => {
       setView("game", { zoom: true });
+      store.set({ busy: store.get().busy }); // draw again now the game screen is showing, so a waiting pop-up appears
       runBots();
     },
     onNew: (mode: string) => openStart(mode, Boolean(store.get().game)),
