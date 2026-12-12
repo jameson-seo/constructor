@@ -221,7 +221,7 @@ async function apply(data: { events?: GameEvent[]; state: GameState; humans: Col
     const before: Partial<Record<DevKind, number>> = prev.game?.state.builders.find((b) => b.colour === me)?.devCards ?? {};
     const now: Partial<Record<DevKind, number>> = data.state.builders.find((b) => b.colour === me)?.devCards ?? {};
     const kind = (Object.keys(now) as DevKind[]).find((k) => (now[k] ?? 0) > (before[k] ?? 0));
-    if (kind) toast(kind === "VICTORY_POINT" ? `You drew ${DEV[kind].name}: a hidden point. Nobody sees it until you win.` : `You drew ${DEV[kind].name}. It shows up as a button in the action bar from your next turn.`, "info");
+    if (kind) toast(kind === "VICTORY_POINT" ? `You drew ${DEV[kind].name}: a hidden point. Nobody sees it until you win.` : `You drew ${DEV[kind].name}. It sits in your hand on the left. Click it to play it from your next turn.`, "info");
   }
   if (events.some((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED")) {
     const t = events.find((e) => e.kind === "TRADE_ACCEPTED" || e.kind === "TRADE_DECLINED")!;
