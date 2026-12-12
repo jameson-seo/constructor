@@ -3,6 +3,8 @@
 **A building-site board game you play in your browser against three computer opponents.**
 Lay roads, raise cabins into blocks and towers, trade materials, and be the first firm to reach 10 points.
 
+![A short clip of a game: starting, placing cabins, rolling, trading and building](docs/demo.gif)
+
 ![The main menu](docs/screenshots/home.jpg)
 
 It's inspired by classic "settle an island" board games, but with its own theme: you run a construction firm, the island is a building plot, and the thing that blocks your tiles is an Inspector who shuts down a site.
@@ -31,7 +33,7 @@ There are five materials: **Concrete, Steel, Glass, Timber and Power**.
 
 Harbours around the edge give better rates with the bank. Blueprints are special cards: the Inspector, Fast-track (two free roads), Stockpile (take two cards from the bank), Corner (take every firm's cards of one material) and the secret Landmark. The in-game **Rules** and **How to play** buttons explain everything with pictures.
 
-![A game in progress](docs/screenshots/game.jpg)
+![A game in progress](docs/screenshots/game.png)
 
 ## What you can do
 
@@ -41,7 +43,7 @@ Harbours around the edge give better rates with the bank. Blueprints are special
 - Every game gets a **freshly shuffled board**, so no two games look alike.
 - Dice, tiles and cards are animated, and there are sound effects (with a mute button).
 
-![Trading with another firm](docs/screenshots/trade.jpg)
+![Trading with another firm](docs/screenshots/trade.png)
 
 ## Run it on your computer
 
