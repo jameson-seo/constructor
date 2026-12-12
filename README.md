@@ -1,6 +1,6 @@
 <div align="center">
 
-# Constructor
+# 🏗️ Constructor
 
 **A building-site board game for your browser. Play against three computer firms and be the first to 10 points.**
 
@@ -25,7 +25,7 @@ You run a construction firm on a shared plot of land. Roll the dice to collect m
 <img src="docs/screenshots/game.png" alt="A game in progress: the board in the middle, firms and your hand on the left, costs and the log on the right" width="880">
 </div>
 
-## Play it
+## 🎮 Play it
 
 **[Play it in your browser: constructorr.vercel.app](https://constructorr.vercel.app)**, with nothing to install.
 
@@ -37,7 +37,7 @@ The game runs entirely on your own computer, with no account and no internet con
 
 The first launch builds the game, which needs a C++ compiler (`g++` 14 or newer; on Windows that means [MSYS2](https://www.msys2.org/)) and takes a minute or so. After that it opens the game in your browser straight away.
 
-## Features
+## ✨ Features
 
 - **Three ways to play.** You against three computer firms (Easy, Normal or Hard), friends sharing one screen, or sit back and watch four computers play.
 - **Computer opponents that trade.** They build, buy blueprints, use the bank and harbours, play the Inspector, and make you offers. The Hard setting goes after whoever is in the lead.
@@ -57,7 +57,7 @@ The first launch builds the game, which needs a C++ compiler (`g++` 14 or newer;
   </tr>
 </table>
 
-## How to play
+## 📖 How to play
 
 1. **Place your first two cabins.** Click the glowing dots on the board. The second one earns starting materials.
 2. **Roll the dice.** Every tile showing that number pays out to the firms with a building next to it.
@@ -102,7 +102,7 @@ The in-game **Rules** and **How to play** buttons cover all of this with picture
 
 </details>
 
-## Under the hood
+## ⚙️ Under the hood
 
 The game rules live in one place, a C++ engine. The page only draws what the engine says and sends your clicks back as moves, so nothing can get out of step.
 
@@ -125,7 +125,7 @@ Some choices worth knowing about:
 - **The computer players are deterministic.** They use no randomness of their own, so the same game always plays out the same way. Forty seeded bot-only games all finish.
 - **A screen gallery for layout checks.** `web/dev.html` shows about thirty hard-to-reach screens (Fast-track, a 7 with a full hand, every pop-up) at five window sizes, and flags anything that overlaps, wraps or gets cut off.
 
-## Tests
+## 🧪 Tests
 
 ```bash
 bash tests/run.sh                                  # engine and bot tests
@@ -139,12 +139,12 @@ Your game is also saved in the browser after every move, so closing the tab or r
 
 To edit the page, run `npm install` once, then `npm run build` after changes. To see the screen gallery, start the game and open `/dev.html` on the address it prints.
 
-## Credits
+## 🎨 Credits
 
 - **Art:** everything on screen is drawn in SVG and CSS for this project. No artwork comes from any commercial board game.
 - **Fonts:** Switzer (Indian Type Foundry, via Fontshare) and Geist Mono (SIL Open Font License).
 - **Web server library:** [cpp-httplib](third_party/httplib).
 
-## License
+## 📄 License
 
 [MIT](LICENSE). Free to use, copy and change, with the copyright notice kept.
