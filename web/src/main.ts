@@ -7,7 +7,8 @@ import { store, RESOURCES, DEV, fac } from "./store.js";
 import { renderBoard } from "./board.js";
 import { $ } from "./dom.js";
 import { flashTiles, flyCard, shakeInspector } from "./fx.js";
-import { sfx, isMuted, setMuted } from "./sound.js";
+import { sfx, isMuted, setMuted, onMutedChange } from "./sound.js";
+import { initKeys } from "./keys.js";
 import type { ApiResult, Colour, DevKind, Game, GameEvent, GameState, Legal, Resource, SaveEntry, StoreState } from "./types.js";
 import { renderBanner, renderPlayers, renderHand, renderCosts, renderLog, renderBuilds, describeEvent } from "./panels.js";
 import { renderActionBar } from "./actions.js";
@@ -424,6 +425,7 @@ async function init(): Promise<void> {
   const soundBtns = document.querySelectorAll<HTMLButtonElement>("[data-sound]");
   const paintSound = (): void => soundBtns.forEach((b) => b.setAttribute("aria-checked", String((b.dataset.sound === "off") === isMuted())));
   paintSound();
+  onMutedChange(paintSound);
   soundBtns.forEach((b) => b.addEventListener("click", () => {
     setMuted(b.dataset.sound === "off");
     paintSound();
@@ -438,6 +440,7 @@ async function init(): Promise<void> {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && store.get().mode) store.set({ mode: null });
   });
+  initKeys();
   store.subscribe(render);
 
   if (dev && fixture) {

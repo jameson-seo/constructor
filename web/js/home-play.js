@@ -1,5 +1,6 @@
 // Interactions on the home-screen art: click tiles to gather, roll the dice to pay out matching tiles,
 // shoo the geese, drag the cards, spin the badge. All decoration; nothing here touches the game.
+import { sfx } from "./sound.js";
 const NS = "http://www.w3.org/2000/svg";
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const el = (tag, attrs = {}, kids = []) => {
@@ -23,9 +24,10 @@ export function initPlay(root) {
     // ---- gathering: a +1 pops off the tile and the matching card counts up ----
     function gain(tile, delay = 0) {
         const kind = tile.dataset.kind;
-        if (kind === "PARK")
-            return;
+        if (kind === "PARK" || tile.classList.contains("shut"))
+            return; // a shut tile pays nothing
         setTimeout(() => {
+            sfx.pluck();
             const x = +tile.dataset.cx, y = +tile.dataset.cy;
             const g = el("g", { class: "floater", style: `transform-origin:${x}px ${y}px` }, [
                 el("rect", { x: x - 22, y: y - 44, width: 44, height: 22, fill: COLOUR[kind], stroke: "#17120b", "stroke-width": 2.5 }),
@@ -61,8 +63,10 @@ export function initPlay(root) {
         setTimeout(() => b.remove(), 1500);
     }
     function shoo() {
-        const spots = tiles.filter((t) => t.dataset.kind !== "PARK");
+        const spots = tiles.filter((t) => t.dataset.kind !== "PARK" && !t.classList.contains("shut"));
         const t = spots[Math.floor(Math.random() * spots.length)];
+        tiles.forEach((q) => q.classList.toggle("shut", q === t));
+        sfx.hop();
         const to = { x: +t.dataset.cx + 14 - goose.dataset.cx, y: +t.dataset.cy - 6 - goose.dataset.cy };
         const from = at;
         at = to;
@@ -91,6 +95,7 @@ export function initPlay(root) {
             if (rolling)
                 return;
             rolling = true;
+            sfx.roll();
             dice.classList.add("rolling");
             sum.textContent = "…";
             const ticks = reduced() ? 1 : 9;
@@ -106,11 +111,12 @@ export function initPlay(root) {
                     sum.textContent = `= ${total}`;
                     dice.classList.remove("rolling");
                     rolling = false;
+                    sfx.land();
                     if (total === 7) {
                         shoo();
                         return;
                     }
-                    const hits = tiles.filter((t) => +t.dataset.num === total);
+                    const hits = tiles.filter((t) => +t.dataset.num === total && !t.classList.contains("shut"));
                     hits.forEach((t, i) => {
                         t.classList.add("hit");
                         setTimeout(() => t.classList.remove("hit"), 1600);
@@ -169,6 +175,7 @@ export function initPlay(root) {
     // ---- badge: a click gives it a spin ----
     const badge = root.querySelector(".starburst");
     badge?.addEventListener("click", () => {
+        sfx.spin();
         if (!reduced())
             badge.animate([{ rotate: "0deg" }, { rotate: "720deg" }], { duration: 1000, easing: "cubic-bezier(.2,.8,.2,1)", composite: "add" });
     });

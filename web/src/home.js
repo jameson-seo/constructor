@@ -5,17 +5,20 @@ import { store, fac } from "./store.js";
 import { buildBoard, buildBackdrop } from "./home-art.js";
 import { initPlay } from "./home-play.js";
 import { initFun } from "./home-fun.js";
+import { sfx, ambient, isMuted, setMuted, onMutedChange } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
 
 let index = 0;
 
 let zoomTimer = 0;
+let syncSound = () => {};
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // opts.zoom: when going home -> game, dive into the board first, then show the game
 export function setView(view, opts = {}) {
   const home = $("home-view");
+  if (view === "game") ambient.stop(); // the home screen's quiet bed ends as soon as a game starts
   if (view === "game" && opts.zoom && document.body.dataset.view === "home" && !reducedMotion()) {
     clearTimeout(zoomTimer);
     home.classList.add("zooming");
@@ -39,6 +42,7 @@ export function setView(view, opts = {}) {
   clearTimeout(zoomTimer);
   home.classList.remove("zooming");
   document.body.dataset.view = view; // "home" or "game"; CSS shows one of them
+  syncSound();
   if (view === "home") {
     index = Math.min(index, items().length - 1);
     layout();
@@ -66,6 +70,7 @@ function layout() {
 }
 
 function step(delta) {
+  sfx.click();
   index += delta;
   layout();
 }
@@ -149,6 +154,24 @@ function parallax(root) {
   }, { passive: true });
 }
 
+// the sound button on the menu, and the quiet background bed (it can only start after the first click or key press)
+function initHomeSound() {
+  const btn = $("home-sound");
+  let touched = false;
+  const paint = () => {
+    btn.querySelector("use").setAttribute("href", isMuted() ? "#icon-MUTED" : "#icon-SOUND");
+    btn.setAttribute("aria-label", isMuted() ? "Sound is off. Turn it on" : "Sound is on. Turn it off");
+    btn.setAttribute("aria-pressed", String(!isMuted()));
+  };
+  syncSound = () => { if (touched && !isMuted() && document.body.dataset.view === "home") ambient.start(); else ambient.stop(); };
+  btn.addEventListener("click", () => { setMuted(!isMuted()); touched = true; syncSound(); if (!isMuted()) sfx.pluck(); });
+  const first = () => { touched = true; syncSound(); document.removeEventListener("pointerdown", first); document.removeEventListener("keydown", first); };
+  document.addEventListener("pointerdown", first);
+  document.addEventListener("keydown", first);
+  onMutedChange(() => { paint(); syncSound(); });
+  paint();
+}
+
 export function initHome(h) {
   buildBackdrop($("home-backdrop"));
   buildBoard($("home-board"));
@@ -156,6 +179,7 @@ export function initHome(h) {
   initFun($("home-view"));
   parallax($("home-view"));
   initMenu();
+  initHomeSound();
   $("menu-continue").addEventListener("click", h.onContinue);
   $("menu-solo").addEventListener("click", () => h.onNew("solo"));
   $("menu-hotseat").addEventListener("click", () => h.onNew("hotseat2"));

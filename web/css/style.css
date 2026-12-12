@@ -176,6 +176,8 @@ body[data-view="game"] .home { display: none; }
 .home-brand i { display: grid; place-items: center; width: 26px; height: 26px; background: var(--ink); color: #ffd23f; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .home-brand svg { width: 13px; height: 13px; }
 .nav-btn { padding: 0 var(--space-sm); height: 40px; border: 3px solid var(--ink); background: var(--c, #fff); color: var(--ink); font: inherit; font-size: var(--text-sm); font-weight: 800; cursor: pointer; box-shadow: 4px 4px 0 var(--ink); transition: transform 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out); }
+.nav-icon { display: grid; place-items: center; width: 40px; padding: 0; }
+.nav-icon svg { width: 20px; height: 20px; }
 .nav-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
 .nav-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
 .nav-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -198,6 +200,8 @@ body[data-view="game"] .home { display: none; }
 @keyframes drop { from { opacity: 0; transform: translateY(-70px); } to { opacity: 1; transform: none; } }
 .t-in { transition: transform 0.35s var(--ease-expo); }
 .t:hover .t-in { transform: translateY(-6px); }
+.t-in { transition: transform 0.35s var(--ease-expo), filter 0.5s ease; }
+.t.shut .t-in { filter: grayscale(1) brightness(.82) contrast(.95); }
 .art-board .pieces, .art-board .geese { animation-delay: 0s; }
 .art-board .piece { animation: fade-in 0.8s ease 1.9s both; }
 .art-board .geese { animation: float 7s ease-in-out infinite, fade-in 0.8s ease 2.1s both; }
