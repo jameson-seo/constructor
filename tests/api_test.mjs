@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const exe = ["uw-constructor-server.exe", "uw-constructor-server"]
+const exe = ["constructorr-server.exe", "constructorr-server"]
   .map((f) => path.join(root, "build/server", f))
   .find(existsSync);
 if (!exe) {

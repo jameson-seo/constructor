@@ -27,7 +27,9 @@ You run a construction firm on a shared plot of land. Roll the dice to collect m
 
 ## Play it
 
-The game runs entirely on your own computer, with no account and no internet connection.
+**[Play it in your browser: constructorr.vercel.app](https://constructorr.vercel.app)**, with nothing to install.
+
+The game runs entirely on your own computer, with no account and no internet connection. The game engine is also compiled to WebAssembly, so the same game can run from a plain website with no server at all.
 
 | Windows | Mac / Linux |
 | --- | --- |

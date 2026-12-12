@@ -3,7 +3,7 @@
 // calls GameEngine / BotPlayer, and serializes the results (see docs/api.md).
 //
 // HTTP plumbing lives in web.cc (see web_api.h). Single local game, bound to 127.0.0.1.
-// Run: uw-constructor-server [--port N] [--web DIR] [--open]
+// Run: constructorr-server [--port N] [--web DIR] [--open]
 
 import <cstdlib>;
 import <functional>;

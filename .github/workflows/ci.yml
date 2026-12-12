@@ -47,6 +47,7 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npx playwright test
+          STATIC=1 npx playwright test   # again with no server: the game runs as WebAssembly
       - name: Terminal game transcript
         run: |
           cd src && bash compile.sh order.txt constructor

@@ -62,7 +62,7 @@ int runWebServer(int port, const std::string &webDir, bool openBrowser, const We
     }
 
     std::string url = "http://localhost:" + std::to_string(port);
-    std::cout << "UW Constructor server: " << url << "  (Ctrl+C to stop)" << std::endl;
+    std::cout << "Constructorr server: " << url << "  (Ctrl+C to stop)" << std::endl;
     if (openBrowser) launchBrowser(url);
     if (!svr.listen("127.0.0.1", port)) {
         std::cerr << "could not listen on port " << port << " (is it already in use?)" << std::endl;

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build the web server into build/server/uw-constructor-server(.exe).
-# usage: bash server/build.sh      (then: build/server/uw-constructor-server --open)
+# Build the web server into build/server/constructorr-server(.exe).
+# usage: bash server/build.sh      (then: build/server/constructorr-server --open)
 # Uses CXX if set, else g++ on PATH. Needs a GCC with C++20 modules (g++ 14+).
 set -e
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,5 +26,5 @@ done
 $cxx $flags -c "$root/server/main.cc" -o server_main.o -I"$root/server"
 # httplib lives in its own plain translation unit: it cannot share a file with module imports
 $cxx -std=c++20 -O1 -Wall -Wextra $webflags -c "$root/server/web.cc" -o server_web.o -I"$root/third_party/httplib" -I"$root/server"
-$cxx *.o -o uw-constructor-server $libs
-echo "built: $build/uw-constructor-server"
+$cxx *.o -o constructorr-server $libs
+echo "built: $build/constructorr-server"

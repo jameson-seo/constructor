@@ -133,7 +133,7 @@ export function initDialogs(h) {
         if (entry)
             chooseSave(entry);
         else
-            loadError("That file is not a UW Constructor save.");
+            loadError("That file is not a Constructorr save.");
     });
     dlg("load-dialog").addEventListener("close", () => loadError(null));
     // ----- trade with a builder -----
