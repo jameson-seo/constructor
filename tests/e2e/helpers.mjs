@@ -1,4 +1,6 @@
 // Shared helpers: start a game with a fixed seed, play the human's side like a person would.
+// The seed fixes the board and the bots, but not always the dice (the WebAssembly build ignores it),
+// so `play()` must cope with every prompt a real game can show: discards, steals, trade offers.
 import { expect } from "@playwright/test";
 
 export const SEED = 42;
@@ -35,7 +37,7 @@ const state = (page) => page.evaluate(() => ({
   over: Boolean(document.querySelector("#win-dialog[open]")),
 }));
 
-/** the spot nearest the middle of the board: always legal and never hidden by a panel */
+/** the spot nearest the middle of the board: always legal early on, and never hidden behind a side panel */
 const middle = (page, sel) => page.evaluate((sel) => {
   const r0 = document.querySelector("#board").getBoundingClientRect();
   const cx = r0.x + r0.width / 2, cy = r0.y + r0.height / 2;
@@ -44,7 +46,10 @@ const middle = (page, sel) => page.evaluate((sel) => {
   return best;
 }, sel);
 
-/** choose a board spot the way a keyboard player does: focus it, press Enter */
+/**
+ * choose a board spot the way a keyboard player does: focus it, press Enter.
+ * (The SVG hotspots count as "not visible" to Playwright, so a mouse click on them does not work.)
+ */
 async function pick(page, sel, n) {
   await page.evaluate(([sel, n]) => document.querySelectorAll(sel)[n]?.focus(), [sel, n]);
   await page.keyboard.press("Enter");
