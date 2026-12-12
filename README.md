@@ -130,13 +130,14 @@ bash tests/run.sh                                  # engine and bot tests
 bash server/build.sh && node tests/api_test.mjs    # whole games played through the server
 node tests/geometry_test.mjs                       # board layout checks
 npm run check                                      # TypeScript type check
+npx playwright install chromium && npx playwright test   # real browser: plays a game, keys, auto-save, the guide
 ```
+
+Your game is also saved in the browser after every move, so closing the tab or restarting the server loses nothing: press Continue on the menu.
 
 To edit the page, run `npm install` once, then `npm run build` after changes. To see the screen gallery, start the game and open `/dev.html` on the address it prints.
 
 ## Credits
-
-Constructor began as a terminal game for a university course, written in C++ by **Jameson Seo** and [**@muaazshafiq**](https://github.com/muaazshafiq) ([original repo](https://github.com/jameson-seo/constructor)). The browser version, with its look, animations and sound, was built afterwards with help from [Claude Code](https://claude.com/claude-code).
 
 - **Art:** everything on screen is drawn in SVG and CSS for this project. No artwork comes from any commercial board game.
 - **Fonts:** Switzer (Indian Type Foundry, via Fontshare) and Geist Mono (SIL Open Font License).
@@ -144,4 +145,4 @@ Constructor began as a terminal game for a university course, written in C++ by 
 
 ## License
 
-Not chosen yet, pending agreement with the original co-author.
+[MIT](LICENSE). Free to use, copy and change, with the copyright notice kept.

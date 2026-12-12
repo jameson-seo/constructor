@@ -52,15 +52,5 @@ jobs:
           cd src && bash compile.sh order.txt constructor
           cd .. && bash tests/golden/run.sh
 
-  # the same engine tests again with the undefined-behaviour checker (g++ 14 crashes compiling modules with the address checker) on
-  sanitizers:
-    runs-on: ubuntu-24.04
-    env:
-      CXX: g++-14
-      EXTRA_CXXFLAGS: -fsanitize=undefined
-      EXTRA_LDFLAGS: -fsanitize=undefined
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install g++ 14
-        run: sudo apt-get update && sudo apt-get install -y g++-14
-      - run: bash tests/run.sh
+  # Sanitizer runs (EXTRA_CXXFLAGS=-fsanitize=address,undefined bash tests/run.sh) are not in CI: g++ 14, the newest on GitHub's runners,
+  # crashes (internal compiler error) when it builds C++ modules with any sanitizer. Run them locally with g++ 15 or newer.

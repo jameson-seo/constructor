@@ -1,6 +1,6 @@
 # Constructor
 
-A construction-themed, Catan-style board game. Originally a C++20 terminal game (course project, co-authored with @muaazshafiq), now a browser game against computer opponents with the engine in C++.
+A construction-themed, Catan-style board game. Originally a C++20 terminal game (a course project), now a browser game against computer opponents with the engine in C++.
 
 ## Goal
 Local-first, single player vs 3 bots (hot-seat as a bonus), polished visuals with animations, original building-site art. Not a hosted multiplayer service. Portfolio/resume project: demo GIF + clear README.
@@ -55,7 +55,7 @@ Sources live in `web/src` (most files are TypeScript, the rest plain JS) and are
 `npx playwright test` (config `playwright.config.mjs`, specs in `tests/e2e`; `PW_CHANNEL=msedge` uses an installed browser) starts the built server on port 9301 and drives the real page: a game played for several turns, keyboard keys, auto-save and Continue, the How to play guide. Board spots are chosen by focusing and pressing Enter. The seed must be small (42); big seeds are rejected. Auto-save: `web/src/main.ts` writes `uwc.auto.v1` (saves.ts) after every move and clears it at game over; if the server has no game at start-up the page reloads it.
 
 ## Keyboard, sound and CI
-`web/src/keys.ts`: R roll, 1-6 Road/Cabin/Upgrade/Trade/Bank/Blueprint, E end turn, H rules, M mute, arrows move between board spots and pop-up cards. It clicks the real buttons, so it can't disagree with the mouse. Home screen: a sound button in the nav, the Inspector's tile greys out (`.t.shut`, pays nothing), and `ambient` in `sound.ts` is a very quiet generative bed that starts after the first click and stops when a game starts. `.github/workflows/ci.yml` runs the type check, the engine and API tests, the golden transcript and the sanitizers (not yet seen running on GitHub).
+`web/src/keys.ts`: R roll, 1-6 Road/Cabin/Upgrade/Trade/Bank/Blueprint, E end turn, H rules, M mute, arrows move between board spots and pop-up cards. It clicks the real buttons, so it can't disagree with the mouse. Home screen: a sound button in the nav, the Inspector's tile greys out (`.t.shut`, pays nothing), and `ambient` in `sound.ts` is a very quiet generative bed that starts after the first click and stops when a game starts. `.github/workflows/ci.yml` runs the type check, the engine and API tests, the browser tests and the golden transcript (green on GitHub). Sanitizers are not in CI: g++ 14 ICEs on modules with `-fsanitize`; run them locally with g++ 15+.
 
 ## Remaining
 Live playable web demo (WebAssembly). README demo GIF is parked in docs/archive/.
