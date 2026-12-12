@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # the page: type check, and make sure the committed web/js matches web/src
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: web/js is up to date with web/src
+        run: |
+          npm run build
+          git diff --exit-code -- web/js
+
+  # the rules, the computer players and the server (C++20 modules need g++ 14 or newer)
+  engine:
+    runs-on: ubuntu-24.04
+    env:
+      CXX: g++-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install g++ 14
+        run: sudo apt-get update && sudo apt-get install -y g++-14
+      - name: Engine and bot tests
+        run: bash tests/run.sh
+      - name: Board geometry
+        run: node tests/geometry_test.mjs
+      - name: Build the server
+        run: bash server/build.sh
+      - name: Whole games through the server
+        run: node tests/api_test.mjs
+      - name: Terminal game transcript
+        run: |
+          cd src && bash compile.sh order.txt constructor
+          cd .. && bash tests/golden/run.sh
+
+  # the same engine tests again with the address and undefined-behaviour checkers on
+  sanitizers:
+    runs-on: ubuntu-24.04
+    env:
+      CXX: g++-14
+      EXTRA_CXXFLAGS: -fsanitize=address,undefined
+      EXTRA_LDFLAGS: -fsanitize=address,undefined
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install g++ 14
+        run: sudo apt-get update && sudo apt-get install -y g++-14
+      - run: bash tests/run.sh
