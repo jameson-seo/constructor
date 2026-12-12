@@ -118,7 +118,7 @@ function render(s: StoreState): void {
 /** tallies for the stats pop-up (this browser session; they restart with each new or loaded game) */
 const stats = { bought: 0, played: 0, trades: 0, bank: 0 };
 function renderStats(): void {
-  const rows: [string, number][] = [["Your blueprints bought", stats.bought], ["Your blueprints played", stats.played], ["Your trades with builders", stats.trades], ["Your exchanges with the bank", stats.bank]];
+  const rows: [string, number][] = [["Blueprints Bought", stats.bought], ["Trades with Builders", stats.trades], ["Exchanges with the Bank", stats.bank]];
   $("stats-lines").replaceChildren(...rows.map(([label, n]) => {
     const li = document.createElement("li");
     const b = document.createElement("b");
