@@ -204,6 +204,8 @@ void testDiscardOnSeven() {
     CHECK(find(o, EventKind::LOST_TO_GEESE, "Blue") == nullptr); // only 2 cards
 }
 
+GameEngine withKnight(int count, int played);
+
 void testChooseDiscards() {
     GameEngine e = startedEngine();
     e.setChooseDiscards(true);
@@ -245,6 +247,14 @@ void testChooseDiscards() {
     for (int r = 0; r < 5 && need > 0; ++r) { int n = std::min(e.builder(2).getResource(static_cast<ResourceType>(r)), need); theirs[static_cast<ResourceType>(r)] = n; need -= n; }
     CHECK(e.discard(theirs).ok());
     CHECK(e.phase() == Phase::MOVE_GEESE && e.deciderIndex() == 0); // back to the roller to move the Inspector
+
+    // an Inspector card makes big hands drop half too
+    GameEngine kn = withKnight(1, 0);
+    kn.setChooseDiscards(true);
+    giveAll(kn, 1, 4);
+    const int big = kn.builder(1).totalResources();
+    CHECK(kn.playKnight().ok());
+    CHECK(kn.phase() == Phase::DISCARD && kn.discardOwed(1) == big / 2);
 
     // nobody over the limit: straight to the Inspector
     GameEngine f = startedEngine();
