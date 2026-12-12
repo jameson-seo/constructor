@@ -9,7 +9,7 @@
 ![No frameworks](https://img.shields.io/badge/frameworks-none-2ea44f?style=flat-square)
 ![Runs locally](https://img.shields.io/badge/runs-locally%2C%20no%20account-ffd23f?style=flat-square&labelColor=17120b)
 
-[Play](#play-it) · [Features](#features) · [How to play](#how-to-play) · [Under the hood](#under-the-hood) · [Tests](#tests)
+[Play](#-play-it) · [Features](#-features) · [How to play](#-how-to-play) · [Under the hood](#-under-the-hood) · [Tests](#-tests)
 
 <br>
 
