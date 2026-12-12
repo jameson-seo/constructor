@@ -2,8 +2,8 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "uw-constructor",
-      "runtimeExecutable": "build/server/uw-constructor-server.exe",
+      "name": "constructorr",
+      "runtimeExecutable": "build/server/constructorr-server.exe",
       "runtimeArgs": ["--port", "8080", "--web", "web"],
       "port": 8080
     }

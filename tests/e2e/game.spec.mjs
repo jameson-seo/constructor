@@ -15,7 +15,8 @@ test("keyboard: R rolls, 5 opens the bank when it can, H shows the rules, M mute
   await startGame(page);
   await play(page, { done: (s) => s.enabled.some((b) => /Roll dice/.test(b)) });
   await page.keyboard.press("r");
-  await expect(page.locator("#actionbar button", { hasText: /End turn/ })).toBeEnabled();
+  // a 7 makes you move the Inspector (and maybe drop cards) first; play handles that
+  await play(page, { done: (s) => s.enabled.some((b) => /End turn/.test(b)) });
   // the Bank button only works when you hold 4 of one card, so only try it then
   if (await page.locator("#actionbar button", { hasText: /^Bank/ }).isEnabled()) {
     await page.keyboard.press("5");

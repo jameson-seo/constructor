@@ -144,7 +144,7 @@ export function initDialogs(h: DialogHandlers): void {
     if (!file) return;
     const entry = parseSaveFile(await file.text());
     if (entry) chooseSave(entry);
-    else loadError("That file is not a UW Constructor save.");
+    else loadError("That file is not a Constructorr save.");
   });
   dlg("load-dialog").addEventListener("close", () => loadError(null));
 

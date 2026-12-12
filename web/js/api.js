@@ -1,14 +1,43 @@
 // The only module that talks to the server (see docs/api.md).
 // Every call resolves to { ok, data, error, status }; it never throws, so callers
 // can always show a loading / error state instead of crashing.
+let backend = null;
+async function viaHttp(method, url, body) {
+    const res = await fetch(url, { method, headers: body === undefined ? {} : { "Content-Type": "application/json" }, body });
+    return { status: res.status, text: await res.text() };
+}
+async function viaWasm() {
+    const factory = (await import(new URL("../wasm/engine.js", import.meta.url).href)).default;
+    const mod = await factory();
+    const call = mod.cwrap("uwc_request", "number", ["string", "string", "string"]);
+    return async (method, url, body) => {
+        const ptr = call(method, url, body ?? "");
+        const out = mod.UTF8ToString(ptr);
+        mod._uwc_free(ptr);
+        const nl = out.indexOf("\n");
+        return { status: Number(out.slice(0, nl)), text: out.slice(nl + 1) };
+    };
+}
+function pickBackend() {
+    backend ??= (async () => {
+        if (!new URLSearchParams(location.search).has("wasm")) {
+            try {
+                const r = await fetch("/api/health");
+                if (r.ok && (await r.json()).ok)
+                    return viaHttp;
+            }
+            catch { /* no server here */ }
+        }
+        return viaWasm();
+    })();
+    return backend;
+}
 async function request(method, url, body) {
     let res;
     try {
-        res = await fetch(url, {
-            method,
-            headers: body === undefined ? {} : { "Content-Type": "application/json" },
-            body: body === undefined ? undefined : JSON.stringify(body),
-        });
+        const send = await pickBackend();
+        const r = await send(method, url, body === undefined ? undefined : JSON.stringify(body));
+        res = { ok: r.status >= 200 && r.status < 300, status: r.status, json: async () => JSON.parse(r.text) };
     }
     catch {
         return {

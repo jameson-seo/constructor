@@ -20,3 +20,9 @@ node_modules/
 test-results/
 playwright-report/
 pwout.txt
+
+# Local Netlify folder
+.netlify
+
+.vercel
+.env*

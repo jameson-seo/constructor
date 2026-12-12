@@ -53,7 +53,7 @@ export function downloadSave(entry: SaveEntry): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `uw-constructor-seed-${entry.seed}.json`;
+  a.download = `constructorr-seed-${entry.seed}.json`;
   document.body.append(a);
   a.click();
   a.remove();

@@ -4,14 +4,49 @@
 
 import type { ApiResult } from "./types.js";
 
+// Two ways to reach the game. Normally the page talks to the local server over HTTP. On a static host
+// (no server) the very same C++ engine runs in the browser as WebAssembly (web/wasm, built by tools/build-wasm.sh)
+// and answers the same requests. The first call decides which: add ?wasm to the address to force the browser engine.
+interface Reply { status: number; text: string }
+let backend: Promise<(method: string, url: string, body?: string) => Promise<Reply>> | null = null;
+
+async function viaHttp(method: string, url: string, body?: string): Promise<Reply> {
+  const res = await fetch(url, { method, headers: body === undefined ? {} : { "Content-Type": "application/json" }, body });
+  return { status: res.status, text: await res.text() };
+}
+
+async function viaWasm(): Promise<(method: string, url: string, body?: string) => Promise<Reply>> {
+  const factory = (await import(new URL("../wasm/engine.js", import.meta.url).href)).default;
+  const mod = await factory();
+  const call = mod.cwrap("uwc_request", "number", ["string", "string", "string"]) as (m: string, u: string, b: string) => number;
+  return async (method, url, body) => {
+    const ptr = call(method, url, body ?? "");
+    const out: string = mod.UTF8ToString(ptr);
+    mod._uwc_free(ptr);
+    const nl = out.indexOf("\n");
+    return { status: Number(out.slice(0, nl)), text: out.slice(nl + 1) };
+  };
+}
+
+function pickBackend() {
+  backend ??= (async () => {
+    if (!new URLSearchParams(location.search).has("wasm")) {
+      try {
+        const r = await fetch("/api/health");
+        if (r.ok && (await r.json()).ok) return viaHttp;
+      } catch { /* no server here */ }
+    }
+    return viaWasm();
+  })();
+  return backend;
+}
+
 async function request(method: string, url: string, body?: unknown): Promise<ApiResult> {
-  let res: Response;
+  let res: { ok: boolean; status: number; json(): Promise<any> };
   try {
-    res = await fetch(url, {
-      method,
-      headers: body === undefined ? {} : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    const send = await pickBackend();
+    const r = await send(method, url, body === undefined ? undefined : JSON.stringify(body));
+    res = { ok: r.status >= 200 && r.status < 300, status: r.status, json: async () => JSON.parse(r.text) };
   } catch {
     return {
       ok: false,

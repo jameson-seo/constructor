@@ -40,7 +40,7 @@ Source files must stay LF (see .gitattributes); CRLF breaks `compile.sh`.
 - Engine also has `bankTrade` (4 of one for 1 of another).
 
 - Server (done): `server/main.cc` (routes, JSON in/out, bots) + `server/web.cc` (cpp-httplib in its own plain TU: GCC can't mix `#include` of system headers with module header-unit imports). API in `docs/api.md`.
-  Build/run: `bash server/build.sh` then `build/server/uw-constructor-server --open`. Test: `node tests/api_test.mjs`.
+  Build/run: `bash server/build.sh` then `build/server/constructorr-server --open`. Test: `node tests/api_test.mjs`.
 - The game is played ONLY through the web UI (no typing commands). The CLI is a legacy dev tool and may be deleted.
 
 ## Frontend (done)
@@ -53,6 +53,9 @@ Sources live in `web/src` (most files are TypeScript, the rest plain JS) and are
 
 ## Browser tests and auto-save
 `npx playwright test` (config `playwright.config.mjs`, specs in `tests/e2e`; `PW_CHANNEL=msedge` uses an installed browser) starts the built server on port 9301 and drives the real page: a game played for several turns, keyboard keys, auto-save and Continue, the How to play guide. Board spots are chosen by focusing and pressing Enter. The seed must be small (42); big seeds are rejected. Auto-save: `web/src/main.ts` writes `uwc.auto.v1` (saves.ts) after every move and clears it at game over; if the server has no game at start-up the page reloads it.
+
+## Live site (WebAssembly, no server)
+The same C++ engine and API router run in the browser: `bash tools/build-wasm.sh` (Emscripten; set EMSDK to its folder) writes `web/wasm/engine.{js,wasm}`, which ARE COMMITTED so a static host needs no build. `tools/make-unity.mjs` first folds the module sources and `server/main.cc` into one plain C++ file (build/wasm/engine_unity.cc, clang can't do the header-unit imports); `uwc_request(method, path, body)` is the only export. `web/src/api.ts` probes `/api/health`: no server (or `?wasm` in the address) means it loads the WebAssembly engine, so every call behaves like HTTP. Rebuild the wasm whenever `src/` or `server/main.cc` change. `node tools/static-server.mjs` serves `web/` like a static host; `STATIC=1 npx playwright test` runs the browser tests against it. Hosting: Vercel, https://constructorr.vercel.app (project ctor-game, linked to this GitHub repo: every push to main redeploys on its own; `vercel.json` serves `web/` with no build, so rebuild `web/js` and `web/wasm` and commit them first). The address is a domain of the project, so it follows each deploy. Deployment protection must stay off (`vercel project protection disable ctor-game --vercel-authentication`) or visitors get a login redirect. Shorter names (constructor, ctor, constructr) were taken.
 
 ## Keyboard, sound and CI
 `web/src/keys.ts`: R roll, 1-6 Road/Cabin/Upgrade/Trade/Bank/Blueprint, E end turn, H rules, M mute, arrows move between board spots and pop-up cards. It clicks the real buttons, so it can't disagree with the mouse. Home screen: a sound button in the nav, the Inspector's tile greys out (`.t.shut`, pays nothing), and `ambient` in `sound.ts` is a very quiet generative bed that starts after the first click and stops when a game starts. `.github/workflows/ci.yml` runs the type check, the engine and API tests, the browser tests and the golden transcript (green on GitHub). Sanitizers are not in CI: g++ 14 ICEs on modules with `-fsanitize`; run them locally with g++ 15+.
