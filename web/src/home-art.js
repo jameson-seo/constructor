@@ -163,6 +163,8 @@ export function buildBoard(host) {
       Object.assign(el("text", { x, y: y + 4.5, "text-anchor": "middle", "font-weight": 800, "font-size": 12, fill: "#17120b", "font-family": "system-ui,sans-serif" }), { textContent: txt }),
     );
   });
+  // the tile the Inspector stands on is shut: it greys out
+  board.querySelector(`.t[data-cx="${gt.cx}"][data-cy="${gt.cy}"]`)?.classList.add("shut");
   svg.append(shadow, board, pieces, geese);
   host.replaceChildren(svg);
 }

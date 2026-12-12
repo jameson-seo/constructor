@@ -43,6 +43,7 @@
       <button type="button" class="home-brand" id="home-brand" aria-haspopup="dialog" title="About Constructor"><i aria-hidden="true"><svg><use href="#icon-GEESE"/></svg></i>Constructor</button>
       <button type="button" class="nav-btn" style="--c:#ffd23f" id="menu-load">Load game</button>
       <button type="button" class="nav-btn" style="--c:#18c9a8" id="menu-help">How to play</button>
+      <button type="button" class="nav-btn nav-icon" style="--c:#ffb3d1" id="home-sound" aria-label="Sound" title="Sound on or off"><svg aria-hidden="true"><use href="#icon-SOUND"/></svg></button>
     </header>
     <div class="home-facts in-down" style="--d:200ms" aria-hidden="true">
       <span class="avatars"><i style="background:#ff6b9d"></i><i style="background:#3b9be6"></i><i style="background:#7a4fe0"></i><i style="background:#ff9d4d"></i></span>
@@ -289,6 +290,12 @@
       <section><h3>Blueprints</h3><ul>
         <li>Buy one for its cost (see the Costs panel). You can play one blueprint per turn, but not on the turn you bought it. Landmarks never need playing.</li>
         <li><b>Inspector</b> moves the Inspector and steals. <b>Fast-track</b> gives 2 free roads. <b>Stockpile</b> takes any 2 cards from the bank. <b>Corner</b> takes every card of one material from the other firms.</li>
+      </ul></section>
+      <section><h3>Keyboard</h3><ul class="keys">
+        <li><kbd>R</kbd> roll the dice, <kbd>E</kbd> end your turn</li>
+        <li><kbd>1</kbd> Road, <kbd>2</kbd> Cabin, <kbd>3</kbd> Upgrade, <kbd>4</kbd> Trade, <kbd>5</kbd> Bank, <kbd>6</kbd> Blueprint</li>
+        <li><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> move between the glowing spots on the board, <kbd>Enter</kbd> places there, <kbd>Esc</kbd> cancels</li>
+        <li>In a pop-up, the arrows move between cards and <kbd>Tab</kbd> reaches the buttons. <kbd>H</kbd> opens these rules, <kbd>M</kbd> mutes the sound.</li>
       </ul></section>
     </div>
     <div class="dialog-actions"><button type="button" class="btn btn-primary" data-close>Got it</button></div>

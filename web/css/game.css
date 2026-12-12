@@ -225,7 +225,7 @@ body.game-enter .panel:nth-child(1) { animation-delay: 0.3s; } body.game-enter .
 }
 @media (max-width: 760px) {
   .board-wrap { inset: 56px 6px calc(var(--bar-h, 64px) + 90px) 6px; }
-  .hud-left { top: auto; bottom: calc(var(--bar-h, 64px) + 12px); width: calc(100% - 24px); height: 70px; flex-direction: row; overflow: visible; padding: 0 8px; }
+  .hud-left { top: auto; bottom: calc(var(--bar-h, 64px) + 16px); width: calc(100% - 24px); height: 70px; flex-direction: row; overflow: visible; padding: 0 8px; }
   .hud-left .panel:nth-child(1) { display: none; }
   .hud-left .panel:nth-child(2) { flex: 1; }
 }
@@ -491,3 +491,11 @@ body.game-restart .hud-left .panel, body.game-restart .hud-right .panel { animat
 }
 /* phone: the hand row sits just above the bar, so the prompt strip goes above the hand */
 @media (max-width: 760px) { .bar-float { bottom: calc(100% + 98px); max-width: calc(100vw - 20px); } }
+
+/* keyboard hints in the rules */
+kbd { display: inline-block; min-width: 1.5em; padding: 0 .35em; text-align: center; font: 800 .8em var(--mono); color: #17120b; background: #fffaf0; border: 2px solid #17120b; box-shadow: 2px 2px 0 #17120b; }
+.keys li { line-height: 2; }
+/* a visible ring for keyboard users on the board's glowing spots */
+.hotspot-v:focus-visible .hs-ring { stroke: #17120b; stroke-width: 3; }
+.tile.selectable:focus-visible { outline: none; }
+.tile.selectable:focus-visible .tile-hex { stroke: #ffd23f; stroke-width: 6; }

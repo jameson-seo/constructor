@@ -51,8 +51,11 @@ Sources live in `web/src` (most files are TypeScript, the rest plain JS) and are
 ## Scenario gallery (layout QA)
 `web/dev.html` (open `localhost:<port>/dev.html` with the server running) shows ~29 prepared screens (every phase, Fast-track, a 7 with 14 cards, the tallest left column, each pop-up, the win screen) at five window sizes, each in an iframe of `index.html?dev=<id>` that uses the real UI with no server calls. Scenarios live in `web/src/dev.ts`, built from a captured real game (`web/dev/fixture.json`, regenerate with `node tools/make-dev-fixture.mjs` after the server is built). `runChecks()` in the same file flags a wrapped action bar, overlaps between the bar, prompts, side panels and stats button, text spilling out of its box, pop-ups that do not fit, and script errors. Add a scenario whenever a new screen state or layout bug turns up; the gallery summary should read "All N screens pass".
 
+## Keyboard, sound and CI
+`web/src/keys.ts`: R roll, 1-6 Road/Cabin/Upgrade/Trade/Bank/Blueprint, E end turn, H rules, M mute, arrows move between board spots and pop-up cards. It clicks the real buttons, so it can't disagree with the mouse. Home screen: a sound button in the nav, the Inspector's tile greys out (`.t.shut`, pays nothing), and `ambient` in `sound.ts` is a very quiet generative bed that starts after the first click and stops when a game starts. `.github/workflows/ci.yml` runs the type check, the engine and API tests, the golden transcript and the sanitizers (not yet seen running on GitHub).
+
 ## Remaining
-README demo GIF, Playwright tests, LICENSE (after agreeing with Muaaz).
+Playwright tests, LICENSE (after agreeing with Muaaz). README demo GIF is parked in docs/archive/.
 
 ## Conventions
 - Follow the `cpp-fullstack` skill for all backend and frontend work, including the **API/frontend sync rule**.
