@@ -4,12 +4,11 @@
 
 **A building-site board game for your browser. Play against three computer firms and be the first to 10 points.**
 
-![C++20](https://img.shields.io/badge/engine-C%2B%2B20-00599C?style=flat-square)
-![TypeScript](https://img.shields.io/badge/front--end-TypeScript-3178C6?style=flat-square)
-![No frameworks](https://img.shields.io/badge/frameworks-none-2ea44f?style=flat-square)
-![Runs locally](https://img.shields.io/badge/runs-locally%2C%20no%20account-ffd23f?style=flat-square&labelColor=17120b)
+[![Play now](https://img.shields.io/badge/▶_play_now-constructorr.vercel.app-ffd23f?style=for-the-badge&labelColor=17120b)](https://constructorr.vercel.app)
 
-[Play](#-play-it) · [Features](#-features) · [How to play](#-how-to-play) · [Under the hood](#-under-the-hood) · [Tests](#-tests)
+[![CI](https://github.com/jameson-seo/constructor/actions/workflows/ci.yml/badge.svg)](https://github.com/jameson-seo/constructor/actions/workflows/ci.yml) ![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white) ![WebAssembly](https://img.shields.io/badge/WebAssembly-Emscripten-654FF0?logo=webassembly&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![Playwright](https://img.shields.io/badge/tested_with-Playwright-2EAD33?logo=playwright&logoColor=white) ![No frameworks](https://img.shields.io/badge/frameworks-none-2ea44f) [![License: MIT](https://img.shields.io/badge/license-MIT-ffd23f)](LICENSE)
+
+[Play](#-play-it) · [Features](#-features) · [How to play](#-how-to-play) · [How it works](#%EF%B8%8F-how-it-works) · [Tests](#-tests)
 
 <br>
 
@@ -102,22 +101,33 @@ The in-game **Rules** and **How to play** buttons cover all of this with picture
 
 </details>
 
-## ⚙️ Under the hood
+## ⚙️ How it works
 
-The game rules live in one place, a C++ engine. The page only draws what the engine says and sends your clicks back as moves, so nothing can get out of step.
+**One C++ engine runs every game, whether you play online or on your own computer.** The page never decides a
+rule itself: it draws what the engine says and sends your clicks back as moves, so nothing can get out of step.
 
 ```mermaid
 flowchart LR
-    A["Browser<br/>board, panels, pop-ups<br/><sub>TypeScript, HTML, CSS</sub>"] <-->|"moves and game state<br/>(JSON over HTTP)"| B["Local server<br/><sub>server/</sub>"]
-    B <--> C["Game engine and bots<br/><sub>C++20, src/</sub>"]
+    UI["🖥️ Your browser<br>board, panels, pop-ups<br>TypeScript"] --> API{"🔀 api.ts<br>is a server running?"}
+    API -->|"yes: JSON over HTTP"| S["🔌 Local server<br>C++ · cpp-httplib"]
+    API -->|"no: same requests, in the page"| W["🕸️ WebAssembly<br>Emscripten"]
+    S --> E[("🧠 Game engine + bots<br>C++20 modules")]
+    W --> E
 ```
 
-| Folder | What's in it |
-| --- | --- |
-| [`src/`](src) | **The rules.** Building, paying out, trading, longest road, and the computer players. It has no screen or network code, so it can be tested on its own. |
-| [`server/`](server) | **The messenger.** A small local web server between the page and the engine. The API is described in [docs/api.md](docs/api.md). |
-| [`web/`](web) | **What you see.** Plain TypeScript, HTML and CSS with no frameworks. Source is in `web/src` and compiles to `web/js`, which is already included so you can play without building anything. |
-| [`tests/`](tests) | Engine and bot tests, whole games played through the server, board geometry checks. |
+On the live site there is no server at all. The page notices that and loads the **same engine compiled to
+WebAssembly** (about 430 KB), which answers exactly the same requests. Run it locally and it talks to a real
+C++ web server instead. Either way, the rules come from one place.
+
+| Step | What happens | Where |
+|---|---|---|
+| 🧠 **Rules** | An I/O-free state machine (setup, roll, discard, Inspector, build, trade, game over). Every move returns either an error or a list of events. | [`src/GameEngine.cc`](src/GameEngine.cc) |
+| 🤖 **Bots** | Deterministic heuristic players on three difficulties. They build, use the bank and harbours, play blueprints and offer trades only when a trade gets them closer to a build. | [`src/BotPlayer.cc`](src/BotPlayer.cc) |
+| 🔀 **API** | One router answers a handful of routes (`POST /api/command` for every move, `/api/bot-step` to let the bots play) and returns the new game state as JSON. | [`server/main.cc`](server/main.cc), [`docs/api.md`](docs/api.md) |
+| 🕸️ **WebAssembly** | The engine's modules and the router are folded into one file and compiled with Emscripten, so a static host can run the game. | [`tools/build-wasm.sh`](tools/build-wasm.sh) |
+| 🖥️ **Page** | Plain TypeScript, HTML and CSS with an SVG board, no frameworks. Compiled output is committed, so it runs without a build step. | [`web/src`](web/src) |
+| ✅ **Tests** | Engine and bot tests, whole games played through the API, board geometry, and browser tests run **twice**: once against the server and once against WebAssembly. | [`tests/`](tests) |
+| 🚀 **Deploy** | Every push to `main` runs CI on GitHub Actions, and Vercel serves `web/` as static files with no build. | [`ci.yml`](.github/workflows/ci.yml), [`vercel.json`](vercel.json) |
 
 Some choices worth knowing about:
 
@@ -133,6 +143,7 @@ bash server/build.sh && node tests/api_test.mjs    # whole games played through 
 node tests/geometry_test.mjs                       # board layout checks
 npm run check                                      # TypeScript type check
 npx playwright install chromium && npx playwright test   # real browser: plays a game, keys, auto-save, the guide
+STATIC=1 npx playwright test                       # the same browser tests with no server: the WebAssembly build
 ```
 
 Your game is also saved in the browser after every move, so closing the tab or restarting the server loses nothing: press Continue on the menu.
