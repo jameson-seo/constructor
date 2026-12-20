@@ -7,3 +7,5 @@
 # web/js is compiled from web/src by `npm run build` (tsc); keep it out of GitHub's language stats
 web/js/** linguist-generated=true
 package-lock.json linguist-generated=true
+# web/wasm is built from src/ by tools/build-wasm.sh; also generated
+web/wasm/** linguist-generated=true
