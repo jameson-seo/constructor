@@ -5,23 +5,17 @@ src/constructor
 gcm.cache/
 build/
 backup.sv
+
+# dependencies and test output
+node_modules/
+test-results/
+playwright-report/
+
 # editor / OS
 .vscode/
 .DS_Store
 Thumbs.db
-# local assistant notes and settings, not part of the project
-CLAUDE.md
-.claude/
-.hallmark/
-web/_candidates/
-tmp_cand/
-node_modules/
-test-results/
-playwright-report/
-pwout.txt
 
-# Local Netlify folder
-.netlify
-
+# deploy
 .vercel
 .env*
