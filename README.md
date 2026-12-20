@@ -12,7 +12,7 @@
 
 <br>
 
-<img src="docs/screenshots/home.jpg" alt="Constructor main menu: an isometric building plot surrounded by bold geometric shapes" width="880">
+<img src="docs/screenshots/home.gif" alt="Constructor main menu: rolling the dice on an isometric building plot and flipping through the game modes" width="720">
 
 </div>
 
@@ -21,7 +21,7 @@
 You run a construction firm on a shared plot of land. Roll the dice to collect materials, build roads and cabins, upgrade them into blocks and towers, trade with the other firms, and watch out for the Inspector, who can shut down your best tile.
 
 <div align="center">
-<img src="docs/screenshots/game.png" alt="A game in progress: the board in the middle, firms and your hand on the left, costs and the log on the right" width="880">
+<img src="docs/screenshots/board.gif" alt="Four bots playing a game: dice rolls, roads and cabins going up, trades and the Inspector in the log" width="880">
 </div>
 
 ## 🎮 Play it
