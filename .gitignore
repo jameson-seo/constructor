@@ -9,11 +9,10 @@ backup.sv
 .vscode/
 .DS_Store
 Thumbs.db
-# third-party Claude skills (local only); project skill + CLAUDE.md are tracked
-.claude/skills/*
-!.claude/skills/cpp-fullstack/
+# local assistant notes and settings, not part of the project
+CLAUDE.md
+.claude/
 .hallmark/
-.claude/vendor/
 web/_candidates/
 tmp_cand/
 node_modules/
