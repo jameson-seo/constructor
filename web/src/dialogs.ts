@@ -292,10 +292,10 @@ function renderSaves(): void {
     li.className = "save-row";
     const text = document.createElement("div");
     const title = document.createElement("strong");
-    title.textContent = s.summary || `Game ${s.seed}`;
+    title.textContent = s.summary || "Saved game";
     const meta = document.createElement("span");
     meta.className = "muted";
-    meta.textContent = `${formatSavedAt(s)}, ${s.board === "classic" ? "classic" : "random"} board, seed ${s.seed}`;
+    meta.textContent = formatSavedAt(s);
     text.append(title, meta);
     const actions = document.createElement("div");
     actions.className = "save-actions";

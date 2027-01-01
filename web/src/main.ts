@@ -118,7 +118,7 @@ function render(s: StoreState): void {
 /** tallies for the stats pop-up (this browser session; they restart with each new or loaded game) */
 const stats = { bought: 0, played: 0, trades: 0, bank: 0 };
 function renderStats(): void {
-  const rows: [string, number][] = [["Blueprints Bought", stats.bought], ["Trades with Builders", stats.trades], ["Exchanges with the Bank", stats.bank]];
+  const rows: [string, number][] = [["Blueprints Bought", stats.bought], ["Trades with Firms", stats.trades], ["Exchanges with the Bank", stats.bank]];
   $("stats-lines").replaceChildren(...rows.map(([label, n]) => {
     const li = document.createElement("li");
     const b = document.createElement("b");
@@ -298,7 +298,7 @@ async function startGame(options: object): Promise<string | null> {
   const d = r.data;
   store.set({
     game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
-    log: [{ text: `New game on the ${d.board} board (seed ${d.seed}).`, colour: null }],
+    log: [{ text: "New game started.", colour: null }],
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
   });
@@ -319,7 +319,7 @@ async function loadGame(entry: SaveEntry): Promise<string | null> {
   const d = r.data;
   store.set({
     game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
-    log: [{ text: `Loaded a saved game (seed ${d.seed}).`, colour: null }],
+    log: [{ text: "Loaded a saved game.", colour: null }],
     fresh: { vertices: new Set(), edges: new Set() },
     mode: null,
   });
@@ -475,7 +475,7 @@ async function init(): Promise<void> {
     const d = s.data;
     store.set({
       game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
-      log: [{ text: `Resumed game (seed ${d.seed}).`, colour: null }],
+      log: [{ text: "Resumed your game.", colour: null }],
     });
   } else if (s.error!.code === "NO_GAME") {
     // the server has no game (it was restarted): bring back the automatic save, if there is one
@@ -487,7 +487,7 @@ async function init(): Promise<void> {
         autoFor = d.state;
         store.set({
           game: { state: d.state, humans: d.humans, seed: d.seed, board: d.board },
-          log: [{ text: `Picked up where you left off (seed ${d.seed}).`, colour: null }],
+          log: [{ text: "Picked up where you left off.", colour: null }],
         });
       } else writeAuto(null);
     }

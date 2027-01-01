@@ -128,6 +128,7 @@ Some choices worth knowing about:
 
 - **Reproducible games.** Everything random comes from one seed, so any game, and any bug, can be replayed exactly.
 - **The computer players are deterministic.** They use no randomness of their own, so the same game always plays out the same way. Forty seeded bot-only games all finish.
+- **A terminal version too.** [`src/main.cc`](src/main.cc) plays the same engine as a text game (`-seed`, `-board`, `-load`), and CI replays a recorded game through it.
 - **A screen gallery for layout checks.** `web/dev.html` shows about thirty hard-to-reach screens (Fast-track, a 7 with a full hand, every pop-up) at five window sizes, and flags anything that overlaps, wraps or gets cut off.
 
 ## 🧪 Tests

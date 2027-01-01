@@ -46,7 +46,7 @@ export function downloadSave(entry) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `constructorr-seed-${entry.seed}.json`;
+    a.download = `constructor-save-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.append(a);
     a.click();
     a.remove();

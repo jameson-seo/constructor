@@ -30,7 +30,9 @@ async function viaWasm(): Promise<(method: string, url: string, body?: string) =
 
 function pickBackend() {
   backend ??= (async () => {
-    if (!new URLSearchParams(location.search).has("wasm")) {
+    // only a local copy has the C++ server; the online version goes straight to the in-page engine
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+    if (local && !new URLSearchParams(location.search).has("wasm")) {
       try {
         const r = await fetch("/api/health");
         if (r.ok && (await r.json()).ok) return viaHttp;
