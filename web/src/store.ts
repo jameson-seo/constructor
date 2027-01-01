@@ -28,7 +28,7 @@ export const RESOURCES: Resource[] = ["BRICK", "ENERGY", "GLASS", "HEAT", "WIFI"
 // Display names only: the engine keeps its own ids (BRICK, ENERGY, ...), the UI shows a building site.
 export const RESOURCE_NAMES: Record<TileResource, string> = { BRICK: "Concrete", ENERGY: "Steel", GLASS: "Glass", HEAT: "Timber", WIFI: "Power", PARK: "Plaza" };
 // the four builders are four construction firms; the engine still calls them by colour
-export const FACULTY: Record<Colour, string> = { Blue: "Cobalt", Red: "Crimson", Orange: "Amber", Yellow: "Gold" };
+export const FACULTY: Record<Colour, string> = { Blue: "Rose", Red: "Cobalt", Orange: "Violet", Yellow: "Amber" };
 export const fac = (colour: Colour): string => FACULTY[colour] ?? colour;
 export const RESIDENCE: Record<"B" | "H" | "T", string> = { B: "Cabin", H: "Block", T: "Tower" };
 // development cards ("blueprints"): engine id -> display

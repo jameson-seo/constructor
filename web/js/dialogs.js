@@ -136,7 +136,7 @@ export function initDialogs(h) {
             loadError("That file is not a Constructorr save.");
     });
     dlg("load-dialog").addEventListener("close", () => loadError(null));
-    // ----- trade with a builder -----
+    // ----- trade with a firm -----
     $("trade-form").addEventListener("submit", (e) => {
         e.preventDefault();
         dlg("trade-dialog").close();
@@ -236,7 +236,7 @@ async function discardSubmit(onDiscard) {
 }
 const seatCount = { humans: 1, picks: [3, 2, 1, 0] }; // picks: most recent last; the last N are the real players
 const chosen = () => seatCount.picks.slice(seatCount.humans === 0 ? 4 : -seatCount.humans);
-const SEAT_NAMES = { Blue: "Cobalt", Red: "Crimson", Orange: "Amber", Yellow: "Gold" };
+const SEAT_NAMES = { Blue: "Rose", Red: "Cobalt", Orange: "Violet", Yellow: "Amber" };
 const SEAT_COLOURS = { Blue: "#ff6b9d", Red: "#3b9be6", Orange: "#7a4fe0", Yellow: "#ff9d4d" };
 function setHumans(n) {
     seatCount.humans = n;

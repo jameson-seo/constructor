@@ -14,6 +14,14 @@ export interface Scenario { id: string; title: string; build: (f: Fixture) => Bu
 export interface Problem { check: string; detail: string }
 
 const ME: Colour = "Blue";
+/** a few turns of an ordinary game, for scenarios that show the log */
+const TURN_LOG: LogEntry[] = [
+  { text: "Cobalt rolled 8.", colour: "Red" }, { text: "Cobalt received 1 Steel.", colour: "Red" },
+  { text: "Violet built a road.", colour: "Orange" },
+  { text: "Amber traded 4 Concrete to the bank for 1 Glass.", colour: "Yellow" },
+  { text: "Rose rolled 6.", colour: "Blue" }, { text: "Rose received 2 Power.", colour: "Blue" },
+  { text: "Rose built a cabin.", colour: "Blue" },
+];
 const RATES = { BRICK: 4, ENERGY: 4, GLASS: 4, HEAT: 4, WIFI: 4 };
 const SOME = (n: number, from = 0): number[] => Array.from({ length: n }, (_, i) => from + i);
 const EMPTY_LEGAL: Required<Legal> = {
@@ -41,7 +49,7 @@ function turn(f: Fixture, o: Opts = {}): GameState {
 }
 
 const longLog = (): LogEntry[] => Array.from({ length: 28 }, (_, i) => ({
-  text: i % 4 === 0 ? "Crimson traded 4 Concrete to the bank for 1 Timber." : i % 4 === 1 ? "Cobalt moved the Inspector to the 10 Power tile and stole a card from Amber." : i % 4 === 2 ? "Gold built a road." : "Amber received 2 Steel.",
+  text: i % 4 === 0 ? "Cobalt traded 4 Concrete to the bank for 1 Timber." : i % 4 === 1 ? "Rose moved the Inspector to the 10 Power tile and stole a card from Violet." : i % 4 === 2 ? "Amber built a road." : "Violet received 2 Steel.",
   colour: (["Blue", "Red", "Orange", "Yellow"] as Colour[])[i % 4]!,
 }));
 
@@ -51,7 +59,7 @@ export const scenarios: Scenario[] = [
   { id: "setup", title: "Setup: place your first cabin", build: (f) => ({ state: f.setup, humans: [ME] }) },
   { id: "roll", title: "Your turn: roll", build: (f) => ({ state: turn(f, { phase: "ROLL", legal: { roll: true } }) }) },
   { id: "roll-inspector", title: "Roll, with an Inspector to play first", build: (f) => ({ state: turn(f, { phase: "ROLL", legal: { roll: true, play: ["KNIGHT"] }, dev: { KNIGHT: 1 } }) }) },
-  { id: "action", title: "Action: everything affordable", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL, resources: { BRICK: 4, ENERGY: 4, GLASS: 4, HEAT: 3, WIFI: 3 } }) }) },
+  { id: "action", title: "Action: everything affordable", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL, resources: { BRICK: 4, ENERGY: 4, GLASS: 4, HEAT: 3, WIFI: 3 } }), log: TURN_LOG }) },
   { id: "action-broke", title: "Action: nothing affordable", build: (f) => ({ state: turn(f, { legal: { endTurn: true }, resources: { BRICK: 0, ENERGY: 0, GLASS: 0, HEAT: 0, WIFI: 0 } }) }) },
   { id: "action-road", title: "Placing a road", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL }), mode: "road" }) },
   { id: "action-cabin", title: "Placing a cabin", build: (f) => ({ state: turn(f, { legal: ACTION_LEGAL }), mode: "basement" }) },

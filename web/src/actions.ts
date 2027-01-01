@@ -141,7 +141,7 @@ export function renderActionBar(bar: HTMLElement, ctx: ActionCtx): void {
         modeBtn("road", "Road", legal.roads, legal.freeRoads > 0 ? {} : c.road, "", legal.freeRoads > 0 ? "btn-fast" : ""),
         modeBtn("basement", "Cabin", legal.residences, c.basement),
         modeBtn("upgrade", "Upgrade", legal.improve, c.house, "block ", "", "Upgrade a cabin to a block, or a block to a tower (see Costs)"),
-        button("Trade", { disabled: busy || legal.tradePartners.length === 0, onClick: ctx.openTrade, title: "Trade one card with another builder" }),
+        button("Trade", { disabled: busy || legal.tradePartners.length === 0, onClick: ctx.openTrade, title: "Trade one card with another firm" }),
         button("Bank", { cls: `btn${bestRate(legal) < 4 ? " btn-harbour" : ""}`, disabled: busy || legal.bank.length === 0, onClick: ctx.openBank, title: "Trade materials with the bank (harbours lower the rate)", sub: bestRate(legal) < 4 ? harbourBadge(legal) : "" }),
         button("Blueprint", { disabled: busy || !legal.devBuy, title: "Buy a development card", sub: costNode(c.devCard), onClick: () => ctx.command({ type: "BUY_DEV_CARD" }) }),
       );

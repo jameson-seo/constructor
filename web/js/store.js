@@ -18,7 +18,7 @@ export const RESOURCES = ["BRICK", "ENERGY", "GLASS", "HEAT", "WIFI"];
 // Display names only: the engine keeps its own ids (BRICK, ENERGY, ...), the UI shows a building site.
 export const RESOURCE_NAMES = { BRICK: "Concrete", ENERGY: "Steel", GLASS: "Glass", HEAT: "Timber", WIFI: "Power", PARK: "Plaza" };
 // the four builders are four construction firms; the engine still calls them by colour
-export const FACULTY = { Blue: "Cobalt", Red: "Crimson", Orange: "Amber", Yellow: "Gold" };
+export const FACULTY = { Blue: "Rose", Red: "Cobalt", Orange: "Violet", Yellow: "Amber" };
 export const fac = (colour) => FACULTY[colour] ?? colour;
 export const RESIDENCE = { B: "Cabin", H: "Block", T: "Tower" };
 // development cards ("blueprints"): engine id -> display

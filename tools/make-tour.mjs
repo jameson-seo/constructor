@@ -268,7 +268,7 @@ function wrapText(x, y, str, lineH = 18, size = 13, fill = "#3a3328", max = 21) 
     list.forEach(([k, n], i) => (g += card(x - 80 + i * 54, 136, k, n, 44, 64)));
     return g;
   };
-  s += hand(150, "You", YOU, [["BRICK", 2], ["GLASS", 1], ["HEAT", 3]]) + hand(490, "Crimson", RED, [["ENERGY", 2], ["WIFI", 1], ["GLASS", 1]]);
+  s += hand(150, "You", YOU, [["BRICK", 2], ["GLASS", 1], ["HEAT", 3]]) + hand(490, "Cobalt", RED, [["ENERGY", 2], ["WIFI", 1], ["GLASS", 1]]);
   s += card(268, 112, "HEAT", "", 40, 56, -6) + arrow(294, 112, 392, 112) + card(372, 176, "ENERGY", "", 40, 56, 6) + arrow(346, 176, 248, 176);
   s += text(320, 234, "1 card for 1 card. They can say no.", 14, "#3a3328", 600);
   [[116, "4:1", "Bank", ""], [320, "3:1", "Harbour", "any material"], [524, "2:1", "Harbour", "one material"]].forEach(([x, r, t, sub]) => {
